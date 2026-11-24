@@ -49,8 +49,14 @@ kbd { font-family: var(--mono); font-size: 12px; line-height: 16px; padding: 0 4
 .brand-wrap { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1 1 auto; }
 .brand { font-family: var(--serif); font-size: 16px; font-weight: 500; color: var(--ink); flex: none; }
 .doc-title { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 右の欄で答える Claude の設定（モデル・思考量）。枠の一部なので目立たせない */
-.fork-prefs { display: flex; align-items: center; gap: 12px; flex: none; font-size: 12px; color: var(--ink-3); }
+/* 右のチャット欄の開閉。閉じると、まんなかのカードが広がる */
+.btn-toggle { flex: none; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink-2); }
+.btn-toggle:hover { background: var(--raised); color: var(--ink); }
+.btn-toggle[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
+body.talk-closed #layout { grid-template-columns: 272px minmax(0, 1fr); }
+body.talk-closed #talk { display: none; }
+/* 答える Claude の設定（モデル・思考量）。質問欄のすぐ下に置き、目立たせない */
+.fork-prefs { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--ink-3); }
 .fork-prefs label { display: inline-flex; align-items: center; gap: 4px; }
 .fork-prefs select { height: 28px; padding: 0 4px 0 8px; font-family: inherit; font-size: 12px; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); cursor: pointer; }
 .fork-prefs select:hover { border-color: rgba(31, 27, 22, .3); }
@@ -404,6 +410,7 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 /* ---------- 狭い画面 ---------- */
 @media (max-width: 1280px) {
   #layout { grid-template-columns: 232px minmax(0, 1fr) 400px; }
+  body.talk-closed #layout { grid-template-columns: 232px minmax(0, 1fr); }
   #reader { padding: 24px 24px 80px; }
   .topic-card { padding: 32px 32px 24px; }
 }

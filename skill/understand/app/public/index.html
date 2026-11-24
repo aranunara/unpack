@@ -19,10 +19,7 @@
     <span class="brand">understand</span>
     <span id="doc-title" class="doc-title"></span>
   </div>
-  <div class="fork-prefs" title="右の欄で答える Claude の設定。思考量を上げるほど答えの質は上がるが、時間と費用が増える。変えた設定は次の質問から効く">
-    <label>モデル <select id="sel-model" aria-label="答える Claude のモデル"></select></label>
-    <label>思考量 <select id="sel-effort" aria-label="答える Claude の思考量"></select></label>
-  </div>
+  <button id="btn-talk" class="btn-toggle" aria-controls="talk" aria-pressed="true">チャット</button>
   <div class="progress" aria-live="polite">
     <span class="progress-bar" aria-hidden="true"><i id="progress-fill"></i></span>
     <span id="progress-text" class="progress-text"></span>
@@ -89,6 +86,7 @@
     </section>
     <div class="talk-head">
       <h2 id="talk-title">このトピックで聞く</h2>
+      <button id="btn-talk-close" class="btn-icon" aria-label="チャットを閉じる" title="チャットを閉じる"></button>
     </div>
     <div id="quick" class="quick" role="toolbar" aria-label="このトピック全体について聞く"></div>
     <div id="thread" class="thread" aria-live="polite"></div>
@@ -100,6 +98,10 @@
       <div class="composer-row">
         <textarea id="ask-input" rows="1" aria-label="質問を入力" placeholder="このトピックについて聞く"></textarea>
         <button id="btn-ask" class="btn-send" aria-label="聞く">聞く</button>
+      </div>
+      <div class="fork-prefs" title="答える Claude の設定。思考量を上げるほど答えの質は上がるが、時間と費用が増える。変えた設定は次の質問から効く">
+        <label>モデル <select id="sel-model" aria-label="答える Claude のモデル"></select></label>
+        <label>思考量 <select id="sel-effort" aria-label="答える Claude の思考量"></select></label>
       </div>
     </div>
   </aside>

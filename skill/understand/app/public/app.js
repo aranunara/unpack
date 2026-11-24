@@ -43,6 +43,7 @@ const ICON_PATHS = {
   arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
   arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
+  panelRight: ['M4 5h16v14H4z', 'M15 5v14'],
 };
 function icon(name, size = 16, stroke = 2) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -581,6 +582,13 @@ function buildStatic() {
   send.append(document.createTextNode('聞く'), el('kbd', null, mac ? '⌘↵' : 'Ctrl↵'));
   send.setAttribute('aria-keyshortcuts', mac ? 'Meta+Enter' : 'Control+Enter');
   $('#quote-clear').append(icon('x'));
+  // 右のチャット欄の開閉（上のバーのボタンと、欄の見出しの×）
+  const talkBtn = $('#btn-talk');
+  talkBtn.prepend(icon('panelRight'));
+  talkBtn.onclick = () => setTalk(document.body.classList.contains('talk-closed'));
+  $('#btn-talk-close').append(icon('x'));
+  $('#btn-talk-close').onclick = () => setTalk(false);
+  setTalk(readTalkOpen());
   const dmClose = $('#dm-close');
   dmClose.append(icon('x'));
   dmClose.onclick = closeDiff;
@@ -1030,10 +1038,24 @@ function anchorFor(t, quote) {
 // 子の画面で聞くには、その画面を作ったチャットのセッションが要る（そこから分岐する）
 const canAsk = (s) => !s.parent || !!(chatOf(s) && chatOf(s).sessionId);
 
+// 右のチャット欄を開く・閉じる。開閉はこのブラウザにだけ覚えさせる（覚えられなくても動く）
+const TALK_KEY = 'understand-talk-open';
+function readTalkOpen() {
+  try { return localStorage.getItem(TALK_KEY) !== '0'; } catch (e) { return true; }
+}
+function setTalk(open) {
+  document.body.classList.toggle('talk-closed', !open);
+  const b = $('#btn-talk');
+  b.setAttribute('aria-pressed', String(open));
+  b.title = open ? 'チャットを閉じる' : 'チャットを開く';
+  try { localStorage.setItem(TALK_KEY, open ? '1' : '0'); } catch (e) { /* 覚えられなくても開閉はできる */ }
+}
+
 function askAction(action, quote) {
   if (action === 'question') {
     pendingQuote = quote;
     renderQuoteChip();
+    setTalk(true);
     $('#ask-input').focus();
     return;
   }
@@ -1840,7 +1862,7 @@ document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'j') { e.preventDefault(); step(1); }
   else if (e.key === 'k') { e.preventDefault(); step(-1); }
-  else if (e.key === '/') { e.preventDefault(); askInput.focus(); }
+  else if (e.key === '/') { e.preventDefault(); setTalk(true); askInput.focus(); }
 });
 
 // ======================================================================
