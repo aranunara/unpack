@@ -27,11 +27,32 @@ const QUICK = ['gist', 'detail', 'diagram', 'review'];
 const SEL_MAIN = ['question', 'gist', 'detail', 'diagram', 'term'];
 const SEL_MORE = ['data', 'review'];
 
+// 結論の種類。アイコンは校正の机に合わせる（分かった＝チェック、直してほしい＝ペン、問いが残る＝はてな）
 const VERDICTS = {
-  ok: { label: '分かった', icon: '✓' },
-  fix: { label: '直してほしい', icon: '!' },
-  ask: { label: '問いが残る', icon: '?' },
+  ok: { label: '分かった', icon: 'check' },
+  fix: { label: '直してほしい', icon: 'pen' },
+  ask: { label: '問いが残る', icon: 'question' },
 };
+
+// 線のアイコン（24 の格子に描き、16px で表示する）。図形はこのファイルで描いたもの。
+// innerHTML を使わずに要素を組み立てる（画面に入れる HTML は DOMPurify を通すという約束を崩さないため）
+const ICON_PATHS = {
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  pen: ['M4 20h4.5L19 9.5a2.12 2.12 0 0 0-3-3L5.5 17 4 20z', 'M14.5 8l3 3'],
+  question: ['M8.25 8.5a3.75 3.75 0 1 1 5.6 3.26c-1.1.62-1.85 1.4-1.85 2.64v.6', 'M12 19v.25'],
+  arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
+  arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
+  x: ['M6 6l12 12', 'M18 6L6 18'],
+};
+function icon(name, size = 16, stroke = 2) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  [['viewBox', '0 0 24 24'], ['width', size], ['height', size], ['fill', 'none'], ['stroke', 'currentColor'],
+    ['stroke-width', stroke], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['class', 'icon']]
+    .forEach(([k, v]) => svg.setAttribute(k, String(v)));
+  ICON_PATHS[name].forEach((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); });
+  return svg;
+}
 const VERDICT_BY_WORD = { 分かった: 'ok', 直してほしい: 'fix', 問いが残る: 'ask' };
 const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
@@ -450,6 +471,16 @@ async function init() {
 }
 
 function buildStatic() {
+  // 送信のショートカットは、文字ではなくキーの絵で見せる
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const send = $('#btn-ask');
+  send.textContent = '';
+  send.append(document.createTextNode('送信'), el('kbd', null, mac ? '⌘↵' : 'Ctrl↵'));
+  send.setAttribute('aria-keyshortcuts', mac ? 'Meta+Enter' : 'Control+Enter');
+  const clear = $('#quote-clear');
+  clear.textContent = '';
+  clear.append(icon('x'));
+
   const quick = $('#quick');
   QUICK.forEach((k) => {
     const b = el('button', 'chip', ACTIONS[k].label);
@@ -464,7 +495,7 @@ function buildStatic() {
     b.type = 'button';
     b.dataset.v = k;
     b.setAttribute('role', 'radio');
-    b.append(el('span', 'ic', v.icon), document.createTextNode(v.label));
+    b.append(icon(v.icon), document.createTextNode(v.label));
     b.onclick = () => {
       const t = cur();
       t.verdict = t.verdict === k ? null : k;
@@ -512,7 +543,8 @@ function renderRail() {
     const b = el('button', 'topic-item' + (t.id === S.current ? ' current' : '') + (t.origin ? ' child' : '') + (t.group ? ' in-group' : ''));
     b.type = 'button';
     const st = stateOf(t);
-    const dot = el('span', 'state', VERDICTS[st] ? VERDICTS[st].icon : st === 'busy' ? '' : String(i + 1));
+    const dot = el('span', 'state', VERDICTS[st] || st === 'busy' ? null : String(i + 1));
+    if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
     dot.dataset.state = st;
     dot.setAttribute('aria-hidden', 'true');
     const tx = el('span', 'ti-text');
@@ -561,17 +593,20 @@ function renderCard() {
   } else {
     $('#tc-meta span').textContent = `${idx + 1} / ${S.topics.length}`;
   }
-  setNav($('#btn-prev'), S.topics[idx - 1], '← 前');
-  setNav($('#btn-next'), S.topics[idx + 1], '次 →');
+  setNav($('#btn-prev'), S.topics[idx - 1], '前', 'prev');
+  setNav($('#btn-next'), S.topics[idx + 1], '次', 'next');
   rehighlight(t);
 }
 
-function setNav(btn, t, label) {
+function setNav(btn, t, label, dir) {
   btn.disabled = !t;
-  btn.innerHTML = '';
+  btn.textContent = '';
   btn.onclick = null;
   if (!t) return;
-  btn.append(el('small', null, label), document.createTextNode(short(t.title, 30)));
+  const small = el('small');
+  if (dir === 'prev') small.append(icon('arrowLeft', 12), document.createTextNode(label));
+  else small.append(document.createTextNode(label), icon('arrowRight', 12));
+  btn.append(small, el('span', null, short(t.title, 30)));
   btn.onclick = () => go(t.id);
 }
 
@@ -1242,7 +1277,8 @@ function openSubmit() {
     any = true;
     const g = el('section', 'sm-group');
     const h = el('h2');
-    const dot = el('span', 'state', VERDICTS[k].icon);
+    const dot = el('span', 'state');
+    dot.append(icon(VERDICTS[k].icon, 12, 2.5));
     dot.dataset.state = k;
     h.append(dot, document.createTextNode(VERDICTS[k].label), el('span', 'count', `${items.length}件`));
     g.append(h);
