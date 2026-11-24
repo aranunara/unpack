@@ -44,7 +44,15 @@
       <h1 id="tc-title" class="tc-title"></h1>
       <p id="tc-gist" class="tc-gist" hidden></p>
       <div id="tc-body" class="md selectable" data-source="topic"></div>
-      <section id="tc-exams" class="tc-exams" aria-label="このトピックの検討" hidden></section>
+      <!-- このトピック（カード）の結論（F-11） -->
+      <section id="card-verdict" class="card-verdict" aria-labelledby="cv-title">
+        <div class="vd-head">
+          <h3 id="cv-title">このトピックの結論</h3>
+          <button id="btn-cv-draft" class="btn-text">チャットの結論から下書き</button>
+        </div>
+        <div id="cv-types" class="vd-types" role="radiogroup" aria-label="このトピックの結論の種類"></div>
+        <input id="cv-text" type="text" aria-label="このトピックの結論" placeholder="1行で（例：○○は△△だと分かった）">
+      </section>
       <nav class="tc-nav" aria-label="前後のトピック">
         <button id="btn-prev" class="btn-nav"></button>
         <button id="btn-next" class="btn-nav next"></button>
@@ -52,35 +60,48 @@
     </article>
   </main>
 
-  <aside id="talk" aria-label="このトピックの議論">
+  <aside id="talk" aria-label="チャット">
+    <!-- 子の画面だけに出す：この画面を作った質問と、この画面の結論（F-5・F-12） -->
+    <section id="ctx" class="ctx" aria-labelledby="ctx-title" hidden>
+      <p id="ctx-title" class="ctx-label">この画面の元の質問</p>
+      <div id="ctx-quote" class="ex-quote" hidden></div>
+      <p id="ctx-question" class="ctx-question"></p>
+      <p id="ctx-lead" class="ans-lead" hidden></p>
+      <div id="ctx-impact" class="impact-line" hidden></div>
+      <div class="vd-head">
+        <h3>この画面の結論</h3>
+        <button id="btn-ctx-draft" class="btn-text">議論から下書き</button>
+      </div>
+      <div id="ctx-types" class="vd-types" role="radiogroup" aria-label="この画面の結論の種類"></div>
+      <input id="ctx-text" type="text" aria-label="この画面の結論" placeholder="1行で（例：○○は△△だと分かった）">
+      <div class="vd-actions">
+        <button id="btn-ctx-quick" class="btn-outline" hidden>分かったので戻る</button>
+        <button id="btn-ctx-return" class="btn-primary">結論を返して戻る</button>
+      </div>
+      <details id="ctx-regen" class="ctx-regen">
+        <summary>この画面の答えを作り直す</summary>
+        <div class="regen-row">
+          <input id="regen-text" type="text" aria-label="作り直しの指示" placeholder="指示（例：もっと短く、例を足して）">
+          <button id="btn-regen" class="btn-outline">作り直す</button>
+        </div>
+        <p id="regen-note" class="regen-note" aria-live="polite"></p>
+      </details>
+    </section>
     <div class="talk-head">
-      <h2 id="talk-title">このトピックで話す</h2>
-      <button id="btn-exam-close" class="btn-icon" aria-label="この検討を保留にして閉じる" title="保留にして閉じる（あとで中央の一覧から再開できる）" hidden></button>
+      <h2 id="talk-title">このトピックで聞く</h2>
     </div>
-    <div id="quick" class="quick" role="toolbar" aria-label="このトピック全体に聞く"></div>
+    <div id="quick" class="quick" role="toolbar" aria-label="このトピック全体について聞く"></div>
     <div id="thread" class="thread" aria-live="polite"></div>
     <div class="composer">
       <div id="quote-chip" class="quote-chip" hidden>
         <span id="quote-text"></span>
-        <button id="quote-clear" class="btn-icon" aria-label="引用をやめる">×</button>
+        <button id="quote-clear" class="btn-icon" aria-label="引用をやめる"></button>
       </div>
       <div class="composer-row">
         <textarea id="ask-input" rows="1" aria-label="質問を入力" placeholder="このトピックについて聞く"></textarea>
-        <button id="btn-ask" class="btn-send" aria-label="送信">送信</button>
+        <button id="btn-ask" class="btn-send" aria-label="聞く">聞く</button>
       </div>
     </div>
-    <section id="verdict" class="verdict" aria-labelledby="vd-title">
-      <div class="vd-head">
-        <h3 id="vd-title">このトピックの結論</h3>
-        <button id="btn-conclude" class="btn-text">議論から下書き</button>
-      </div>
-      <div id="vd-types" class="vd-types" role="radiogroup" aria-label="結論の種類"></div>
-      <textarea id="vd-text" rows="2" aria-label="結論" placeholder="1行で（例：○○は△△だと分かった）"></textarea>
-      <div class="vd-actions">
-        <button id="btn-dig" class="btn-outline" hidden>掘り下げる</button>
-        <button id="btn-return" class="btn-primary" hidden>結論を返す</button>
-      </div>
-    </section>
   </aside>
 </div>
 

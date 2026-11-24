@@ -5,8 +5,8 @@
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const STORE_KEY = 'understand-topics-v1';
-const SPLIT_VERSION = 5;
+const STORE_KEY = 'understand-screens-v1';
+const SPLIT_VERSION = 6;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
@@ -56,14 +56,14 @@ function icon(name, size = 16, stroke = 2) {
 const VERDICT_BY_WORD = { 分かった: 'ok', 直してほしい: 'fix', 問いが残る: 'ask' };
 const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
-const S = { hash: '', docTitle: '', topics: [], current: null, seq: 0, prefs: { model: '', effort: 'low' } };
+// 画面のスタック（docs/requirements.md の F-1〜F-6）。screens は画面、chats は右のチャット（子の画面を作る質問）
+const S = { hash: '', docTitle: '', title: '', screens: {}, chats: {}, rootId: null, currentId: null, seq: 0, prefs: { model: '', effort: 'low' } };
 let autoRun = false;       // メインが確認なしで動いているか。/api/init で届く
 let pendingCount = 0;
 let selCtx = null;         // 選んだ文
 let pendingQuote = null;   // 質問欄に添える引用 { text, code, lines, from }
 let mmSeq = 0;
 let renderedCardId = null;
-let threadSig = '';
 let SOURCE = null;         // 差分の取得元（本筋の1行目の <!-- source: … -->）
 let REPO_ROOT = '';        // 手元のリポジトリの絶対パス（VS Code・vim で開くため）
 let HEAD_ON_REMOTE = null; // 取得元の head が GitHub にあるか（false なら、ファイルのリンクは 404 になるので押せなくする）
@@ -434,59 +434,68 @@ function hasWideCode(body) {
 function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h >>> 0); }
 
 // ======================================================================
-// 状態
+// 状態：画面のスタック（docs/requirements.md の F-1〜F-6）
+//   元のビュー（本筋）を根にして、右のチャットで聞くたびに、その答えから子の画面を作る。
+//   どの画面も「トピックの一覧（左）」「いまのカード（中央）」「チャット（右）」を持つ。
+//   子の画面で結論を出すと、その画面を畳んで親の画面に戻る。上に引き継ぐのは結論1行だけ。
 // ======================================================================
+function newScreen(p) {
+  const id = 's' + (++S.seq);
+  S.screens[id] = Object.assign({
+    id, parent: null, label: '', topics: [], current: null, status: 'ready', error: '',
+    answer: '', lead: '', impact: '', quick: false, version: 0,
+  }, p);
+  return S.screens[id];
+}
 function newTopic(p) {
   return Object.assign({
-    id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', wide: false, origin: null, seen: false,
+    id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', wide: false, seen: false,
     verdict: null, conclusion: '',
-    // 検討（本筋の一部についての、閉じた1件の議論）。右の欄には、いつも1件だけを出す
-    exams: [], activeExam: null,
-    // 掘り下げで作ったトピックは、元の検討のセッションから分岐し（forkFrom）、結論をその検討へ返す（parentExam）
-    forkFrom: null, parentExam: null,
+    results: [],   // カードの中で実行した SQL の結果（F-14）
   }, p);
 }
-function newExam(t, quote) {
-  const ex = {
-    id: 'e' + (++S.seq), quote: quote ? quote.text : '', code: !!(quote && quote.code), lines: (quote && quote.lines) || '', from: quote ? quote.from : '',
-    messages: [], sessionId: null, verdict: null, conclusion: '', status: 'open', child: null, busy: false, drafting: false,
+// チャット＝右の欄での1つの質問。答えから子の画面を作る（F-3）
+function newChat(s, t, quote, action, question) {
+  const c = {
+    id: 'c' + (++S.seq), screen: s.id, topic: t.id,
+    quote: quote ? quote.text : '', code: !!(quote && quote.code), lines: (quote && quote.lines) || '', from: quote ? quote.from : '',
+    action, question: question || '', sessionId: null,
+    status: 'loading',   // loading → open（いま見ている）／pending（保留）／done（結論を返した）／error
+    verdict: null, conclusion: '', child: null, model: S.prefs.model, effort: S.prefs.effort,
   };
-  t.exams.push(ex);
-  t.activeExam = ex.id;
-  return ex;
+  S.chats[c.id] = c;
+  return c;
 }
-const cur = () => S.topics.find((t) => t.id === S.current) || S.topics[0];
-const topicById = (id) => S.topics.find((t) => t.id === id);
-const examOf = (t, id) => (t ? t.exams.find((e) => e.id === id) : null);
-const activeExam = (t) => examOf(t, t.activeExam);
-const examLabel = (ex, n = 24) => (ex.quote ? `「${short(ex.quote, n)}」` : short((ex.messages.find((m) => m.role === 'user') || {}).text || '検討', n));
-function stateOf(t) {
-  if (t.exams.some((e) => e.busy || e.drafting)) return 'busy';
-  if (t.verdict) return t.verdict;
-  if (t.exams.length) return 'talk';
-  return t.seen ? 'seen' : 'new';
+const scr = () => S.screens[S.currentId];
+const rootScreen = () => S.screens[S.rootId];
+const cur = () => { const s = scr(); return s.topics.find((t) => t.id === s.current) || s.topics[0]; };
+const chatOf = (s) => (s && s.parent ? S.chats[s.parent.chat] : null);   // この画面を作ったチャット
+const chatsIn = (s, topicId) => Object.values(S.chats).filter((c) => c.screen === s.id && (!topicId || c.topic === topicId));
+function chatLabel(c, n = 24) {
+  if (c.question) return short(c.question, n);
+  const say = (ACTIONS[c.action] && ACTIONS[c.action].say) || '質問';
+  return c.quote ? `${short(c.quote, Math.max(8, n - say.length - 3))}：${say}` : say;
 }
-// 掘り下げの親をたどった道筋（いちばん上のトピックから、このトピックまで）
-function lineage(t) {
-  const out = [t];
-  let p = t;
-  while (p.parentExam) { p = topicById(p.parentExam.topic); if (!p) break; out.unshift(p); }
+function pathOf(s) {
+  const out = [s];
+  let p = s;
+  while (p.parent) { p = S.screens[p.parent.screen]; if (!p) break; out.unshift(p); }
   return out;
 }
-function isDescendant(t, ancestorId) {
-  let o = t.origin;
-  while (o) { if (o.from === ancestorId) return true; const p = topicById(o.from); o = p && p.origin; }
-  return false;
+function topicState(s, t) {
+  const cs = chatsIn(s, t.id);
+  if (cs.some((c) => c.status === 'loading')) return 'busy';
+  if (t.verdict) return t.verdict;
+  if (cs.length) return 'talk';
+  return t.seen ? 'seen' : 'new';
 }
+const VERDICT_RANK = { fix: 3, ask: 2, ok: 1 };
+const worstVerdict = (list) => list.slice().sort((a, b) => (VERDICT_RANK[b] || 0) - (VERDICT_RANK[a] || 0))[0] || null;
 
 function save() {
-  try {
-    const copy = JSON.parse(JSON.stringify(S));
-    copy.topics.forEach((t) => { (t.exams || []).forEach((e) => { e.busy = false; e.drafting = false; }); });
-    sessionStorage.setItem(STORE_KEY, JSON.stringify(copy));
-  } catch (_) {}
+  try { sessionStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (_) {}
 }
-// 同じ本筋のときだけ戻す（作業フォルダが変われば本筋も変わる）
+// 同じ本筋のときだけ戻す。読み込み直すと、生成中だった答えは受け取れないので、失敗として残す
 function restore(hash) {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
@@ -494,6 +503,13 @@ function restore(hash) {
     const o = JSON.parse(raw);
     if (o.hash !== hash) return false;
     Object.assign(S, o);
+    Object.values(S.chats).forEach((c) => {
+      if (c.status !== 'loading') return;
+      c.status = 'error';
+      const child = S.screens[c.child];
+      if (child) { child.status = 'error'; child.error = '画面を読み込み直したため、答えを受け取れませんでした。'; }
+    });
+    Object.values(S.screens).forEach((s) => { if (s.status === 'loading') { s.status = 'error'; s.error = s.error || '画面を読み込み直したため、答えを受け取れませんでした。'; } });
     return true;
   } catch (_) { return false; }
 }
@@ -512,33 +528,53 @@ async function init() {
   SOURCE = parseSource(data.markdown);
   REPO_ROOT = typeof data.root === 'string' && data.root.startsWith('/') ? data.root : '';
   HEAD_ON_REMOTE = typeof data.headOnRemote === 'boolean' ? data.headOnRemote : null;
-  // 分け方を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い分け方を戻さない）
+  // 分け方や状態の形を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い状態を戻さない）
   const h = `${hashStr(data.markdown)}:${SPLIT_VERSION}`;
   if (!restore(h)) {
     const parsed = splitTopics(data.markdown);
-    S.hash = h; S.seq = 0; S.docTitle = parsed.title;
-    S.topics = parsed.topics.map((p) => newTopic(p));
-    S.current = S.topics[0].id;
+    Object.assign(S, { hash: h, seq: 0, docTitle: parsed.title, screens: {}, chats: {} });
+    const root = newScreen({ label: '本筋', topics: parsed.topics.map((p) => newTopic(p)) });
+    root.current = root.topics[0].id;
+    S.rootId = root.id;
+    S.currentId = root.id;
   }
   buildForkPrefs(data.fork);
   const title = data.title || S.docTitle || (data.project ? `プロジェクト：${data.project}` : '');
-  $('#doc-title').textContent = title + (data.hasSession ? '' : '（メインのセッションが見つかりません）');
+  S.title = title + (data.hasSession ? '' : '（メインのセッションが見つかりません）');
   document.title = title ? `${title} — understand` : 'understand-mode';
   buildStatic();
   cur().seen = true;
   renderAll();
 }
 
+// 結論の種類のボタン（分かった・直してほしい・問いが残る）。target は押した時点の対象を返す関数
+function buildVerdictButtons(box, target) {
+  box.textContent = '';
+  Object.entries(VERDICTS).forEach(([k, v]) => {
+    const b = el('button', 'vd-type v-' + k);
+    b.type = 'button';
+    b.dataset.v = k;
+    b.setAttribute('role', 'radio');
+    b.append(icon(v.icon), document.createTextNode(v.label));
+    b.onclick = () => {
+      const o = target();
+      if (!o) return;
+      o.verdict = o.verdict === k ? null : k;
+      renderAll();
+    };
+    box.append(b);
+  });
+}
+const syncVerdictButtons = (box, verdict) => $$('.vd-type', box).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === verdict)));
+
 function buildStatic() {
   // 送信のショートカットは、文字ではなくキーの絵で見せる
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const send = $('#btn-ask');
   send.textContent = '';
-  send.append(document.createTextNode('送信'), el('kbd', null, mac ? '⌘↵' : 'Ctrl↵'));
+  send.append(document.createTextNode('聞く'), el('kbd', null, mac ? '⌘↵' : 'Ctrl↵'));
   send.setAttribute('aria-keyshortcuts', mac ? 'Meta+Enter' : 'Control+Enter');
-  const clear = $('#quote-clear');
-  clear.textContent = '';
-  clear.append(icon('x'));
+  $('#quote-clear').append(icon('x'));
   const dmClose = $('#dm-close');
   dmClose.append(icon('x'));
   dmClose.onclick = closeDiff;
@@ -552,21 +588,9 @@ function buildStatic() {
     quick.append(b);
   });
 
-  const vt = $('#vd-types');
-  Object.entries(VERDICTS).forEach(([k, v]) => {
-    const b = el('button', 'vd-type v-' + k);
-    b.type = 'button';
-    b.dataset.v = k;
-    b.setAttribute('role', 'radio');
-    b.append(icon(v.icon), document.createTextNode(v.label));
-    b.onclick = () => {
-      const target = verdictTarget();
-      target.verdict = target.verdict === k ? null : k;
-      renderAll();
-      if (target.verdict && !target.conclusion) $('#vd-text').focus();
-    };
-    vt.append(b);
-  });
+  // カードの結論（F-11）と、この画面の結論（F-5）
+  buildVerdictButtons($('#cv-types'), () => cur());
+  buildVerdictButtons($('#ctx-types'), () => chatOf(scr()));
 
   const menu = $('#sel-menu');
   const addSel = (k) => {
@@ -577,12 +601,6 @@ function buildStatic() {
   SEL_MAIN.forEach(addSel);
   menu.append(el('span', 'sep'));
   SEL_MORE.forEach(addSel);
-
-  const exClose = $('#btn-exam-close');
-  exClose.append(icon('x'));
-  exClose.onclick = () => { const t = cur(); t.activeExam = null; renderAll(); };
-  $('#btn-dig').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) digExam(t, ex); };
-  $('#btn-return').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) returnExam(t, ex); else if (t.parentExam) returnChild(t); };
 }
 
 // 上部バーの「モデル」「思考量」。選べる値はサーバーから受け取る（サーバーが一覧に無い値を通さないので、画面は一覧を出すだけ）。
@@ -600,13 +618,12 @@ function buildForkPrefs(fork) {
   fill($('#sel-effort'), f.efforts, (v) => (v === f.effort ? `${v}（既定）` : v), 'effort');
 }
 
-// 結論の欄が指すもの。検討を開いていればその検討、なければトピック（掘り下げたトピックなら、その段）
-function verdictTarget() { const t = cur(); return activeExam(t) || t; }
-
 // ======================================================================
 // 描画
 // ======================================================================
+let lastReturned = null;   // 直前に結論を返したチャット（親の画面に「次へ」の案内を出すため）
 function renderAll() {
+  renderCrumbs();
   renderRail();
   renderCard();
   renderTalk();
@@ -614,22 +631,58 @@ function renderAll() {
   save();
 }
 
+// パンくず（F-1）。本筋 › 聞いたトピック › 質問 › … の形で、いまの深さを見せる。押すとその画面へ戻る
+function renderCrumbs() {
+  const box = $('#doc-title');
+  box.textContent = '';
+  const path = pathOf(scr());
+  if (path.length === 1) { box.textContent = S.title || ''; return; }
+  const nav = el('nav', 'crumbs top');
+  nav.setAttribute('aria-label', 'パンくず');
+  path.forEach((s, k) => {
+    const last = k === path.length - 1;
+    if (!s.parent) {
+      const b = el('button', null, '本筋');
+      b.type = 'button';
+      b.onclick = () => goScreen(s.id);
+      nav.append(b);
+      return;
+    }
+    const parent = S.screens[s.parent.screen];
+    const c = S.chats[s.parent.chat];
+    const t = parent && parent.topics.find((x) => x.id === c.topic);
+    nav.append(el('span', 'sep', '›'));
+    if (t) {
+      const tb = el('button', 'crumb-topic', short(t.title, 16));
+      tb.type = 'button';
+      tb.onclick = () => goScreen(parent.id, t.id);
+      nav.append(tb, el('span', 'sep', '›'));
+    }
+    if (last) nav.append(el('span', 'here', short(chatLabel(c), 22)));
+    else { const b = el('button', null, short(chatLabel(c), 18)); b.type = 'button'; b.onclick = () => goScreen(s.id); nav.append(b); }
+  });
+  box.append(nav);
+}
+
+// 左：いまの画面のトピックだけ（F-1）
 function renderRail() {
+  const s = scr();
   const ol = $('#topic-list');
   ol.innerHTML = '';
+  $('.rail-label').textContent = s.parent ? '答えのトピック' : 'トピック';
+  if (s.status !== 'ready') {
+    ol.append(el('li', 'rail-wait', s.status === 'loading' ? '答えを作成中…' : '答えを受け取れませんでした'));
+    return;
+  }
   let lastGroup = null;
-  // 番号は、いちばん上のトピックだけに振る（掘り下げた段は親の下に字下げして、番号を振らない）
-  const tops = S.topics.filter((x) => !x.parentExam);
-  S.topics.forEach((t) => {
-    const i = t.parentExam ? -1 : tops.indexOf(t);
-    // 大きなトピックを分けたものは、親の題の下にまとめる
+  s.topics.forEach((t, i) => {
     if (t.group && t.group !== lastGroup) ol.append(el('li', 'group-label', t.group));
-    lastGroup = t.group || (t.origin ? lastGroup : null);
+    lastGroup = t.group || null;
     const li = el('li');
-    const b = el('button', 'topic-item' + (t.id === S.current ? ' current' : '') + (t.origin ? ' child' : '') + (t.group ? ' in-group' : ''));
+    const b = el('button', 'topic-item' + (t.id === s.current ? ' current' : '') + (t.group ? ' in-group' : ''));
     b.type = 'button';
-    const st = stateOf(t);
-    const dot = el('span', 'state', VERDICTS[st] || st === 'busy' || i < 0 ? null : String(i + 1));
+    const st = topicState(s, t);
+    const dot = el('span', 'state', VERDICTS[st] || st === 'busy' ? null : String(i + 1));
     if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
     dot.dataset.state = st;
     dot.setAttribute('aria-hidden', 'true');
@@ -639,41 +692,58 @@ function renderRail() {
     if (t.verdict && t.conclusion) tx.append(el('span', 'ti-conclusion v-' + t.verdict, t.conclusion));
     else if (t.gist) tx.append(el('span', 'ti-gist', t.gist));
     b.append(dot, tx);
-    b.setAttribute('aria-label', `${i < 0 ? '掘り下げ：' : `${i + 1}. `}${t.title}（${STATE_LABEL[st]}）`);
-    if (t.id === S.current) b.setAttribute('aria-current', 'step');
+    b.setAttribute('aria-label', `${i + 1}. ${t.title}（${STATE_LABEL[st]}）`);
+    if (t.id === s.current) b.setAttribute('aria-current', 'step');
     b.onclick = () => go(t.id);
     li.append(b);
     ol.append(li);
-    if (t.id === S.current) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' }));
+    if (t.id === s.current) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' }));
   });
 }
 
+// 中央：いまのカード。生成中・失敗の画面では、その状態を出す（F-4）
 function renderCard() {
-  const t = cur();
-  if (!t) return;
-  const idx = S.topics.indexOf(t);
+  const s = scr();
   const card = $('#topic-card');
-  if (renderedCardId !== t.id) {
-    card.classList.toggle('wide', !!t.wide);
-    const meta = $('#tc-meta');
+  const meta = $('#tc-meta');
+  const t = s.status === 'ready' ? cur() : null;
+  const key = `${s.id}:${s.status}:${s.version}:${t ? t.id : ''}:${t ? t.results.length : 0}`;
+  $('#card-verdict').hidden = !t;
+  $('.tc-nav').hidden = !t;
+  if (renderedCardId !== key) {
+    renderedCardId = key;
     meta.innerHTML = '';
-    // 掘り下げたトピックは、いちばん上のトピックからの道筋（パンくず）で、いまの深さを見せる
-    const path = lineage(t);
-    const root = path[0];
-    meta.append(el('span', 'idx', `${S.topics.filter((x) => !x.parentExam).indexOf(root) + 1} / ${S.topics.filter((x) => !x.parentExam).length}`));
-    if (path.length > 1) {
-      const crumbs = el('nav', 'crumbs');
-      crumbs.setAttribute('aria-label', '掘り下げの道筋');
-      path.forEach((p, k) => {
-        if (k) crumbs.append(el('span', 'sep', '›'));
-        if (p === t) { crumbs.append(el('span', 'here', short(p.title, 20))); return; }
-        const b = el('button', null, short(p.title, 16));
-        b.type = 'button';
-        b.onclick = () => go(p.id);
-        crumbs.append(b);
-      });
-      meta.append(crumbs);
+    card.classList.remove('wide');
+    if (!t) {
+      const c = chatOf(s);
+      $('#tc-title').textContent = c ? chatLabel(c, 60) : '';
+      $('#tc-gist').hidden = true;
+      const body = $('#tc-body');
+      body.innerHTML = '';
+      if (c && c.quote) body.append(el('div', 'ex-quote' + (c.code ? ' code' : ''), (c.lines ? c.lines + '\n' : '') + c.quote));
+      if (s.status === 'loading') {
+        meta.append(el('span', 'idx', '答えを作成中'));
+        const w = el('div', 'wait-note');
+        w.append(el('span', 'spinner'), document.createTextNode(`Claude が答えを作成しています（${c.model || 'モデル指定なし'} · 思考量 ${c.effort}）。届いたら、この画面を答えのトピックで作り直します。`));
+        body.append(w);
+      } else {
+        meta.append(el('span', 'idx', '答えを受け取れませんでした'));
+        body.append(el('div', 'msg error', s.error || '失敗しました'));
+        const again = el('button', 'btn-outline', 'もう一度聞く');
+        again.type = 'button';
+        again.onclick = () => retryChat(c);
+        body.append(again);
+      }
+      const back = el('button', 'btn-text', '保留して元の画面へ戻る');
+      back.type = 'button';
+      back.onclick = () => goScreen(s.parent.screen);
+      if (s.parent) body.append(back);
+      $('#reader').scrollTop = 0;
+      return;
     }
+    const idx = s.topics.indexOf(t);
+    card.classList.toggle('wide', !!t.wide);
+    meta.append(el('span', 'idx', `${idx + 1} / ${s.topics.length}`));
     if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
     // 差分をファイルごとに分けたトピックは、そのファイルを GitHub・エディタで開ける（本文が差分なので「差分」は付けない）
     if (t.file) meta.append(codeActions(t.file, null, null, { diff: false }));
@@ -681,59 +751,25 @@ function renderCard() {
     const g = $('#tc-gist');
     g.hidden = !(t.gist && !t.gistAuto);
     g.textContent = t.gist;
-    renderMarkdown($('#tc-body'), t.body);
+    renderMarkdown($('#tc-body'), t.body, { screen: s, topic: t });
     $('#reader').scrollTop = 0;
     card.classList.remove('enter');
     void card.offsetWidth;
     card.classList.add('enter');
-    renderedCardId = t.id;
   }
-  // 前後の移動は、いちばん上のトピックどうし（本筋の次の話へ）。掘り下げた段では、上の段へ戻るだけにする
-  if (t.parentExam) {
-    setNav($('#btn-prev'), topicById(t.parentExam.topic), '上の段', 'prev');
-    setNav($('#btn-next'), null, '', 'next');
-  } else {
-    const tops = S.topics.filter((x) => !x.parentExam);
-    const k = tops.indexOf(t);
-    setNav($('#btn-prev'), tops[k - 1], '前', 'prev');
-    setNav($('#btn-next'), tops[k + 1], '次', 'next');
-  }
-  rehighlight(t);
-  renderExams(t);
-}
-
-// このトピックの検討の一覧。決着したものは結論を、途中のものは状態を見せる（中央＝本筋の記録）
-function renderExams(t) {
-  const box = $('#tc-exams');
-  box.innerHTML = '';
-  box.hidden = !t.exams.length;
-  if (!t.exams.length) return;
-  const done = t.exams.filter((e) => e.status === 'done').length;
-  box.append(el('h2', 'ex-head', `検討　${done} / ${t.exams.length} 件が決着`));
-  t.exams.forEach((ex) => {
-    const digging = ex.child && ex.status !== 'done';
-    const st = ex.busy || ex.drafting ? 'busy' : ex.status === 'done' && ex.verdict ? ex.verdict : digging ? 'talk' : 'seen';
-    const b = el('button', 'ex-item' + (t.activeExam === ex.id ? ' active' : ''));
-    b.type = 'button';
-    const dot = el('span', 'state');
-    if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
-    dot.dataset.state = st;
-    const tx = el('span', 'ex-text');
-    tx.append(el('span', 'ex-label', examLabel(ex, 40)));
-    if (ex.status === 'done') tx.append(el('span', 'ex-conclusion v-' + (ex.verdict || 'ok'), ex.conclusion || VERDICTS[ex.verdict || 'ok'].label));
-    else tx.append(el('span', 'ex-status', digging ? '掘り下げ中' : t.activeExam === ex.id ? '検討中' : '保留'));
-    b.append(dot, tx);
-    b.onclick = () => (digging ? go(ex.child) : openExam(t, ex.id));
-    box.append(b);
-  });
-}
-
-function openExam(t, id) {
-  t.activeExam = id;
-  pendingQuote = null;
-  renderAll();
-  const mk = $(`#tc-body mark.q[data-exam="${id}"]`);
-  if (mk) mk.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (!t) return;
+  const idx = s.topics.indexOf(t);
+  setNav($('#btn-prev'), s.topics[idx - 1], '前', 'prev');
+  setNav($('#btn-next'), s.topics[idx + 1], '次', 'next');
+  rehighlight(s, t);
+  // カードの結論（F-11）
+  syncVerdictButtons($('#cv-types'), t.verdict);
+  const cv = $('#cv-text');
+  if (document.activeElement !== cv) cv.value = t.conclusion || '';
+  const doneChats = chatsIn(s, t.id).filter((c) => c.status === 'done' && (c.verdict || c.conclusion));
+  const draft = $('#btn-cv-draft');
+  draft.disabled = !doneChats.length;
+  draft.title = doneChats.length ? 'このトピックで結論を返したチャットの結論をまとめます' : 'このトピックのチャットで結論を返すと使えます';
 }
 
 function setNav(btn, t, label, dir) {
@@ -748,109 +784,99 @@ function setNav(btn, t, label, dir) {
   btn.onclick = () => go(t.id);
 }
 
-function renderMarkdown(container, text) {
+// 本文を描く。図・グラフ・行番号付きのコード・SQL の箱にし、SQL の実行結果をその下に足す（F-14）
+function renderMarkdown(container, text, ctx) {
   container.innerHTML = md(text);
-  container.querySelectorAll('pre > code').forEach((code) => {
-    if (code.classList.contains('language-mermaid')) {
-      const box = el('div', 'diagram-box'); code.parentElement.replaceWith(box); renderMermaid(box, code.textContent);
-    } else if (code.classList.contains('language-vega-lite') || code.classList.contains('language-vegalite')) {
-      // 本筋のグラフは自前のデータを持っている（議論のようにSQL結果を差し込まない）
-      const box = el('div', 'chart-box'); code.parentElement.replaceWith(box); renderChart(box, code.textContent, null, null);
-    } else {
-      numberLines(code);
-    }
-  });
-  linkLineRefs(container);
+  enhance(container, ctx);
 }
 
-// 右の欄。いつも「本筋の一部についての検討」を1件だけ出す。長いチャットにはしない。
-// 決着したら「結論を返す」で閉じ、結論は中央（本筋）の該当箇所と検討の一覧に残る。
-// 答えからさらに論点が出たら「掘り下げる」で、その答えを1段深い本筋として中央に移す。
-let lastReturned = null;   // 直前に結論を返した検討（空の欄に「次へ」の案内を出すため）
+// 右：このトピックで聞いたチャットと、子の画面ならその画面の元の質問と結論（F-3・F-5・F-12）
 function renderTalk() {
-  const t = cur();
-  if (!t) return;
-  const ex = activeExam(t);
-  const digging = ex && ex.child && ex.status !== 'done';
-  $('#talk-title').textContent = !ex ? (t.parentExam ? 'この段で検討する' : 'このトピックで話す') : digging ? '掘り下げ中の検討' : ex.status === 'done' ? '決着した検討' : '検討中';
-  $('#btn-exam-close').hidden = !ex;
-  $$('#quick .chip').forEach((b) => { b.disabled = !!(ex && ex.busy); });
-  const sig = `${t.id}|${ex ? `${ex.id}:${ex.messages.length}:${ex.busy}:${ex.status}:${ex.child}:${ex.verdict === 'fix' && !!ex.conclusion}` : `none:${lastReturned}`}`;
-  if (sig !== threadSig) {
-    threadSig = sig;
-    const th = $('#thread');
-    th.innerHTML = '';
-    if (!ex) {
-      const e = el('div', 'thread-empty');
-      const back = lastReturned && examOf(t, lastReturned);
-      if (back) {
-        e.append(el('strong', null, '結論を返しました'));
-        e.append(document.createTextNode('次の文を選ぶか、中央の「次」（j）で次の話に進めます。'));
-      } else {
-        e.append(el('strong', null, t.exams.length ? '検討を開いていません' : 'まだ話していません'));
-        e.append(document.createTextNode('本文の文を選ぶとその文について、上のボタンでこのトピック全体について検討できます。決着したら「結論を返す」で閉じます。'));
-      }
-      th.append(e);
-    } else {
-      if (ex.quote) {
-        const q = el('button', 'ex-quote' + (ex.code ? ' code' : ''), (ex.lines ? ex.lines + '\n' : '') + ex.quote);
-        q.type = 'button';
-        q.title = ex.from === 'topic' ? '本文のこの場所へ' : '';
-        q.onclick = () => jumpToExamMark(ex.id);
-        th.append(q);
-      }
-      ex.messages.forEach((m, i) => th.append(renderMessage(t, m, i)));
-      if (ex.busy) th.append(el('div', 'msg thinking', 'Claude が考えています…'));
-      if (digging) {
-        const c = topicById(ex.child);
-        const note = el('div', 'dig-note');
-        note.append(el('span', null, `「${short(c ? c.title : '', 20)}」で掘り下げています。そこで結論を返すと、この検討に戻ります。`));
-        const b = el('button', 'btn-mini', '掘り下げ先へ');
-        b.type = 'button';
-        b.onclick = () => go(ex.child);
-        note.append(b);
-        th.append(note);
-      }
-      // 新しい答えは、結論の行から読めるように先頭を見せる
-      requestAnimationFrame(() => {
-        const last = th.querySelector('.msg:last-of-type') || th.lastElementChild;
-        if (last) th.scrollTop += last.getBoundingClientRect().top - th.getBoundingClientRect().top - 12;
-      });
-    }
-  }
-  const busy = !!(ex && ex.busy);
-  $('#btn-ask').disabled = busy;
-  $('#ask-input').placeholder = ex ? 'この検討について続けて聞く' : (t.parentExam ? 'この段について聞く' : 'このトピックについて聞く');
+  const s = scr();
+  const ready = s.status === 'ready';
+  const t = ready ? cur() : null;
+  renderContext(s);
+  $('#talk-title').textContent = 'このトピックで聞く';
+  $$('#quick .chip').forEach((b) => { b.disabled = !ready || !canAsk(s); });
+  $('#btn-ask').disabled = !ready || !canAsk(s);
+  $('#ask-input').disabled = !ready || !canAsk(s);
+  $('#ask-input').placeholder = !ready ? '答えが届くと聞けます' : canAsk(s) ? '聞くと、答えでこの画面を作り直します' : 'この画面の元の質問のセッションが無いため、聞けません';
   renderQuoteChip();
+  const th = $('#thread');
+  th.innerHTML = '';
+  if (!t) return;
+  const back = lastReturned && S.chats[lastReturned];
+  if (back && back.screen === s.id) {
+    const n = el('div', 'returned-note');
+    n.append(el('strong', null, '結論を返しました'));
+    n.append(document.createTextNode(`「${chatLabel(back, 30)}」→ ${VERDICTS[back.verdict || 'ok'].label}。次の文を選ぶか、「次」（j）で次の話に進めます。`));
+    th.append(n);
+  }
+  const list = chatsIn(s, t.id);
+  if (!list.length) {
+    const e = el('div', 'thread-empty');
+    e.append(el('strong', null, 'まだ聞いていません'));
+    e.append(document.createTextNode('本文の文を選ぶか、上のボタンで聞くと、答えで画面を作り直します。結論を出すと、この画面に戻ります。'));
+    th.append(e);
+    return;
+  }
+  list.forEach((c) => th.append(chatItem(c)));
+}
 
-  // 結論の欄（検討の結論／この段の結論／トピックの結論）
-  const target = ex || t;
-  $('#vd-title').textContent = ex ? 'この検討の結論' : t.parentExam ? 'この段の結論' : 'このトピックの結論';
-  $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === target.verdict)));
-  const vt = $('#vd-text');
-  if (document.activeElement !== vt) vt.value = target.conclusion || '';
-  const drafting = !!(ex ? ex.drafting : false);
-  vt.placeholder = drafting ? '下書きを作っています…' : '1行で（例：○○は△△だと分かった）';
-  $('#verdict').classList.toggle('drafting', drafting);
-  const bc = $('#btn-conclude');
-  const doneExams = t.exams.filter((e) => e.status === 'done' && (e.verdict || e.conclusion)).length;
-  bc.disabled = ex ? (!ex.sessionId || busy || drafting) : !doneExams;
-  bc.textContent = drafting ? '下書き中…' : ex ? '議論から下書き' : '検討の結論から下書き';
-  bc.title = ex ? (ex.sessionId ? 'この検討の議論から、結論を1行で下書きします' : 'まず何か聞くと使えます') : (doneExams ? '決着した検討の結論をまとめます' : '検討が決着すると使えます');
-  const hasAnswer = !!(ex && ex.messages.some((m) => m.role === 'assistant'));
-  $('#btn-dig').hidden = !ex || !hasAnswer || !!ex.child;
-  $('#btn-dig').disabled = busy;
-  const ret = $('#btn-return');
-  ret.hidden = !ex && !t.parentExam;
-  ret.textContent = ex ? '結論を返す' : '結論を返して1段戻る';
-  ret.disabled = busy || drafting || !(target.verdict || (target.conclusion || '').trim());
-  ret.title = ret.disabled ? '結論の種類か1行の結論を入れると返せます' : (ex ? 'この検討を閉じて、結論を本筋に残す' : '1つ上の段の検討に結論を返す');
+// 子の画面を作ったチャットの欄（右の上）。元の質問・答えの結論・この画面の結論・作り直し
+function renderContext(s) {
+  const box = $('#ctx');
+  const c = chatOf(s);
+  box.hidden = !c;
+  if (!c) return;
+  const q = $('#ctx-quote');
+  q.hidden = !c.quote;
+  q.textContent = (c.lines ? c.lines + '\n' : '') + c.quote;
+  q.classList.toggle('code', !!c.code);
+  $('#ctx-question').textContent = chatLabel(c, 80);
+  const lead = $('#ctx-lead');
+  lead.hidden = !s.lead;
+  lead.innerHTML = s.lead ? mdInline(`結論：${s.lead}`) : '';
+  const imp = $('#ctx-impact');
+  imp.hidden = !s.impact;
+  imp.textContent = s.impact ? `本筋への影響：${s.impact}` : '';
+  syncVerdictButtons($('#ctx-types'), c.verdict);
+  const ct = $('#ctx-text');
+  if (document.activeElement !== ct) ct.value = c.conclusion || '';
+  ct.placeholder = c.drafting ? '下書きを作っています…' : '1行で（例：○○は△△だと分かった）';
+  const ready = s.status === 'ready';
+  const draft = $('#btn-ctx-draft');
+  draft.disabled = !ready || !c.sessionId || !!c.drafting;
+  draft.textContent = c.drafting ? '下書き中…' : '議論から下書き';
+  const quick = $('#btn-ctx-quick');
+  quick.hidden = !(ready && s.quick);
+  const ret = $('#btn-ctx-return');
+  ret.disabled = !ready || !(c.verdict || (c.conclusion || '').trim());
+  ret.title = ret.disabled ? '結論の種類か1行の結論を入れると返せます' : '結論を返して、この画面を畳み、1つ上の画面に戻る';
+  $('#ctx-regen').hidden = !ready || !c.sessionId;
+  $('#btn-regen').disabled = !ready;
+}
+
+function chatItem(c) {
+  const st = c.status === 'loading' ? 'busy' : c.status === 'done' && c.verdict ? c.verdict : c.status === 'error' ? 'error' : 'seen';
+  const b = el('button', 'chat-item');
+  b.type = 'button';
+  const dot = el('span', 'state');
+  if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
+  dot.dataset.state = st === 'error' ? 'new' : st;
+  const tx = el('span', 'ex-text');
+  tx.append(el('span', 'ex-label', chatLabel(c, 40)));
+  if (c.status === 'done') tx.append(el('span', 'ex-conclusion v-' + (c.verdict || 'ok'), c.conclusion || VERDICTS[c.verdict || 'ok'].label));
+  else tx.append(el('span', 'ex-status', { loading: '答えを作成中', open: '検討中', pending: '保留', error: '失敗' }[c.status] || ''));
+  b.append(dot, tx);
+  b.onclick = () => openChat(c);
+  return b;
 }
 
 function renderProgress() {
-  // 進み具合は、いちばん上のトピック（掘り下げで作ったものは数えない）のうち、結論が出たもの
-  const tops = S.topics.filter((t) => !t.parentExam);
-  const d = tops.filter((t) => t.verdict || t.exams.some((e) => e.status === 'done')).length;
+  const root = rootScreen();
+  const tops = root.topics;
+  const d = tops.filter((t) => t.verdict || chatsIn(root, t.id).some((c) => c.status === 'done')).length;
   $('#progress-fill').style.width = tops.length ? `${(d / tops.length) * 100}%` : '0';
   $('#progress-text').textContent = `結論 ${d} / ${tops.length}`;
   const n = collectConclusions().length;
@@ -863,59 +889,8 @@ function renderQuoteChip() {
   if (pendingQuote) $('#quote-text').textContent = (pendingQuote.lines ? pendingQuote.lines + '　' : '') + pendingQuote.text;
 }
 
-function renderMessage(t, m, i) {
-  if (m.role === 'user') {
-    const w = el('div', 'msg user');
-    w.dataset.mi = i;
-    w.append(el('div', 'bubble', m.text));
-    return w;
-  }
-  if (m.role === 'error') return el('div', 'msg error', m.text);
-  return renderAnswer(t, m, i);
-}
-
-function renderAnswer(t, m, i) {
-  const w = el('div', 'msg assistant');
-  w.dataset.mi = i;
-  const a = shapeAnswer(m.text);
-  if (a.lead) { const p = el('p', 'ans-lead'); p.innerHTML = mdInline(a.lead); w.append(p); }
-  let result = null;
-  if (a.main) {
-    const d = el('div', 'md selectable'); d.dataset.source = 'answer'; d.innerHTML = md(a.main);
-    result = enhance(d, t, m, result);
-    w.append(d);
-  }
-  if (a.more) {
-    const det = el('details', 'ans-more');
-    det.open = a.moreOpen;
-    det.append(el('summary', null, `詳しく（${plain(a.more).length}字）`));
-    const d = el('div', 'md selectable'); d.dataset.source = 'answer'; d.innerHTML = md(a.more);
-    result = enhance(d, t, m, result);
-    det.append(d);
-    w.append(det);
-  }
-  if (m.kind === 'result') {
-    w.append(el('div', 'source-line', `出典：Claudeが取得した結果（${m.at} に${m.auto ? '実行' : '承認して実行'}）。グラフの値は結果の表から描いています。`));
-  }
-  // どの設定で答えたか（あとから質の差を比べられるように）
-  if (m.effort) w.append(el('div', 'ans-meta', `${m.model || 'モデル指定なし'} · 思考量 ${m.effort}`));
-  if (a.impact) {
-    const line = el('div', 'impact-line');
-    line.append(el('span', null, '本筋への影響：' + a.impact));
-    const target = activeExam(t) || t;
-    if (!(target.verdict === 'fix' && target.conclusion)) {
-      const b = el('button', 'btn-mini', '結論にする');
-      b.type = 'button';
-      b.onclick = () => { target.verdict = 'fix'; if (!target.conclusion) target.conclusion = a.impact; renderAll(); $('#vd-text').focus(); };
-      line.append(b);
-    }
-    w.append(line);
-  }
-  return w;
-}
-
 // 答えを「結論の1行」「すぐ見せる所」「畳んでおく所（詳しく）」に分ける。
-// 形を守らない答えでも崩さない。SQL・図・表のある所は畳まない（承認のボタンが隠れるため）。
+// 子の画面では、結論の1行は右の欄に出し、残り（すぐ見せる所と詳しく）をトピックに分けて中央に出す。
 function shapeAnswer(text) {
   let s = String(text || '').replace(/\r\n?/g, '\n').trim();
   let impact = '';
@@ -933,19 +908,16 @@ function shapeAnswer(text) {
     if (mm) { k = i; tail = mm[1]; break; }
   }
   let main = s, more = '';
-  const special = /(```|~~~)\s*(sql|mermaid|vega-?lite|json)/;
   if (k >= 0) {
     main = lines.slice(0, k).join('\n').trim();
     more = [tail, ...lines.slice(k + 1)].join('\n').trim();
-  } else if (!lead && plain(s).length > 200 && !special.test(s)) {
-    const blocks = blocksOf(lines, fence);
-    if (blocks.length > 1) { main = blocks[0]; more = blocks.slice(1).join('\n\n'); }
   }
-  return { lead, main, more, moreOpen: special.test(more), impact };
+  return { lead, main, more, impact };
 }
 
-// 答えの中のコードブロックを、図・結果の表・SQLの箱・行番号付きのコード・グラフにする
-function enhance(div, t, m, result) {
+// 本文の中のコードブロックを、図・SQL の箱・行番号付きのコード・グラフにし、SQL の実行結果を足す
+function enhance(div, ctx) {
+  let result = null;
   div.querySelectorAll('pre > code').forEach((code) => {
     const lang = (code.className.match(/language-([\w-]+)/) || [])[1];
     const pre = code.parentElement;
@@ -957,43 +929,67 @@ function enhance(div, t, m, result) {
         if (Array.isArray(j.columns) && Array.isArray(j.rows)) {
           result = j;
           const d = el('details', 'result');
+          d.open = true;
           d.append(el('summary', null, `結果の表（${j.rows.length}行）`));
           d.append(tableEl(j));
           pre.replaceWith(d);
         }
       } catch (_) {}
-    } else if (lang === 'sql') {
-      const ph = el('div'); pre.replaceWith(ph); ph.replaceWith(sqlBox(t, m, code.textContent, pre));
-    } else if (lang !== 'vega-lite' && lang !== 'vegalite' && (pre.dataset.file || lang === 'diff')) {
+    } else if (lang === 'sql' && ctx && ctx.topic) {
+      const ph = el('div'); pre.replaceWith(ph); ph.replaceWith(sqlBox(code.textContent, pre, ctx));
+    } else if (lang !== 'vega-lite' && lang !== 'vegalite') {
       numberLines(code);
     }
   });
   div.querySelectorAll('pre > code.language-vega-lite, pre > code.language-vegalite').forEach((code) => {
-    const box = el('div', 'chart-box'); code.parentElement.replaceWith(box); renderChart(box, code.textContent, result, t);
+    const box = el('div', 'chart-box'); code.parentElement.replaceWith(box); renderChart(box, code.textContent, result, ctx);
   });
   linkLineRefs(div);
-  return result;
 }
 
 // ======================================================================
 // 移動
 // ======================================================================
 function go(id) {
-  const t = topicById(id);
+  const s = scr();
+  const t = s.topics.find((x) => x.id === id);
   if (!t) return;
-  S.current = id;
+  s.current = id;
   t.seen = true;
   pendingQuote = null;
   hideMenu();
   renderAll();
 }
-// j / k は、本筋（いちばん上のトピック）の前後へ。掘り下げた段にいるときは、その段のいちばん上のトピックから数える
+// j / k は、いまの画面のトピックの前後へ
 function step(d) {
-  const tops = S.topics.filter((x) => !x.parentExam);
-  const i = tops.indexOf(lineage(cur())[0]);
-  const n = tops[i + d];
+  const s = scr();
+  if (s.status !== 'ready') return;
+  const i = s.topics.indexOf(cur());
+  const n = s.topics[i + d];
   if (n) go(n.id);
 }
+// 別の画面へ移る。結論を出さずに離れる画面のチャットは保留にする（Q-4）。
+// 移り先の祖先は離れたことにならない（子の画面へ潜るときは、いまの画面を保留にしない）
+function goScreen(id, topicId) {
+  const target = S.screens[id];
+  if (!target) return;
+  const keep = new Set(pathOf(target).map((x) => x.id));
+  let s = scr();
+  while (s && !keep.has(s.id) && s.parent) {
+    const c = S.chats[s.parent.chat];
+    if (c && c.status === 'open') c.status = 'pending';
+    s = S.screens[s.parent.screen];
+  }
+  const tc = chatOf(target);
+  if (tc && tc.status === 'pending' && target.status === 'ready') tc.status = 'open';
+  S.currentId = id;
+  if (topicId) target.current = topicId;
+  if (target.status === 'ready' && cur()) cur().seen = true;
+  pendingQuote = null;
+  hideMenu();
+  renderAll();
+}
+function openChat(c) { if (c.child) goScreen(c.child); }
 
 // ======================================================================
 // Claude とのやりとり
@@ -1012,10 +1008,9 @@ function anchorFor(t, quote) {
   return `${head}\n${quote.text}`;
 }
 
-// 聞き方の振り分け。
-//   文を選んで聞く → いつも新しい検討を開く（本筋の一部ごとに1件）
-//   検討を開いているときのボタン・入力欄 → その検討の中で続けて聞く
-//   検討を開いていないときのボタン・入力欄 → トピック全体についての新しい検討を開く
+// 子の画面で聞くには、その画面を作ったチャットのセッションが要る（そこから分岐する）
+const canAsk = (s) => !s.parent || !!(chatOf(s) && chatOf(s).sessionId);
+
 function askAction(action, quote) {
   if (action === 'question') {
     pendingQuote = quote;
@@ -1023,185 +1018,249 @@ function askAction(action, quote) {
     $('#ask-input').focus();
     return;
   }
-  const t = cur();
-  const open = activeExam(t);
-  if (!quote && open && !open.busy) askExam(t, open, { action });
-  else askExam(t, newExam(t, quote), { action });
-}
-
-// 検討の最初の質問は、トピックの分岐元（いちばん上ならメイン、掘り下げなら元の検討）から分岐する。
-// 2回目からは、その検討のセッションに積む。検討どうしは文脈を共有しないので、話が1件の中に閉じる。
-async function askExam(t, ex, { action = 'question', question = '' }) {
-  if (ex.busy) return;
-  const first = !ex.sessionId;
-  const quote = ex.quote ? { text: ex.quote, code: ex.code, lines: ex.lines } : null;
-  ex.messages.push({ role: 'user', text: question || ACTIONS[action].say || '質問', action });
-  let body;
-  if (first) body = { action, anchor: anchorFor(t, quote), question, sessionId: t.forkFrom || null, continueSession: false };
-  else if (action === 'question') body = { followUp: question, sessionId: ex.sessionId, continueSession: true };
-  else body = { action, anchor: anchorFor(t, quote), question, sessionId: ex.sessionId, continueSession: true };
-  ex.status = 'open';
-  lastReturned = null;
-  const used = { model: S.prefs.model, effort: S.prefs.effort };
-  ex.busy = true; setPending(1); renderAll();
-  const r = await post('/api/ask', body);
-  ex.busy = false; setPending(-1);
-  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', text: r.text, ...used }); }
-  else ex.messages.push({ role: 'error', text: r.error || '失敗しました' });
-  renderAll();
-  // メインが確認なしで動いているなら、提案されたSQLはそのまま実行する
-  if (r.ok && autoRun) {
-    const msg = ex.messages[ex.messages.length - 1];
-    const sql = firstSql(msg.text);
-    if (sql) await runSql(t, msg, sql);
-  }
+  dive(action, quote, '');
 }
 
 function sendQuestion() {
-  const t = cur();
   const ta = $('#ask-input');
   const q = ta.value.trim();
-  const open = activeExam(t);
-  if (!q || (open && open.busy)) return;
+  if (!q) return;
   ta.value = '';
   autoGrow(ta);
   const quote = pendingQuote;
   pendingQuote = null;
-  if (!quote && open) askExam(t, open, { action: 'question', question: q });
-  else askExam(t, newExam(t, quote), { action: 'question', question: q });
+  dive('question', quote, q);
 }
 
-// 結論の下書き。検討なら、その検討の議論から Claude に1行で書かせる。
-// トピック（段）なら、決着した検討の結論をまとめるだけにする（Claude を呼ばない）
-async function draftConclusion() {
+// 聞く＝潜る（F-3・F-4）。送信した時点で、左と中央を畳んで子の画面に移り、答えが届いたらその答えで画面を作る。
+// チャットのセッションは、1つ上のチャットのセッションから分岐する（元のビューならメインのセッションから）
+async function dive(action, quote, question) {
+  const s = scr();
+  if (s.status !== 'ready' || !canAsk(s)) return;
   const t = cur();
-  const ex = activeExam(t);
-  if (!ex) {
-    const done = t.exams.filter((e) => e.status === 'done' && (e.verdict || e.conclusion));
-    if (!done.length) return;
-    const pick = ['fix', 'ask'].map((k) => done.filter((e) => e.verdict === k)).find((l) => l.length) || done;
-    t.verdict = pick[0].verdict || 'ok';
-    t.conclusion = pick.map((e) => e.conclusion).filter(Boolean).join(' / ');
+  const parentChat = chatOf(s);
+  const c = newChat(s, t, quote, action, question);
+  const child = newScreen({ parent: { screen: s.id, chat: c.id }, label: chatLabel(c), status: 'loading' });
+  c.child = child.id;
+  S.currentId = child.id;
+  lastReturned = null;
+  renderAll();
+  await requestAnswer(c, child, { action, anchor: anchorFor(t, quote), question, sessionId: parentChat ? parentChat.sessionId : null, continueSession: false });
+}
+
+async function requestAnswer(c, child, body) {
+  setPending(1);
+  const r = await post('/api/ask', body);
+  setPending(-1);
+  if (!S.chats[c.id]) return;   // 待っている間に破棄された（作り直し）
+  if (!r.ok) {
+    c.status = 'error';
+    child.status = 'error';
+    child.error = r.error || '失敗しました';
     return renderAll();
   }
-  if (!ex.sessionId || ex.busy || ex.drafting) return;
-  ex.drafting = true; setPending(1); renderAll();
-  const r = await post('/api/ask', { action: 'conclude', anchor: `トピック「${t.title}」の検討 ${examLabel(ex, 40)}`, sessionId: ex.sessionId, continueSession: true });
-  ex.drafting = false; setPending(-1);
+  c.sessionId = r.sessionId || c.sessionId;
+  buildFromAnswer(child, r.text);
+  // 生成中にほかの画面へ移っていたら、保留にする（Q-4）
+  c.status = S.currentId === child.id ? 'open' : 'pending';
+  renderAll();
+  // メインが確認なしで動いているなら、答えの中の SQL はそのまま実行する
+  if (autoRun) child.topics.forEach((t) => { const sql = firstSql(t.body); if (sql) runSql(child, t, sql); });
+}
+
+function retryChat(c) {
+  const child = S.screens[c.child];
+  const parent = S.screens[c.screen];
+  if (!child || !parent) return;
+  const t = parent.topics.find((x) => x.id === c.topic);
+  const parentChat = chatOf(parent);
+  c.status = 'loading';
+  child.status = 'loading';
+  child.error = '';
+  renderAll();
+  const quote = c.quote ? { text: c.quote, code: c.code, lines: c.lines } : null;
+  requestAnswer(c, child, { action: c.action, anchor: anchorFor(t, quote), question: c.question, sessionId: parentChat ? parentChat.sessionId : null, continueSession: false });
+}
+
+// 答えから画面を作る（F-2）。結論の1行は右の欄に出し、本文はトピックに分ける。
+// 答えが短いときは、結論の1行を結論の欄に入れておき、「分かったので戻る」の1回で戻れるようにする（Q-2）
+function buildFromAnswer(s, text) {
+  const a = shapeAnswer(text);
+  const body = [a.main, a.more].filter(Boolean).join('\n\n') || String(text || '').trim() || '（答えが空です）';
+  const parsed = splitTopics(body);
+  const c = chatOf(s);
+  s.answer = text;
+  s.lead = a.lead || firstSentence(body, 80);
+  s.impact = a.impact;
+  s.topics = parsed.topics.map((p) => newTopic(p));
+  s.topics.forEach((t) => { if (t.title === '本筋') t.title = c ? chatLabel(c, 30) : '答え'; });
+  s.current = s.topics[0].id;
+  s.topics[0].seen = true;
+  s.status = 'ready';
+  s.error = '';
+  s.version += 1;
+  // 本筋への影響がある答えでは「分かったので戻る」を出さない（押すと「分かった」で上書きしてしまうため）
+  s.quick = plain(body).length <= 300 && s.topics.length === 1 && !a.impact;
+  if (c && s.quick && !c.conclusion) c.conclusion = s.lead;
+  // 答えが本筋の誤りを指していたら、結論の種類を「直してほしい」にしておく（変えられる）
+  if (c && a.impact && !c.verdict) { c.verdict = 'fix'; if (!c.conclusion) c.conclusion = a.impact; }
+}
+
+// この画面の結論を返して、1つ上の画面に戻る（F-5）
+function returnChat() {
+  const s = scr();
+  const c = chatOf(s);
+  if (!c) return;
+  if (!c.verdict && !(c.conclusion || '').trim()) { $('#ctx-text').focus(); return; }
+  if (!c.verdict) c.verdict = 'ok';
+  c.status = 'done';
+  lastReturned = c.id;
+  S.currentId = s.parent.screen;
+  const p = scr();
+  if (p.topics.some((x) => x.id === c.topic)) p.current = c.topic;
+  renderAll();
+}
+function quickReturn() {
+  const s = scr();
+  const c = chatOf(s);
+  if (!c) return;
+  c.verdict = 'ok';
+  if (!(c.conclusion || '').trim()) c.conclusion = s.lead;
+  returnChat();
+}
+
+// この画面の結論の下書き。カードの結論と、この画面で結論を返したチャットの結論を材料にして、Claude に1行で書かせる
+async function draftScreenConclusion() {
+  const s = scr();
+  const c = chatOf(s);
+  if (!c || !c.sessionId || c.drafting) return;
+  const notes = [
+    ...s.topics.filter((t) => t.verdict).map((t) => `- カード「${t.title}」：${VERDICTS[t.verdict].label}${t.conclusion ? `：${t.conclusion}` : ''}`),
+    ...chatsIn(s).filter((x) => x.status === 'done' && x.verdict).map((x) => `- 質問「${chatLabel(x, 40)}」：${VERDICTS[x.verdict].label}${x.conclusion ? `：${x.conclusion}` : ''}`),
+  ];
+  c.drafting = true; setPending(1); renderAll();
+  const r = await post('/api/ask', { action: 'conclude', anchor: `質問「${chatLabel(c, 60)}」への答えについての議論。${notes.length ? `この画面で出た結論：\n${notes.join('\n')}` : ''}`, sessionId: c.sessionId, continueSession: true });
+  c.drafting = false; setPending(-1);
   if (r.ok) {
-    ex.sessionId = r.sessionId || ex.sessionId;
-    const line = String(r.text || '').split('\n').map((s) => s.trim()).find(Boolean) || '';
+    c.sessionId = r.sessionId || c.sessionId;
+    const line = String(r.text || '').split('\n').map((x) => x.trim()).find(Boolean) || '';
     const m = line.replace(/\*\*/g, '').match(/^「?(分かった|直してほしい|問いが残る)[：:]\s*(.+?)」?$/);
-    if (m) { ex.verdict = VERDICT_BY_WORD[m[1]]; ex.conclusion = m[2].trim(); }
-    else { ex.conclusion = line; if (!ex.verdict) ex.verdict = 'ok'; }
+    if (m) { c.verdict = VERDICT_BY_WORD[m[1]]; c.conclusion = m[2].trim(); }
+    else { c.conclusion = line; if (!c.verdict) c.verdict = 'ok'; }
   } else {
-    ex.messages.push({ role: 'error', text: r.error || '結論の下書きを作れませんでした' });
+    s.error = r.error || '結論の下書きを作れませんでした';
   }
   renderAll();
 }
 
-// 検討を閉じて、結論を本筋に残す。右の欄は空になり、本筋の次の話に進める
-function returnExam(t, ex) {
-  if (!ex.verdict && !(ex.conclusion || '').trim()) { $('#vd-text').focus(); return; }
-  if (!ex.verdict) ex.verdict = 'ok';
-  ex.status = 'done';
-  t.activeExam = null;
-  lastReturned = ex.id;
+// カードの結論の下書き（F-11）。このトピックで結論を返したチャットの結論を束ねる（Claude を呼ばない）
+function draftTopicConclusion() {
+  const s = scr();
+  const t = cur();
+  const done = chatsIn(s, t.id).filter((c) => c.status === 'done' && (c.verdict || c.conclusion));
+  if (!done.length) return;
+  t.verdict = worstVerdict(done.map((c) => c.verdict || 'ok'));
+  t.conclusion = done.filter((c) => (c.verdict || 'ok') === t.verdict).map((c) => c.conclusion).filter(Boolean).join(' / ');
   renderAll();
 }
 
-// 検討の答えを、1段深い本筋として中央に移す。新しい段の検討は、この検討のセッションから分岐する
-function digExam(t, ex) {
-  const last = [...ex.messages].reverse().find((m) => m.role === 'assistant');
-  if (!last || ex.child) return;
-  const a = shapeAnswer(last.text);
-  const body = [a.main, a.more, a.impact ? `本筋への影響：${a.impact}` : ''].filter(Boolean).join('\n\n') || last.text;
-  const title = ex.quote ? short(ex.quote, 24) : short((ex.messages.find((m) => m.role === 'user') || {}).text || t.title, 24);
-  const child = newTopic({
-    title, gist: a.lead || '', gistAuto: !a.lead, body, wide: hasWideCode(body),
-    forkFrom: ex.sessionId, parentExam: { topic: t.id, exam: ex.id }, origin: { from: t.id, quote: ex.quote, fromBody: false },
+// この画面の答えを作り直す（F-12・Q-7）。画面は深くしない。
+// その画面で出したカードの結論とチャット（保留を含む）は消えるので、あるときは件数を示して2回押しで確かめる
+let regenArmed = false;
+let regenTimer = null;
+function discardChatsOf(s) {
+  chatsIn(s).forEach((c) => {
+    const child = S.screens[c.child];
+    if (child) { discardChatsOf(child); delete S.screens[child.id]; }
+    delete S.chats[c.id];
   });
-  ex.child = child.id;
-  let i = S.topics.indexOf(t) + 1;
-  while (i < S.topics.length && isDescendant(S.topics[i], t.id)) i++;
-  S.topics.splice(i, 0, child);
-  go(child.id);
 }
-
-// 掘り下げた段の結論を、元の検討に返して1段戻る
-function returnChild(child) {
-  if (!child.verdict && !(child.conclusion || '').trim()) { $('#vd-text').focus(); return; }
-  const parent = topicById(child.parentExam.topic);
-  const ex = examOf(parent, child.parentExam.exam);
-  if (!parent || !ex) return;
-  if (!child.verdict) child.verdict = 'ok';
-  ex.verdict = child.verdict;
-  ex.conclusion = child.conclusion;
-  ex.status = 'done';
-  child.returned = true;
-  parent.activeExam = null;
-  lastReturned = ex.id;
-  go(parent.id);
+async function regenerate() {
+  const s = scr();
+  const c = chatOf(s);
+  if (!c || !c.sessionId || s.status !== 'ready') return;
+  const instr = $('#regen-text').value.trim() || 'もっと分かりやすく';
+  const nVerdicts = s.topics.filter((t) => t.verdict).length;
+  const nChats = chatsIn(s).length;
+  const note = $('#regen-note');
+  if ((nVerdicts || nChats) && !regenArmed) {
+    regenArmed = true;
+    note.textContent = `この画面で出した結論 ${nVerdicts} 件と、この画面のチャット ${nChats} 件（保留を含む）が消えます。もう一度押すと作り直します。`;
+    $('#btn-regen').textContent = 'もう一度押すと作り直す';
+    clearTimeout(regenTimer);
+    regenTimer = setTimeout(resetRegen, 5000);
+    return;
+  }
+  resetRegen();
+  discardChatsOf(s);
+  s.status = 'loading';
+  renderAll();
+  setPending(1);
+  const r = await post('/api/ask', { followUp: `直前の答えを、次の指示に従って作り直してください。形はこれまでと同じにすること（1行目に結論、長いときは見出しで話ごとに区切る）。\n指示：${instr}`, sessionId: c.sessionId, continueSession: true });
+  setPending(-1);
+  if (!r.ok) { s.status = 'error'; s.error = r.error || '作り直せませんでした'; return renderAll(); }
+  c.sessionId = r.sessionId || c.sessionId;
+  $('#regen-text').value = '';
+  buildFromAnswer(s, r.text);
+  renderAll();
+}
+function resetRegen() {
+  regenArmed = false;
+  clearTimeout(regenTimer);
+  $('#regen-note').textContent = '';
+  $('#btn-regen').textContent = '作り直す';
 }
 
 // 回答の中の最初の ```sql を取り出す
 function firstSql(text) {
-  const m = (text || '').match(/```sql\s*\n([\s\S]*?)```/);
+  const m = (text || '').match(/(?:```|~~~)sql\s*\n([\s\S]*?)(?:```|~~~)/);
   return m ? m[1].trim() : null;
 }
 
-// SQL はその答えが出た検討のセッションで実行する
-async function runSql(t, msg, sql) {
-  const ex = t.exams.find((e) => e.messages.includes(msg));
-  if (!ex || ex.busy) return;
-  if (!ex.sessionId) { ex.messages.push({ role: 'error', text: 'この検討にはまだセッションがありません。' }); return renderAll(); }
-  msg.ranSql = (msg.ranSql || []).concat([sql.trim()]);
-  ex.messages.push({ role: 'user', text: autoRun ? 'このSQLを実行（メインと同じく確認なし）' : 'このSQLを承認して実行' });
+// SQL はカードの中で実行し、結果を同じカードの SQL の下に足す（F-14）。
+// その画面を作ったチャットのセッションで実行する（元のビューの SQL は、分岐したセッションが無いので実行しない）
+async function runSql(s, t, sql) {
+  const c = chatOf(s);
+  if (!c || !c.sessionId || t.running) return;
+  t.running = true; setPending(1); renderedCardId = null; renderAll();
   const used = { model: S.prefs.model, effort: S.prefs.effort };
-  ex.busy = true; setPending(1); renderAll();
-  const r = await post('/api/runsql', { sessionId: ex.sessionId, sql });
-  ex.busy = false; setPending(-1);
-  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', kind: 'result', at: now(), sql, auto: autoRun, text: r.text, ...used }); }
-  else ex.messages.push({ role: 'error', text: r.error || 'SQLを実行できませんでした' });
+  const r = await post('/api/runsql', { sessionId: c.sessionId, sql });
+  t.running = false; setPending(-1);
+  if (r.ok) { c.sessionId = r.sessionId || c.sessionId; t.results.push({ sql: sql.trim(), text: r.text, at: now(), auto: autoRun, ...used }); }
+  else t.results.push({ sql: sql.trim(), error: r.error || 'SQLを実行できませんでした', at: now() });
+  renderedCardId = null;
   renderAll();
 }
 
 // ======================================================================
-// 本文の印（議論の出どころ）
+// 本文の印（チャットの出どころ）
 // ======================================================================
-// 本文の、検討の出どころの文に蛍光ペンを引く。決着した検討は、文の後ろに結論の印を付ける（押すと開く）
-function rehighlight(t) {
+// 本文の、チャットで聞いた文に蛍光ペンを引く。結論を返したチャットは、文の後ろに結論の印を付ける（押すと開く）
+function rehighlight(s, t) {
   const root = $('#tc-body');
   root.querySelectorAll('.q-badge').forEach((b) => b.remove());
   root.querySelectorAll('mark.q').forEach((mk) => { mk.replaceWith(...mk.childNodes); });
   root.normalize();
-  t.exams.forEach((ex) => {
-    if (!ex.quote || ex.from !== 'topic') return;
-    const marks = highlightText(root, ex.quote);
+  chatsIn(s, t.id).forEach((c) => {
+    if (!c.quote || c.from !== 'topic') return;
+    const marks = highlightText(root, c.quote);
     marks.forEach((mk) => {
-      mk.className = 'q' + (ex.status === 'done' ? ' resolved' : '') + (t.activeExam === ex.id ? ' active' : '');
-      mk.dataset.exam = ex.id;
-      mk.title = ex.status === 'done' ? `結論：${ex.conclusion || VERDICTS[ex.verdict || 'ok'].label}` : '検討を開く';
-      mk.onclick = () => openExam(t, ex.id);
+      mk.className = 'q' + (c.status === 'done' ? ' resolved' : '');
+      mk.dataset.chat = c.id;
+      mk.title = c.status === 'done' ? `結論：${c.conclusion || VERDICTS[c.verdict || 'ok'].label}` : `${chatLabel(c, 30)}（開く）`;
+      mk.onclick = () => openChat(c);
     });
     const last = marks[marks.length - 1];
-    if (last && ex.status === 'done' && ex.verdict) {
-      const badge = el('button', 'q-badge v-' + ex.verdict);
+    if (last && c.status === 'done' && c.verdict) {
+      const badge = el('button', 'q-badge v-' + c.verdict);
       badge.type = 'button';
-      badge.title = `結論：${ex.conclusion || VERDICTS[ex.verdict].label}`;
+      badge.title = `結論：${c.conclusion || VERDICTS[c.verdict].label}`;
       badge.setAttribute('aria-label', badge.title);
-      badge.append(icon(VERDICTS[ex.verdict].icon, 10, 3));
-      badge.onclick = () => openExam(t, ex.id);
+      badge.append(icon(VERDICTS[c.verdict].icon, 10, 3));
+      badge.onclick = () => openChat(c);
       last.after(badge);
     }
   });
-}
-
-function jumpToExamMark(id) {
-  const mk = $(`#tc-body mark.q[data-exam="${id}"]`);
-  if (!mk) return;
-  mk.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  mk.classList.remove('flash'); void mk.offsetWidth; mk.classList.add('flash');
 }
 
 // 選んだ文を、本文のどこから来たか探して mark で包む。
@@ -1464,14 +1523,19 @@ function lineRangeOf(range) {
   return file + (x === y || !y ? `${x}行目` : `${x}〜${y}行目`);
 }
 
-function sqlBox(t, m, sql, pre) {
-  const ran = (m.ranSql || []).includes(sql.trim()) || m.kind === 'result';
+// SQL の箱。承認して実行すると、結果を箱の下に足す（F-14）。実行は質問ではないので、画面は深くしない
+function sqlBox(sql, pre, ctx) {
+  const s = ctx.screen, t = ctx.topic;
+  const res = t.results.filter((r) => r.sql === sql.trim());
+  const ran = res.length > 0;
+  const runnable = !!(chatOf(s) && chatOf(s).sessionId);
+  const wrap = el('div', 'sql-wrap');
   const box = el('div', 'sql-box' + (ran ? ' ran' : ''));
   const head = el('div', 'sql-head');
-  head.append(el('span', null, ran ? '実行したSQL' : (autoRun ? '提案されたSQL（まもなく実行します）' : '提案されたSQL（まだ実行していません）')));
+  head.append(el('span', null, ran ? '実行したSQL' : t.running ? '実行しています…' : !runnable ? 'SQL（本筋の SQL はここでは実行しません）' : autoRun ? '提案されたSQL（まもなく実行します）' : '提案されたSQL（まだ実行していません）'));
   head.append(el('span', 'spacer'));
   const code = pre.querySelector('code');
-  if (!ran) {
+  if (!ran && runnable) {
     const edit = el('button', 'btn-mini', '直す');
     edit.onclick = () => {
       const on = code.getAttribute('contenteditable') === 'true';
@@ -1480,15 +1544,31 @@ function sqlBox(t, m, sql, pre) {
       if (!on) code.focus();
     };
     const run = el('button', 'btn-run', '承認して実行');
-    run.disabled = t.exams.some((e) => e.busy && e.messages.includes(m));
-    run.onclick = () => runSql(t, m, code.textContent);
+    run.disabled = !!t.running;
+    run.onclick = () => runSql(s, t, code.textContent);
     head.append(edit, run);
   }
   const copy = el('button', 'btn-mini', 'コピー');
   copy.onclick = () => navigator.clipboard && navigator.clipboard.writeText(code.textContent);
   head.append(copy);
   box.append(head, pre);
-  return box;
+  wrap.append(box);
+  res.forEach((r) => wrap.append(sqlResult(r, ctx)));
+  return wrap;
+}
+
+function sqlResult(r, ctx) {
+  const d = el('div', 'sql-result');
+  if (r.error) { d.append(el('div', 'msg error', r.error)); return d; }
+  const a = shapeAnswer(r.text);
+  if (a.lead) { const p = el('p', 'ans-lead'); p.innerHTML = mdInline(a.lead); d.append(p); }
+  const body = el('div', 'md');
+  body.innerHTML = md([a.main, a.more].filter(Boolean).join('\n\n'));
+  enhance(body, { screen: ctx.screen, topic: null });
+  d.append(body);
+  d.append(el('div', 'source-line', `出典：Claudeが取得した結果（${r.at} に${r.auto ? '実行' : '承認して実行'}）。グラフの値は結果の表から描いています。`));
+  if (r.effort) d.append(el('div', 'ans-meta', `${r.model || 'モデル指定なし'} · 思考量 ${r.effort}`));
+  return d;
 }
 
 function tableEl(j) {
@@ -1528,7 +1608,6 @@ function renderChart(box, text, result, t) {
         view.addEventListener('click', (_e, item) => {
           if (!item || !item.datum) return;
           const datum = Object.fromEntries(Object.entries(item.datum).filter(([k]) => !k.startsWith('Symbol') && result.columns.includes(k)));
-          if (cur() !== t) go(t.id);
           askAction('question', { text: 'グラフの値：' + JSON.stringify(datum), code: false, lines: '', from: 'chart' });
         });
       })
@@ -1608,27 +1687,44 @@ askInput.addEventListener('keydown', (e) => {
 $('#btn-ask').onclick = sendQuestion;
 $('#quote-clear').onclick = () => { pendingQuote = null; renderQuoteChip(); };
 
-const vdText = $('#vd-text');
-vdText.addEventListener('input', () => {
-  const target = verdictTarget();
-  target.conclusion = vdText.value;
+// カードの結論の1行（F-11）
+const cvText = $('#cv-text');
+cvText.addEventListener('input', () => {
+  const t = cur();
+  if (!t) return;
+  t.conclusion = cvText.value;
   // 文を書き始めたのに種類が無ければ「分かった」にしておく（あとで変えられる）
-  if (target.conclusion.trim() && !target.verdict) { target.verdict = 'ok'; $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === 'ok'))); }
-  const ret = $('#btn-return');
-  ret.disabled = !(target.verdict || target.conclusion.trim());
-  renderRail(); renderProgress(); renderExams(cur()); save();
+  if (t.conclusion.trim() && !t.verdict) { t.verdict = 'ok'; syncVerdictButtons($('#cv-types'), 'ok'); }
+  renderRail(); renderProgress(); save();
 });
-vdText.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vdText.blur(); }
+cvText.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); cvText.blur(); } });
+$('#btn-cv-draft').onclick = draftTopicConclusion;
+
+// この画面の結論の1行（F-5）。Enter で結論を返す
+const ctxText = $('#ctx-text');
+ctxText.addEventListener('input', () => {
+  const c = chatOf(scr());
+  if (!c) return;
+  c.conclusion = ctxText.value;
+  if (c.conclusion.trim() && !c.verdict) { c.verdict = 'ok'; syncVerdictButtons($('#ctx-types'), 'ok'); }
+  $('#btn-ctx-return').disabled = !(c.verdict || c.conclusion.trim());
+  save();
 });
-$('#btn-conclude').onclick = draftConclusion;
+ctxText.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('#btn-ctx-return').disabled) returnChat(); }
+});
+$('#btn-ctx-draft').onclick = draftScreenConclusion;
+$('#btn-ctx-quick').onclick = quickReturn;
+$('#btn-ctx-return').onclick = returnChat;
+$('#btn-regen').onclick = regenerate;
+$('#regen-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); regenerate(); } });
 
 // キーボード：j / k で前後のトピック、/ で質問欄
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { hideMenu(); if (!$('#diff-modal').hidden) closeDiff(); else if (!$('#submit-modal').hidden) closeSubmit(); return; }
   if (!$('#submit-modal').hidden || !$('#done').hidden || !$('#diff-modal').hidden) return;
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'textarea' || tag === 'input' || e.target.isContentEditable) return;
+  if (tag === 'textarea' || tag === 'input' || tag === 'select' || e.target.isContentEditable) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'j') { e.preventDefault(); step(1); }
   else if (e.key === 'k') { e.preventDefault(); step(-1); }
@@ -1636,44 +1732,43 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ======================================================================
-// 結論を集めて送る
+// 結論を集めて送る（F-6）
 // ======================================================================
-// 送る結論を集める。いちばん上のトピックの結論と、決着した検討の結論（掘り下げた段の結論は、元の検討に返っている）
+// 元のビューのトピックごとに、トピックの結論を主にし、そのトピックで結論を返したチャットの結論を下に付ける（Q-1）。
+// 子・孫の画面の議論は送らない。結論はそれぞれのチャットの結論1行に織り込まれている
 function collectConclusions() {
+  const root = rootScreen();
   const items = [];
-  S.topics.forEach((t) => {
-    const path = lineage(t).map((p) => `${p.group && !p.parentExam ? p.group + ' › ' : ''}${p.title}`).join(' › ');
-    if (!t.parentExam && t.verdict) {
-      const head = firstSentence(t.body, 50);
-      items.push({ t, ex: null, verdict: t.verdict, label: path, text: (t.conclusion || '').trim(), where: head ? `トピックの冒頭：「${head}」` : '' });
-    }
-    // 結論を返した段の中の検討は、返した結論（元の検討）にまとまっているので、重ねて送らない
-    if (t.parentExam && t.returned) return;
-    t.exams.forEach((ex) => {
-      if (ex.status !== 'done' || !ex.verdict) return;
-      items.push({ t, ex, verdict: ex.verdict, label: `${path} › ${examLabel(ex, 30)}`, text: (ex.conclusion || '').trim(), where: ex.quote ? `本筋の該当箇所：「${short(ex.quote, 60)}」` : '' });
-    });
+  root.topics.forEach((t) => {
+    const chats = chatsIn(root, t.id).filter((c) => c.status === 'done' && c.verdict);
+    if (!t.verdict && !chats.length) return;
+    items.push({ t, chats, verdict: t.verdict || worstVerdict(chats.map((c) => c.verdict)), text: (t.conclusion || '').trim(), label: `${t.group ? t.group + ' › ' : ''}${t.title}` });
   });
   return items;
 }
+const chatLine = (c) => `「${chatLabel(c, 40)}」→ ${VERDICTS[c.verdict].label}${c.conclusion ? `：${c.conclusion}` : ''}`;
 
 function composeReturn() {
   const items = collectConclusions();
-  const pick = (k) => items.filter((x) => x.verdict === k);
-  const fix = pick('fix'), ask = pick('ask'), ok = pick('ok');
   const note = $('#sm-note').value.trim();
   if (!items.length && !note) return '';
-  const line = (x) => `【${x.label}】${x.text || VERDICTS[x.verdict].label}`;
   const out = ['understand-mode で、本筋をトピックごとに確かめた結論です。'];
   if (note) out.push('', note);
-  const numbered = (title, list) => {
+  const head = (x) => `【${x.label}】${x.text || (x.t.verdict ? VERDICTS[x.t.verdict].label : 'トピックの結論なし')}`;
+  const subs = (x) => {
+    const lines = [];
+    if (!x.chats.length) { const h = firstSentence(x.t.body, 50); if (h) lines.push(`トピックの冒頭：「${h}」`); }
+    x.chats.forEach((c) => lines.push(`${chatLine(c)}${c.quote ? `（本筋の該当箇所：「${short(c.quote, 50)}」）` : ''}`));
+    return lines;
+  };
+  const section = (title, list, numbered) => {
     if (!list.length) return;
     out.push('', `## ${title}`);
-    list.forEach((x, i) => { out.push(`${i + 1}. ${line(x)}`); if (x.where) out.push(`   - ${x.where}`); });
+    list.forEach((x, i) => { out.push(`${numbered ? `${i + 1}.` : '-'} ${head(x)}`); subs(x).forEach((l) => out.push(`   - ${l}`)); });
   };
-  numbered('直してほしいこと', fix);
-  numbered('残った問い', ask);
-  if (ok.length) { out.push('', '## 分かったこと'); ok.forEach((x) => out.push(`- ${line(x)}`)); }
+  section('直してほしいこと', items.filter((x) => x.verdict === 'fix'), true);
+  section('残った問い', items.filter((x) => x.verdict === 'ask'), true);
+  section('分かったこと', items.filter((x) => x.verdict === 'ok'), false);
   return out.join('\n');
 }
 
@@ -1681,12 +1776,10 @@ function openSubmit() {
   hideMenu();
   const box = $('#sm-groups');
   box.innerHTML = '';
-  let any = false;
   const all = collectConclusions();
   ['fix', 'ask', 'ok'].forEach((k) => {
     const items = all.filter((x) => x.verdict === k);
     if (!items.length) return;
-    any = true;
     const g = el('section', 'sm-group');
     const h = el('h2');
     const dot = el('span', 'state');
@@ -1697,15 +1790,18 @@ function openSubmit() {
     items.forEach((x) => {
       const b = el('button', 'sm-item');
       b.type = 'button';
-      b.append(el('span', 't', x.label), el('span', 'c', x.text || '（結論の文がありません。押すと書けます）'));
-      b.onclick = () => { closeSubmit(); go(x.t.id); if (x.ex) openExam(x.t, x.ex.id); setTimeout(() => vdText.focus(), 60); };
+      b.append(el('span', 't', x.label), el('span', 'c', x.text || (x.t.verdict ? VERDICTS[x.t.verdict].label : 'トピックの結論なし（チャットの結論だけを送ります）')));
+      x.chats.forEach((c) => b.append(el('span', 'sub', chatLine(c))));
+      b.onclick = () => { closeSubmit(); goScreen(S.rootId, x.t.id); };
       g.append(b);
     });
     box.append(g);
   });
-  const none = S.topics.filter((t) => !t.parentExam && !t.verdict && !t.exams.some((e) => e.status === 'done')).length;
-  if (!any) box.append(el('p', 'sm-empty', 'まだ結論がありません。各トピックの右下で結論を残すと、ここに集まります。'));
+  const none = rootScreen().topics.length - all.length;
+  const pend = Object.values(S.chats).filter((c) => c.status === 'pending').length;
+  if (!all.length) box.append(el('p', 'sm-empty', 'まだ結論がありません。カードの下の「このトピックの結論」か、チャットで結論を返すと、ここに集まります。'));
   else if (none) box.append(el('p', 'sm-empty', `結論の無いトピック ${none}件は送りません。`));
+  if (pend) box.append(el('p', 'sm-empty', `保留のチャット ${pend}件は送りません。`));
   updatePreview();
   resetNoneButton();
   $('#submit-modal').hidden = false;

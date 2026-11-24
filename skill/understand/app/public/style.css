@@ -151,7 +151,7 @@ mark.chg code { background: transparent; }
 .md strong { font-weight: 600; }
 .md a { color: var(--ink); text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .md code { font-family: var(--mono); font-size: .8em; background: var(--raised); padding: 1px 4px; border-radius: 4px; }
-.md pre { margin: 0 0 16px; padding: 12px; background: #fbf9f4; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.md pre { margin: 0 0 16px; padding: 12px; background: #fbf9f4; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; line-height: 20px; }
 .md pre code { font-family: var(--mono); background: none; padding: 0; font-size: 12px; line-height: 20px; white-space: pre; }
 .md table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; font-family: var(--font); }
 .md th, .md td { border: 1px solid var(--line-strong); padding: 8px 12px; text-align: left; vertical-align: top; }
@@ -286,13 +286,12 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .quote-chip span { flex: 1; font-family: var(--serif); font-size: 12px; line-height: 20px; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; }
 .composer-row { display: flex; gap: 8px; align-items: flex-end; }
 #ask-input { flex: 1; min-width: 0; resize: none; max-height: 160px; font-size: 14px; line-height: 22px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
-#ask-input:focus, #vd-text:focus, #sm-note:focus { border-color: rgba(31, 27, 22, .45); outline: none; box-shadow: 0 0 0 4px rgba(31, 27, 22, .06); }
+#ask-input:focus, #cv-text:focus, #ctx-text:focus, #regen-text:focus, #sm-note:focus { border-color: rgba(31, 27, 22, .45); outline: none; box-shadow: 0 0 0 4px rgba(31, 27, 22, .06); }
 .btn-send { flex: none; height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 500; }
 .btn-send:hover:not(:disabled) { background: #3a342c; }
 .btn-send:disabled { opacity: .35; cursor: default; }
 .btn-send kbd { margin: 0; border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .8); }
 
-.verdict { padding: 12px 16px 16px; border-top: 1px solid var(--line); background: var(--raised); }
 .vd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .vd-head h3 { margin: 0; font-size: 13px; font-weight: 500; }
 .vd-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
@@ -304,8 +303,52 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .vd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .vd-actions:has(> :not([hidden])) { display: flex; }
 .vd-actions:not(:has(> :not([hidden]))) { display: none; }
-#vd-text { width: 100%; resize: none; font-family: var(--serif); font-size: 14px; line-height: 1.7; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
-.verdict.drafting #vd-text { color: var(--ink-3); }
+/* 結論の1行（カードの結論・この画面の結論）と、作り直しの指示 */
+#cv-text, #ctx-text, #regen-text { width: 100%; height: 36px; font-family: var(--serif); font-size: 14px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+
+/* このトピック（カード）の結論。カードの下に置く（F-11） */
+.card-verdict { margin-top: 24px; padding: 16px; border-radius: 8px; background: var(--raised); }
+
+/* 子の画面の右の上：元の質問と、この画面の結論（F-5・F-12） */
+.ctx { padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--raised); display: flex; flex-direction: column; gap: 8px; max-height: 55%; overflow-y: auto; }
+.ctx-label { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.ctx-question { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
+.ctx .ans-lead { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.ctx .vd-head { margin: 8px 0 0; }
+.ctx .vd-types { margin-bottom: 0; }
+.ctx .vd-actions { margin-top: 0; }
+.ctx-regen > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
+.ctx-regen > summary:hover { color: var(--ink); }
+.ctx-regen > summary::-webkit-details-marker { display: none; }
+.ctx-regen > summary::before { content: ""; width: 12px; height: 12px; background: currentColor; transition: transform 150ms var(--ease);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ctx-regen[open] > summary::before { transform: rotate(90deg); }
+.regen-row { display: flex; gap: 8px; margin-top: 8px; }
+.regen-row #regen-text { flex: 1; min-width: 0; }
+.regen-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--fix); }
+.regen-note:empty { display: none; }
+
+/* このトピックで聞いたチャットの一覧 */
+.chat-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: start; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-align: left; color: var(--ink); }
+.chat-item:hover { background: var(--raised); border-color: var(--line-strong); }
+.returned-note { padding: 8px 12px; border-radius: 8px; background: var(--ok-bg); color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.returned-note strong { display: block; color: var(--ok); font-weight: 500; }
+
+/* 生成中の画面 */
+.rail-wait { margin: 8px 12px; font-size: 13px; color: var(--ink-3); }
+.wait-note { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0; padding: 12px 16px; border-radius: 8px; background: var(--raised); color: var(--ink-2); font-family: var(--font); font-size: 13px; line-height: 20px; }
+.spinner { flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--ink-2); border-right-color: transparent; animation: spin .8s linear infinite; }
+
+/* カードの中の SQL の実行結果（F-14） */
+.sql-wrap { margin: 8px 0 16px; }
+.sql-result { margin-top: 8px; padding: 12px 16px; border-left: 2px solid var(--line-strong); display: flex; flex-direction: column; gap: 8px; }
+.sql-result .md { font-size: 14px; line-height: 1.85; }
+
+/* パンくず（上部バー） */
+.crumbs.top { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; font-size: 13px; }
+.crumbs.top button, .crumbs.top .here { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.crumbs.top .crumb-topic { color: var(--ink-3); }
 
 /* ---------- 選択メニュー ---------- */
 #sel-menu { position: fixed; z-index: 60; display: flex; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); animation: pop 160ms var(--ease); }
@@ -333,6 +376,7 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .sm-item:hover { border-color: var(--line-strong); background: var(--raised); }
 .sm-item .t { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .sm-item .c { font-family: var(--serif); }
+.sm-item .sub { display: block; margin-top: 4px; padding-left: 12px; border-left: 2px solid var(--line-strong); font-size: 12px; line-height: 18px; color: var(--ink-2); }
 .sm-empty { margin: 0; font-size: 13px; color: var(--ink-3); }
 .label { display: block; margin: 4px 0 8px; font-size: 13px; font-weight: 500; }
 #sm-note { width: 100%; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 14px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
