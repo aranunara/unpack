@@ -1540,7 +1540,8 @@ function linkTerms(root, s, t) {
   const nodes = [];
   let n;
   while ((n = walker.nextNode())) {
-    if (!n.parentElement.closest('pre, code, a, button, .code-file, .diagram-box, .chart-box, .sql-box, .sql-result')) nodes.push(n);
+    // 文中の `名前` はリンクにする。コードの抜粋・差分・図・SQL の中はリンクにしない
+    if (!n.parentElement.closest('pre, a, button, .code-file, .diagram-box, .chart-box, .sql-box, .sql-result')) nodes.push(n);
   }
   nodes.forEach((node) => {
     const text = node.data;
