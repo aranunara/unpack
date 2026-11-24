@@ -15,68 +15,91 @@
 </head>
 <body>
 <header id="topbar">
-  <strong class="brand">understand-mode</strong>
-  <span id="project" class="muted-on-dark"></span>
-  <span class="spacer"></span>
-  <span id="status" class="muted-on-dark"></span>
-  <span id="pending" class="pending" hidden>Claudeが考えています…</span>
-  <button id="btn-fold-all" class="btn-ghost">すべてたたむ</button>
-  <button id="btn-finish" class="btn-light">理解を終える</button>
+  <div class="brand-wrap">
+    <span class="brand">understand</span>
+    <span id="doc-title" class="doc-title"></span>
+  </div>
+  <div class="progress" aria-live="polite">
+    <span class="progress-bar" aria-hidden="true"><i id="progress-fill"></i></span>
+    <span id="progress-text" class="progress-text"></span>
+  </div>
+  <span id="pending" class="pending" hidden></span>
+  <button id="btn-submit" class="btn-primary">結論を Claude に送る</button>
 </header>
 
-<main id="board" aria-label="ホワイトボード">
-  <div id="world">
-    <svg id="wires" aria-hidden="true"></svg>
-    <article id="main-card" class="main-card">
-      <p class="eyebrow">本筋（Claudeの出力）</p>
-      <div id="main-body" class="md selectable" data-source="main"></div>
+<div id="layout">
+  <nav id="rail" aria-label="トピック">
+    <p class="rail-label">トピック</p>
+    <ol id="topic-list"></ol>
+    <p class="rail-hint"><kbd>j</kbd><kbd>k</kbd> で移動　<kbd>/</kbd> で質問</p>
+  </nav>
+
+  <main id="reader">
+    <article id="topic-card" class="topic-card" aria-labelledby="tc-title">
+      <p id="tc-meta" class="tc-meta"></p>
+      <h1 id="tc-title" class="tc-title"></h1>
+      <p id="tc-gist" class="tc-gist" hidden></p>
+      <div id="tc-body" class="md selectable" data-source="topic"></div>
+      <nav class="tc-nav" aria-label="前後のトピック">
+        <button id="btn-prev" class="btn-nav"></button>
+        <button id="btn-next" class="btn-nav next"></button>
+      </nav>
     </article>
-  </div>
-</main>
+  </main>
 
-<div id="toolbar" role="toolbar" aria-label="ボードの操作">
-  <button id="btn-memo">メモ付箋</button>
-  <button id="btn-arrange">整列</button>
-  <button id="btn-home">本筋へ移動</button>
-  <button id="btn-zoom-out" aria-label="縮小">－</button>
-  <span id="zoom-label">100%</span>
-  <button id="btn-zoom-in" aria-label="拡大">＋</button>
-</div>
-
-<div id="sel-menu" role="menu" aria-label="選択した箇所へのアクション" hidden>
-  <button data-action="question" class="primary">質問する</button>
-  <button data-action="detail">もっと詳しく</button>
-  <button data-action="term">用語を調べる</button>
-  <button data-action="diagram">図で見る</button>
-  <button data-action="data">データで確かめる</button>
-  <button data-action="review">レビュー</button>
-  <button data-action="memo">メモ</button>
-</div>
-
-<div id="return-modal" class="modal-backdrop" hidden>
-  <section class="modal" role="dialog" aria-labelledby="ret-title">
-    <h1 id="ret-title">理解を終えて、メインに戻ります</h1>
-    <p class="muted">メインに返す付箋を選んでください。「本筋に影響あり」の付箋は最初から選ばれています。</p>
-    <div id="ret-list" class="ret-list"></div>
-    <div class="row">
-      <label for="ret-text" class="label">メインに返すこと</label>
-      <span class="spacer"></span>
-      <button id="btn-draft" class="btn-outline">選んだ付箋から下書きを作る</button>
+  <aside id="talk" aria-label="このトピックの議論">
+    <div class="talk-head">
+      <h2>このトピックで話す</h2>
+      <p class="talk-sub">文を選ぶと、そこについて聞けます</p>
     </div>
-    <textarea id="ret-text" rows="7" placeholder="例：理解できた。本筋に1点だけ反映してほしい…"></textarea>
-    <p class="muted small">送ると、付箋と会話はすべて破棄されます。</p>
+    <div id="quick" class="quick" role="toolbar" aria-label="このトピック全体に聞く"></div>
+    <div id="thread" class="thread" aria-live="polite"></div>
+    <div class="composer">
+      <div id="quote-chip" class="quote-chip" hidden>
+        <span id="quote-text"></span>
+        <button id="quote-clear" class="btn-icon" aria-label="引用をやめる">×</button>
+      </div>
+      <div class="composer-row">
+        <textarea id="ask-input" rows="1" aria-label="質問を入力" placeholder="このトピックについて聞く（⌘/Ctrl+Enter）"></textarea>
+        <button id="btn-ask" class="btn-send" aria-label="送信">送信</button>
+      </div>
+    </div>
+    <section id="verdict" class="verdict" aria-labelledby="vd-title">
+      <div class="vd-head">
+        <h3 id="vd-title">このトピックの結論</h3>
+        <button id="btn-conclude" class="btn-text">議論から下書き</button>
+      </div>
+      <div id="vd-types" class="vd-types" role="radiogroup" aria-label="結論の種類"></div>
+      <textarea id="vd-text" rows="2" aria-label="結論" placeholder="1行で（例：上流との差は1行だけだと分かった）"></textarea>
+    </section>
+  </aside>
+</div>
+
+<div id="sel-menu" role="menu" aria-label="選んだ文へのアクション" hidden></div>
+
+<div id="submit-modal" class="modal-backdrop" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="sm-title">
+    <h1 id="sm-title">結論を Claude に送ります</h1>
+    <p class="muted">送ると、Claude Code が受け取って作業を始めます。結論の無いトピックは送りません。</p>
+    <div id="sm-groups" class="sm-groups"></div>
+    <label for="sm-note" class="label">全体へのひとこと（任意）</label>
+    <input id="sm-note" type="text" placeholder="例：全体としては分かった。直す所だけ対応してほしい">
+    <details class="sm-preview">
+      <summary>送る文を見る</summary>
+      <pre id="sm-preview-text"></pre>
+    </details>
     <div class="row end">
-      <button id="btn-ret-back" class="btn-outline">ボードに戻る</button>
-      <button id="btn-ret-none" class="btn-outline">何も返さず閉じる</button>
-      <button id="btn-ret-send" class="btn-primary">メインに送って閉じる</button>
+      <button id="btn-sm-back" class="btn-outline">戻る</button>
+      <button id="btn-sm-none" class="btn-outline">何も返さず閉じる</button>
+      <button id="btn-sm-send" class="btn-primary">Claude に送る</button>
     </div>
   </section>
 </div>
 
 <div id="done" class="done" hidden>
   <div>
-    <h1>understand-modeを閉じました</h1>
-    <p>Claude Code に戻って「終わった」と伝えてください。このタブは閉じて大丈夫です。</p>
+    <h1>送りました</h1>
+    <p id="done-text">Claude Code が受け取って、作業を始めます。このタブは閉じて大丈夫です。</p>
   </div>
 </div>
 
