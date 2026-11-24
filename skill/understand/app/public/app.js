@@ -171,23 +171,29 @@ function splitByMarkers(text) {
     // 印の直後の見出しは題と重なるので本文から外す（題が無ければ、見出しを題にする）
     const hm = body.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*(?:\n|$)/);
     if (hm) { if (!title) title = plain(hm[2]); body = body.slice(hm[0].length); }
-    topics.push(makeTopic(title, mk.meta.gist || '', body));
+    topics.push(makeTopic(title, mk.meta.gist || '', body, mk.meta.terms));
   });
   return { title: pre.title, topics };
 }
 
 // 「<!-- topic: 題 | 要点 -->」と、複数行の「title: / gist:」の両方を受け付ける
+// 「| 用語: A, B」は、そのトピックで説明する語（ほかのカードからのリンク先になる。F-16）
+const TERMS_HEAD = /^(?:用語|terms)\s*[:：]\s*/i;
+const splitTerms = (v) => String(v || '').split(/\s*[,、，]\s*/).map((x) => x.trim()).filter(Boolean);
 function parseMeta(s) {
   const t = String(s || '').trim();
   if (t.startsWith(':') || t.startsWith('：')) {
-    const [a, ...b] = t.slice(1).split(/\s*[|｜]\s*/);
-    return { title: (a || '').trim(), gist: b.join(' ').trim() };
+    const parts = t.slice(1).split(/\s*[|｜]\s*/);
+    const termPart = parts.find((p, i) => i > 0 && TERMS_HEAD.test(p));
+    const rest = parts.filter((p) => p !== termPart);
+    return { title: (rest[0] || '').trim(), gist: rest.slice(1).join(' ').trim(), terms: splitTerms(termPart ? termPart.replace(TERMS_HEAD, '') : '') };
   }
   const o = {};
   t.split('\n').forEach((l) => {
-    const mm = l.match(/^\s*(title|gist|題|要点)\s*[:：]\s*(.*)$/);
-    if (mm) o[{ 題: 'title', 要点: 'gist' }[mm[1]] || mm[1]] = mm[2].trim();
+    const mm = l.match(/^\s*(title|gist|terms|題|要点|用語)\s*[:：]\s*(.*)$/i);
+    if (mm) o[{ 題: 'title', 要点: 'gist', 用語: 'terms' }[mm[1]] || mm[1].toLowerCase()] = mm[2].trim();
   });
+  o.terms = splitTerms(o.terms);
   return o;
 }
 
@@ -354,12 +360,12 @@ function blocksOf(lines, fence) {
   return blocks;
 }
 
-function makeTopic(title, gist, body) {
+function makeTopic(title, gist, body, terms) {
   body = trimBlank(stripComments(body));
   const autoTitle = !title;
   if (autoTitle) title = firstSentence(body, 26).replace(/[。．]$/, '');
   // 題を本文の最初の文から作ったときは、要点に同じ文を重ねない
-  return { title, gist: gist || (autoTitle ? '' : firstSentence(body, 70)), gistAuto: !gist, body };
+  return { title, gist: gist || (autoTitle ? '' : firstSentence(body, 70)), gistAuto: !gist, body, terms: terms || [] };
 }
 
 function takeDocTitle(s) {
@@ -747,11 +753,21 @@ function renderCard() {
     if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
     // 差分をファイルごとに分けたトピックは、そのファイルを GitHub・エディタで開ける（本文が差分なので「差分」は付けない）
     if (t.file) meta.append(codeActions(t.file, null, null, { diff: false }));
+    // 用語のリンクから開いたカードには、元のカードへ戻るボタンを出す（F-16）
+    const from = S.back && S.back.screen === s.id && S.back.to === t.id && s.topics.find((x) => x.id === S.back.from);
+    if (from) {
+      const b = el('button', 'back-chip');
+      b.type = 'button';
+      b.append(icon('arrowLeft', 12), document.createTextNode(`${s.topics.indexOf(from) + 1} / ${s.topics.length}「${short(from.title, 14)}」に戻る`));
+      b.onclick = () => { S.back = null; go(from.id); };
+      meta.append(b);
+    }
     $('#tc-title').textContent = t.title;
     const g = $('#tc-gist');
     g.hidden = !(t.gist && !t.gistAuto);
     g.textContent = t.gist;
     renderMarkdown($('#tc-body'), t.body, { screen: s, topic: t });
+    linkTerms($('#tc-body'), s, t);
     $('#reader').scrollTop = 0;
     card.classList.remove('enter');
     void card.offsetWidth;
@@ -957,7 +973,10 @@ function go(id) {
   s.current = id;
   t.seen = true;
   pendingQuote = null;
+  // 用語のリンクで開いたカード以外へ移ったら、戻り先を忘れる（F-16）
+  if (S.back && (S.back.screen !== s.id || S.back.to !== id)) S.back = null;
   hideMenu();
+  hideXref();
   renderAll();
 }
 // j / k は、いまの画面のトピックの前後へ
@@ -1484,6 +1503,94 @@ function showLines(pre, a, b) {
   if (lines[0]) lines[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+// ======================================================================
+// 用語のリンク（F-16）
+//   同じ画面のほかのカードで説明している用語を、本文の中でリンクにする。押すと、その場に番号・題・要点を出す。
+//   用語は、トピックの印の「用語」（最優先）、題に含まれる ID、題の頭の英字やコードの名前、題そのもの（6字以上）から拾う。
+// ======================================================================
+const ID_TOKEN = /#\d{1,6}|[A-Za-z]{1,8}-\d{1,4}|[一-龠々ァ-ヶー]{1,6}\d{1,4}/g;
+const TITLE_STOP = new Set(['概要', 'はじめに', '背景', '補足', '前提', '全体像', '一言でいうと', '読むときのポイント', '本筋', '答え']);
+function termIndex(s) {
+  const map = new Map();   // 用語 → それを説明しているトピックの id（先に登録したものを残す）
+  const put = (term, id) => { const k = String(term || '').trim(); if (k.length >= 2 && !map.has(k)) map.set(k, id); };
+  s.topics.forEach((t) => (t.terms || []).forEach((x) => put(x, t.id)));
+  s.topics.forEach((t) => {
+    const title = t.title || '';
+    (title.match(ID_TOKEN) || []).forEach((x) => put(x, t.id));
+    // 題の頭の英字やコードの名前は、その題の主語（「readscope の現状」の readscope）
+    const head = title.match(/^`?([A-Za-z_][A-Za-z0-9_.:/-]{2,})/);
+    if (head) put(head[1], t.id);
+    if (title.length >= 6 && !TITLE_STOP.has(title)) put(title, t.id);
+  });
+  return map;
+}
+const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function linkTerms(root, s, t) {
+  const map = termIndex(s);
+  // 今のカードで説明している用語はリンクにしない
+  const terms = [...map.keys()].filter((k) => map.get(k) !== t.id).sort((a, b) => b.length - a.length);
+  if (!terms.length) return;
+  const re = new RegExp(terms.map(escRe).join('|'), 'g');
+  const done = new Set();   // 1枚のカードでは、用語ごとに最初の1か所だけをリンクにする
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.parentElement.closest('pre, code, a, button, .code-file, .diagram-box, .chart-box, .sql-box, .sql-result')) nodes.push(n);
+  }
+  nodes.forEach((node) => {
+    const text = node.data;
+    const parts = [];
+    let last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text))) {
+      const term = m[0];
+      const before = text[m.index - 1] || '', after = text[m.index + term.length] || '';
+      // 語の途中に当たったものは外す（readscopeX、決定80 の 決定8 など）
+      if (/[A-Za-z0-9_]$/.test(term) && /[A-Za-z0-9_]/.test(after)) continue;
+      if (/^[A-Za-z0-9_#]/.test(term) && /[A-Za-z0-9_]/.test(before)) continue;
+      if (done.has(term)) continue;
+      done.add(term);
+      parts.push(document.createTextNode(text.slice(last, m.index)));
+      const id = map.get(term);
+      const b = el('button', 'xref', term);
+      b.type = 'button';
+      const target = s.topics.find((x) => x.id === id);
+      b.title = target ? `${s.topics.indexOf(target) + 1} / ${s.topics.length}「${target.title}」で説明しています` : '';
+      b.onclick = (e) => { e.stopPropagation(); showXref(b, s, id); };
+      parts.push(b);
+      last = m.index + term.length;
+    }
+    if (!parts.length) return;
+    parts.push(document.createTextNode(text.slice(last)));
+    node.replaceWith(...parts);
+  });
+}
+// その場に、説明しているカードの番号・題・要点を出す。「このトピックを開く」で移り、「戻る」で戻れる
+function showXref(anchor, s, id) {
+  const t = s.topics.find((x) => x.id === id);
+  if (!t) return;
+  hideMenu();
+  const pop = $('#xref-pop');
+  $('#xp-meta').textContent = `${s.topics.indexOf(t) + 1} / ${s.topics.length}`;
+  $('#xp-title').textContent = t.title;
+  $('#xp-gist').textContent = t.gist || firstSentence(t.body, 120) || '';
+  $('#xp-open').onclick = () => { hideXref(); S.back = { screen: s.id, from: cur().id, to: t.id }; go(t.id); };
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 8) top = r.top - h - 8;
+  pop.style.left = left + 'px';
+  pop.style.top = Math.max(64, top) + 'px';
+  $('#xp-open').focus();
+}
+function hideXref() { $('#xref-pop').hidden = true; }
+$('#xp-close').onclick = hideXref;
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#xref-pop, .xref')) hideXref(); });
+$('#reader').addEventListener('scroll', hideXref, { passive: true });
+
 // そのファイルの実際の差分を、アプリの中で開く（手元の git、無ければ gh pr diff）
 async function openDiff(file, from, to) {
   hideMenu();
@@ -1721,7 +1828,7 @@ $('#regen-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !
 
 // キーボード：j / k で前後のトピック、/ で質問欄
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { hideMenu(); if (!$('#diff-modal').hidden) closeDiff(); else if (!$('#submit-modal').hidden) closeSubmit(); return; }
+  if (e.key === 'Escape') { hideMenu(); hideXref(); if (!$('#diff-modal').hidden) closeDiff(); else if (!$('#submit-modal').hidden) closeSubmit(); return; }
   if (!$('#submit-modal').hidden || !$('#done').hidden || !$('#diff-modal').hidden) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'textarea' || tag === 'input' || tag === 'select' || e.target.isContentEditable) return;

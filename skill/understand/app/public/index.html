@@ -107,6 +107,17 @@
 
 <div id="sel-menu" role="menu" aria-label="選んだ文へのアクション" hidden></div>
 
+<!-- 用語のリンクを押したときに出す、説明しているカードの番号・題・要点（F-16） -->
+<div id="xref-pop" class="xref-pop" role="dialog" aria-labelledby="xp-title" hidden>
+  <p id="xp-meta" class="xp-meta"></p>
+  <p id="xp-title" class="xp-title"></p>
+  <p id="xp-gist" class="xp-gist"></p>
+  <div class="row end">
+    <button id="xp-close" class="btn-text">閉じる</button>
+    <button id="xp-open" class="btn-primary">このトピックを開く</button>
+  </div>
+</div>
+
 <div id="submit-modal" class="modal-backdrop" hidden>
   <section class="modal" role="dialog" aria-modal="true" aria-labelledby="sm-title">
     <h1 id="sm-title">結論を Claude に送ります</h1>
