@@ -152,9 +152,30 @@ mark.chg code { background: transparent; }
 .md th { background: var(--raised); font-weight: 500; }
 .md blockquote { margin: 0 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--line-strong); color: var(--ink-2); }
 
-/* 議論の出どころの文（蛍光ペン） */
+/* 検討の出どころの文（蛍光ペン）。開いている検討は濃く、決着した検討は薄くして結論の印を付ける */
 mark.q { background: linear-gradient(transparent 55%, var(--mark) 55%, var(--mark) 95%, transparent 95%); color: inherit; padding: 0 1px; cursor: pointer; border-radius: 1px; }
+mark.q.active { background: linear-gradient(transparent 40%, var(--mark-strong) 40%, var(--mark-strong) 95%, transparent 95%); }
+mark.q.resolved { background: linear-gradient(transparent 80%, var(--mark) 80%, var(--mark) 95%, transparent 95%); }
 mark.q:hover, mark.q.flash { background: var(--mark-strong); }
+.q-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0 2px 0 2px; padding: 0; vertical-align: 2px; border: 0; border-radius: 50%; color: #fff; cursor: pointer; }
+.q-badge.v-ok { background: var(--ok); } .q-badge.v-fix { background: var(--fix); } .q-badge.v-ask { background: var(--ask); }
+/* 掘り下げの道筋（パンくず） */
+.crumbs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.crumbs .sep { color: var(--ink-3); }
+.crumbs button { font-size: 12px; padding: 2px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
+.crumbs button:hover { background: var(--raised); color: var(--ink); }
+.crumbs .here { color: var(--ink); font-weight: 500; }
+/* このトピックの検討の一覧（本筋の記録） */
+.tc-exams { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.ex-head { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ex-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: start; width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; text-align: left; color: var(--ink); }
+.ex-item:hover { background: var(--raised); }
+.ex-item.active { border-color: var(--line-strong); background: var(--raised); }
+.ex-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ex-label { font-family: var(--serif); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.ex-status { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.ex-conclusion { font-size: 13px; line-height: 20px; }
+.ex-conclusion.v-ok { color: var(--ok); } .ex-conclusion.v-fix { color: var(--fix); } .ex-conclusion.v-ask { color: var(--ask); }
 .flash { animation: flash 1200ms var(--ease); }
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px rgba(236, 207, 85, .6); } 100% { box-shadow: 0 0 0 4px rgba(236, 207, 85, 0); } }
 
@@ -204,8 +225,15 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 
 /* ---------- 右：議論と結論 ---------- */
 #talk { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
-.talk-head { padding: 16px 20px 12px; }
-.talk-head h2 { margin: 0; font-size: 14px; font-weight: 500; }
+.talk-head { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; }
+.talk-head h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 500; }
+/* 検討の出どころ（右の欄のいちばん上） */
+.ex-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; width: 100%; padding: 0 0 0 12px; border: 0; border-left: 2px solid var(--mark-strong); background: transparent;
+  font-family: var(--serif); font-size: 13px; line-height: 20px; color: var(--ink-2); text-align: left; white-space: pre-wrap; cursor: pointer; }
+.ex-quote.code { font-family: var(--mono); font-size: 12px; }
+.ex-quote:hover { color: var(--ink); }
+.dig-note { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; border-radius: 8px; background: var(--raised); color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.dig-note span { flex: 1; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 12px; border-bottom: 1px solid var(--line); }
 .chip { font-size: 13px; height: 28px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink-2); }
 .chip:hover:not(:disabled) { background: var(--raised); color: var(--ink); }
@@ -265,6 +293,9 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .vd-type[aria-checked="true"].v-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
 .vd-type[aria-checked="true"].v-fix { background: var(--fix-bg); border-color: var(--fix); color: var(--fix); }
 .vd-type[aria-checked="true"].v-ask { background: var(--ask-bg); border-color: var(--ask); color: var(--ask); }
+.vd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.vd-actions:has(> :not([hidden])) { display: flex; }
+.vd-actions:not(:has(> :not([hidden]))) { display: none; }
 #vd-text { width: 100%; resize: none; font-family: var(--serif); font-size: 14px; line-height: 1.7; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
 .verdict.drafting #vd-text { color: var(--ink-3); }
 
@@ -302,9 +333,9 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; }
 
-.done { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-.done h1 { font-family: var(--serif); font-size: 24px; font-weight: 500; margin: 0 0 12px; }
-.done p { color: var(--ink-2); line-height: 1.9; }
+#done { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+#done h1 { font-family: var(--serif); font-size: 24px; font-weight: 500; margin: 0 0 12px; }
+#done p { color: var(--ink-2); line-height: 1.9; }
 
 /* ---------- 狭い画面 ---------- */
 @media (max-width: 1280px) {

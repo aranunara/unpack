@@ -40,6 +40,7 @@
       <h1 id="tc-title" class="tc-title"></h1>
       <p id="tc-gist" class="tc-gist" hidden></p>
       <div id="tc-body" class="md selectable" data-source="topic"></div>
+      <section id="tc-exams" class="tc-exams" aria-label="このトピックの検討" hidden></section>
       <nav class="tc-nav" aria-label="前後のトピック">
         <button id="btn-prev" class="btn-nav"></button>
         <button id="btn-next" class="btn-nav next"></button>
@@ -49,7 +50,8 @@
 
   <aside id="talk" aria-label="このトピックの議論">
     <div class="talk-head">
-      <h2>このトピックで話す</h2>
+      <h2 id="talk-title">このトピックで話す</h2>
+      <button id="btn-exam-close" class="btn-icon" aria-label="この検討を保留にして閉じる" title="保留にして閉じる（あとで中央の一覧から再開できる）" hidden></button>
     </div>
     <div id="quick" class="quick" role="toolbar" aria-label="このトピック全体に聞く"></div>
     <div id="thread" class="thread" aria-live="polite"></div>
@@ -70,6 +72,10 @@
       </div>
       <div id="vd-types" class="vd-types" role="radiogroup" aria-label="結論の種類"></div>
       <textarea id="vd-text" rows="2" aria-label="結論" placeholder="1行で（例：○○は△△だと分かった）"></textarea>
+      <div class="vd-actions">
+        <button id="btn-dig" class="btn-outline" hidden>掘り下げる</button>
+        <button id="btn-return" class="btn-primary" hidden>結論を返す</button>
+      </div>
     </section>
   </aside>
 </div>

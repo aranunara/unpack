@@ -6,7 +6,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const STORE_KEY = 'understand-topics-v1';
-const SPLIT_VERSION = 4;
+const SPLIT_VERSION = 5;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
@@ -436,16 +436,39 @@ function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 function newTopic(p) {
   return Object.assign({
     id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', wide: false, origin: null, seen: false,
-    sessionId: null, messages: [], verdict: null, conclusion: '', busy: false, drafting: false,
+    verdict: null, conclusion: '',
+    // 検討（本筋の一部についての、閉じた1件の議論）。右の欄には、いつも1件だけを出す
+    exams: [], activeExam: null,
+    // 掘り下げで作ったトピックは、元の検討のセッションから分岐し（forkFrom）、結論をその検討へ返す（parentExam）
+    forkFrom: null, parentExam: null,
   }, p);
+}
+function newExam(t, quote) {
+  const ex = {
+    id: 'e' + (++S.seq), quote: quote ? quote.text : '', code: !!(quote && quote.code), lines: (quote && quote.lines) || '', from: quote ? quote.from : '',
+    messages: [], sessionId: null, verdict: null, conclusion: '', status: 'open', child: null, busy: false, drafting: false,
+  };
+  t.exams.push(ex);
+  t.activeExam = ex.id;
+  return ex;
 }
 const cur = () => S.topics.find((t) => t.id === S.current) || S.topics[0];
 const topicById = (id) => S.topics.find((t) => t.id === id);
+const examOf = (t, id) => (t ? t.exams.find((e) => e.id === id) : null);
+const activeExam = (t) => examOf(t, t.activeExam);
+const examLabel = (ex, n = 24) => (ex.quote ? `「${short(ex.quote, n)}」` : short((ex.messages.find((m) => m.role === 'user') || {}).text || '検討', n));
 function stateOf(t) {
-  if (t.busy || t.drafting) return 'busy';
+  if (t.exams.some((e) => e.busy || e.drafting)) return 'busy';
   if (t.verdict) return t.verdict;
-  if (t.messages.length) return 'talk';
+  if (t.exams.length) return 'talk';
   return t.seen ? 'seen' : 'new';
+}
+// 掘り下げの親をたどった道筋（いちばん上のトピックから、このトピックまで）
+function lineage(t) {
+  const out = [t];
+  let p = t;
+  while (p.parentExam) { p = topicById(p.parentExam.topic); if (!p) break; out.unshift(p); }
+  return out;
 }
 function isDescendant(t, ancestorId) {
   let o = t.origin;
@@ -456,7 +479,7 @@ function isDescendant(t, ancestorId) {
 function save() {
   try {
     const copy = JSON.parse(JSON.stringify(S));
-    copy.topics.forEach((t) => { t.busy = false; t.drafting = false; });
+    copy.topics.forEach((t) => { (t.exams || []).forEach((e) => { e.busy = false; e.drafting = false; }); });
     sessionStorage.setItem(STORE_KEY, JSON.stringify(copy));
   } catch (_) {}
 }
@@ -532,10 +555,10 @@ function buildStatic() {
     b.setAttribute('role', 'radio');
     b.append(icon(v.icon), document.createTextNode(v.label));
     b.onclick = () => {
-      const t = cur();
-      t.verdict = t.verdict === k ? null : k;
+      const target = verdictTarget();
+      target.verdict = target.verdict === k ? null : k;
       renderAll();
-      if (t.verdict && !t.conclusion) $('#vd-text').focus();
+      if (target.verdict && !target.conclusion) $('#vd-text').focus();
     };
     vt.append(b);
   });
@@ -549,11 +572,16 @@ function buildStatic() {
   SEL_MAIN.forEach(addSel);
   menu.append(el('span', 'sep'));
   SEL_MORE.forEach(addSel);
-  menu.append(el('span', 'sep'));
-  const spin = el('button', null, '別のトピックに切り出す');
-  spin.dataset.action = 'spin';
-  menu.append(spin);
+
+  const exClose = $('#btn-exam-close');
+  exClose.append(icon('x'));
+  exClose.onclick = () => { const t = cur(); t.activeExam = null; renderAll(); };
+  $('#btn-dig').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) digExam(t, ex); };
+  $('#btn-return').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) returnExam(t, ex); else if (t.parentExam) returnChild(t); };
 }
+
+// 結論の欄が指すもの。検討を開いていればその検討、なければトピック（掘り下げたトピックなら、その段）
+function verdictTarget() { const t = cur(); return activeExam(t) || t; }
 
 // ======================================================================
 // 描画
@@ -570,7 +598,10 @@ function renderRail() {
   const ol = $('#topic-list');
   ol.innerHTML = '';
   let lastGroup = null;
-  S.topics.forEach((t, i) => {
+  // 番号は、いちばん上のトピックだけに振る（掘り下げた段は親の下に字下げして、番号を振らない）
+  const tops = S.topics.filter((x) => !x.parentExam);
+  S.topics.forEach((t) => {
+    const i = t.parentExam ? -1 : tops.indexOf(t);
     // 大きなトピックを分けたものは、親の題の下にまとめる
     if (t.group && t.group !== lastGroup) ol.append(el('li', 'group-label', t.group));
     lastGroup = t.group || (t.origin ? lastGroup : null);
@@ -578,7 +609,7 @@ function renderRail() {
     const b = el('button', 'topic-item' + (t.id === S.current ? ' current' : '') + (t.origin ? ' child' : '') + (t.group ? ' in-group' : ''));
     b.type = 'button';
     const st = stateOf(t);
-    const dot = el('span', 'state', VERDICTS[st] || st === 'busy' ? null : String(i + 1));
+    const dot = el('span', 'state', VERDICTS[st] || st === 'busy' || i < 0 ? null : String(i + 1));
     if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
     dot.dataset.state = st;
     dot.setAttribute('aria-hidden', 'true');
@@ -588,7 +619,7 @@ function renderRail() {
     if (t.verdict && t.conclusion) tx.append(el('span', 'ti-conclusion v-' + t.verdict, t.conclusion));
     else if (t.gist) tx.append(el('span', 'ti-gist', t.gist));
     b.append(dot, tx);
-    b.setAttribute('aria-label', `${i + 1}. ${t.title}（${STATE_LABEL[st]}）`);
+    b.setAttribute('aria-label', `${i < 0 ? '掘り下げ：' : `${i + 1}. `}${t.title}（${STATE_LABEL[st]}）`);
     if (t.id === S.current) b.setAttribute('aria-current', 'step');
     b.onclick = () => go(t.id);
     li.append(b);
@@ -606,17 +637,26 @@ function renderCard() {
     card.classList.toggle('wide', !!t.wide);
     const meta = $('#tc-meta');
     meta.innerHTML = '';
-    meta.append(el('span', null, `${idx + 1} / ${S.topics.length}`));
+    // 掘り下げたトピックは、いちばん上のトピックからの道筋（パンくず）で、いまの深さを見せる
+    const path = lineage(t);
+    const root = path[0];
+    meta.append(el('span', 'idx', `${S.topics.filter((x) => !x.parentExam).indexOf(root) + 1} / ${S.topics.filter((x) => !x.parentExam).length}`));
+    if (path.length > 1) {
+      const crumbs = el('nav', 'crumbs');
+      crumbs.setAttribute('aria-label', '掘り下げの道筋');
+      path.forEach((p, k) => {
+        if (k) crumbs.append(el('span', 'sep', '›'));
+        if (p === t) { crumbs.append(el('span', 'here', short(p.title, 20))); return; }
+        const b = el('button', null, short(p.title, 16));
+        b.type = 'button';
+        b.onclick = () => go(p.id);
+        crumbs.append(b);
+      });
+      meta.append(crumbs);
+    }
     if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
     // 差分をファイルごとに分けたトピックは、そのファイルを GitHub・エディタで開ける（本文が差分なので「差分」は付けない）
     if (t.file) meta.append(codeActions(t.file, null, null, { diff: false }));
-    if (t.origin) {
-      const p = topicById(t.origin.from);
-      const o = el('button', 'origin', `「${short(p ? p.title : '', 18)}」から切り出し`);
-      o.type = 'button';
-      o.onclick = () => go(t.origin.from);
-      meta.append(o);
-    }
     $('#tc-title').textContent = t.title;
     const g = $('#tc-gist');
     g.hidden = !(t.gist && !t.gistAuto);
@@ -627,12 +667,53 @@ function renderCard() {
     void card.offsetWidth;
     card.classList.add('enter');
     renderedCardId = t.id;
-  } else {
-    $('#tc-meta span').textContent = `${idx + 1} / ${S.topics.length}`;
   }
-  setNav($('#btn-prev'), S.topics[idx - 1], '前', 'prev');
-  setNav($('#btn-next'), S.topics[idx + 1], '次', 'next');
+  // 前後の移動は、いちばん上のトピックどうし（本筋の次の話へ）。掘り下げた段では、上の段へ戻るだけにする
+  if (t.parentExam) {
+    setNav($('#btn-prev'), topicById(t.parentExam.topic), '上の段', 'prev');
+    setNav($('#btn-next'), null, '', 'next');
+  } else {
+    const tops = S.topics.filter((x) => !x.parentExam);
+    const k = tops.indexOf(t);
+    setNav($('#btn-prev'), tops[k - 1], '前', 'prev');
+    setNav($('#btn-next'), tops[k + 1], '次', 'next');
+  }
   rehighlight(t);
+  renderExams(t);
+}
+
+// このトピックの検討の一覧。決着したものは結論を、途中のものは状態を見せる（中央＝本筋の記録）
+function renderExams(t) {
+  const box = $('#tc-exams');
+  box.innerHTML = '';
+  box.hidden = !t.exams.length;
+  if (!t.exams.length) return;
+  const done = t.exams.filter((e) => e.status === 'done').length;
+  box.append(el('h2', 'ex-head', `検討　${done} / ${t.exams.length} 件が決着`));
+  t.exams.forEach((ex) => {
+    const digging = ex.child && ex.status !== 'done';
+    const st = ex.busy || ex.drafting ? 'busy' : ex.status === 'done' && ex.verdict ? ex.verdict : digging ? 'talk' : 'seen';
+    const b = el('button', 'ex-item' + (t.activeExam === ex.id ? ' active' : ''));
+    b.type = 'button';
+    const dot = el('span', 'state');
+    if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
+    dot.dataset.state = st;
+    const tx = el('span', 'ex-text');
+    tx.append(el('span', 'ex-label', examLabel(ex, 40)));
+    if (ex.status === 'done') tx.append(el('span', 'ex-conclusion v-' + (ex.verdict || 'ok'), ex.conclusion || VERDICTS[ex.verdict || 'ok'].label));
+    else tx.append(el('span', 'ex-status', digging ? '掘り下げ中' : t.activeExam === ex.id ? '検討中' : '保留'));
+    b.append(dot, tx);
+    b.onclick = () => (digging ? go(ex.child) : openExam(t, ex.id));
+    box.append(b);
+  });
+}
+
+function openExam(t, id) {
+  t.activeExam = id;
+  pendingQuote = null;
+  renderAll();
+  const mk = $(`#tc-body mark.q[data-exam="${id}"]`);
+  if (mk) mk.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
 function setNav(btn, t, label, dir) {
@@ -662,51 +743,98 @@ function renderMarkdown(container, text) {
   linkLineRefs(container);
 }
 
+// 右の欄。いつも「本筋の一部についての検討」を1件だけ出す。長いチャットにはしない。
+// 決着したら「結論を返す」で閉じ、結論は中央（本筋）の該当箇所と検討の一覧に残る。
+// 答えからさらに論点が出たら「掘り下げる」で、その答えを1段深い本筋として中央に移す。
+let lastReturned = null;   // 直前に結論を返した検討（空の欄に「次へ」の案内を出すため）
 function renderTalk() {
   const t = cur();
   if (!t) return;
-  $$('#quick .chip').forEach((b) => { b.disabled = !!t.busy; });
-  const sig = `${t.id}|${t.messages.length}|${t.busy}|${t.verdict === 'fix' && !!t.conclusion}`;
+  const ex = activeExam(t);
+  const digging = ex && ex.child && ex.status !== 'done';
+  $('#talk-title').textContent = !ex ? (t.parentExam ? 'この段で検討する' : 'このトピックで話す') : digging ? '掘り下げ中の検討' : ex.status === 'done' ? '決着した検討' : '検討中';
+  $('#btn-exam-close').hidden = !ex;
+  $$('#quick .chip').forEach((b) => { b.disabled = !!(ex && ex.busy); });
+  const sig = `${t.id}|${ex ? `${ex.id}:${ex.messages.length}:${ex.busy}:${ex.status}:${ex.child}:${ex.verdict === 'fix' && !!ex.conclusion}` : `none:${lastReturned}`}`;
   if (sig !== threadSig) {
-    const sameTopic = threadSig.split('|')[0] === t.id;
     threadSig = sig;
     const th = $('#thread');
     th.innerHTML = '';
-    if (!t.messages.length && !t.busy) {
+    if (!ex) {
       const e = el('div', 'thread-empty');
-      e.append(el('strong', null, 'まだ話していません'));
-      e.append(document.createTextNode('本文の文を選ぶとその文について、上のボタンでこのトピック全体について聞けます。'));
+      const back = lastReturned && examOf(t, lastReturned);
+      if (back) {
+        e.append(el('strong', null, '結論を返しました'));
+        e.append(document.createTextNode('次の文を選ぶか、中央の「次」（j）で次の話に進めます。'));
+      } else {
+        e.append(el('strong', null, t.exams.length ? '検討を開いていません' : 'まだ話していません'));
+        e.append(document.createTextNode('本文の文を選ぶとその文について、上のボタンでこのトピック全体について検討できます。決着したら「結論を返す」で閉じます。'));
+      }
       th.append(e);
+    } else {
+      if (ex.quote) {
+        const q = el('button', 'ex-quote' + (ex.code ? ' code' : ''), (ex.lines ? ex.lines + '\n' : '') + ex.quote);
+        q.type = 'button';
+        q.title = ex.from === 'topic' ? '本文のこの場所へ' : '';
+        q.onclick = () => jumpToExamMark(ex.id);
+        th.append(q);
+      }
+      ex.messages.forEach((m, i) => th.append(renderMessage(t, m, i)));
+      if (ex.busy) th.append(el('div', 'msg thinking', 'Claude が考えています…'));
+      if (digging) {
+        const c = topicById(ex.child);
+        const note = el('div', 'dig-note');
+        note.append(el('span', null, `「${short(c ? c.title : '', 20)}」で掘り下げています。そこで結論を返すと、この検討に戻ります。`));
+        const b = el('button', 'btn-mini', '掘り下げ先へ');
+        b.type = 'button';
+        b.onclick = () => go(ex.child);
+        note.append(b);
+        th.append(note);
+      }
+      // 新しい答えは、結論の行から読めるように先頭を見せる
+      requestAnimationFrame(() => {
+        const last = th.querySelector('.msg:last-of-type') || th.lastElementChild;
+        if (last) th.scrollTop += last.getBoundingClientRect().top - th.getBoundingClientRect().top - 12;
+      });
     }
-    t.messages.forEach((m, i) => th.append(renderMessage(t, m, i)));
-    if (t.busy) th.append(el('div', 'msg thinking', 'Claude が考えています…'));
-    // 新しい答えは、結論の行から読めるように先頭を見せる
-    requestAnimationFrame(() => {
-      const last = th.lastElementChild;
-      if (!last) return;
-      if (!sameTopic) { th.scrollTop = th.scrollHeight; return; }
-      th.scrollTop += last.getBoundingClientRect().top - th.getBoundingClientRect().top - 12;
-    });
   }
-  $('#btn-ask').disabled = !!t.busy;
+  const busy = !!(ex && ex.busy);
+  $('#btn-ask').disabled = busy;
+  $('#ask-input').placeholder = ex ? 'この検討について続けて聞く' : (t.parentExam ? 'この段について聞く' : 'このトピックについて聞く');
   renderQuoteChip();
-  $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === t.verdict)));
+
+  // 結論の欄（検討の結論／この段の結論／トピックの結論）
+  const target = ex || t;
+  $('#vd-title').textContent = ex ? 'この検討の結論' : t.parentExam ? 'この段の結論' : 'このトピックの結論';
+  $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === target.verdict)));
   const vt = $('#vd-text');
-  if (document.activeElement !== vt) vt.value = t.conclusion || '';
-  vt.placeholder = t.drafting ? '下書きを作っています…' : '1行で（例：○○は△△だと分かった）';
-  $('#verdict').classList.toggle('drafting', !!t.drafting);
+  if (document.activeElement !== vt) vt.value = target.conclusion || '';
+  const drafting = !!(ex ? ex.drafting : false);
+  vt.placeholder = drafting ? '下書きを作っています…' : '1行で（例：○○は△△だと分かった）';
+  $('#verdict').classList.toggle('drafting', drafting);
   const bc = $('#btn-conclude');
-  bc.disabled = !t.sessionId || !!t.busy || !!t.drafting;
-  bc.textContent = t.drafting ? '下書き中…' : '議論から下書き';
-  bc.title = t.sessionId ? '議論の中身から、結論を1行で下書きします' : 'まず何か聞くと使えます';
+  const doneExams = t.exams.filter((e) => e.status === 'done' && (e.verdict || e.conclusion)).length;
+  bc.disabled = ex ? (!ex.sessionId || busy || drafting) : !doneExams;
+  bc.textContent = drafting ? '下書き中…' : ex ? '議論から下書き' : '検討の結論から下書き';
+  bc.title = ex ? (ex.sessionId ? 'この検討の議論から、結論を1行で下書きします' : 'まず何か聞くと使えます') : (doneExams ? '決着した検討の結論をまとめます' : '検討が決着すると使えます');
+  const hasAnswer = !!(ex && ex.messages.some((m) => m.role === 'assistant'));
+  $('#btn-dig').hidden = !ex || !hasAnswer || !!ex.child;
+  $('#btn-dig').disabled = busy;
+  const ret = $('#btn-return');
+  ret.hidden = !ex && !t.parentExam;
+  ret.textContent = ex ? '結論を返す' : '結論を返して1段戻る';
+  ret.disabled = busy || drafting || !(target.verdict || (target.conclusion || '').trim());
+  ret.title = ret.disabled ? '結論の種類か1行の結論を入れると返せます' : (ex ? 'この検討を閉じて、結論を本筋に残す' : '1つ上の段の検討に結論を返す');
 }
 
 function renderProgress() {
-  const n = S.topics.length;
-  const d = S.topics.filter((t) => t.verdict).length;
-  $('#progress-fill').style.width = n ? `${(d / n) * 100}%` : '0';
-  $('#progress-text').textContent = `結論 ${d} / ${n}`;
-  $('#btn-submit').textContent = d ? `結論を Claude に送る（${d}）` : '結論を Claude に送る';
+  // 進み具合は、いちばん上のトピック（掘り下げで作ったものは数えない）のうち、結論が出たもの
+  const tops = S.topics.filter((t) => !t.parentExam);
+  const d = tops.filter((t) => t.verdict || t.exams.some((e) => e.status === 'done')).length;
+  $('#progress-fill').style.width = tops.length ? `${(d / tops.length) * 100}%` : '0';
+  $('#progress-text').textContent = `結論 ${d} / ${tops.length}`;
+  const n = collectConclusions().length;
+  $('#btn-submit').textContent = n ? `結論を Claude に送る（${n}）` : '結論を Claude に送る';
 }
 
 function renderQuoteChip() {
@@ -719,13 +847,6 @@ function renderMessage(t, m, i) {
   if (m.role === 'user') {
     const w = el('div', 'msg user');
     w.dataset.mi = i;
-    if (m.quote) {
-      const q = el('button', 'quote' + (m.code ? ' code' : ''), (m.lines ? m.lines + '\n' : '') + m.quote);
-      q.type = 'button';
-      q.title = m.from === 'topic' ? '本文のこの場所へ' : '';
-      q.onclick = () => jumpToMark(i);
-      w.append(q);
-    }
     w.append(el('div', 'bubble', m.text));
     return w;
   }
@@ -759,10 +880,11 @@ function renderAnswer(t, m, i) {
   if (a.impact) {
     const line = el('div', 'impact-line');
     line.append(el('span', null, '本筋への影響：' + a.impact));
-    if (!(t.verdict === 'fix' && t.conclusion)) {
+    const target = activeExam(t) || t;
+    if (!(target.verdict === 'fix' && target.conclusion)) {
       const b = el('button', 'btn-mini', '結論にする');
       b.type = 'button';
-      b.onclick = () => { t.verdict = 'fix'; if (!t.conclusion) t.conclusion = a.impact; renderAll(); $('#vd-text').focus(); };
+      b.onclick = () => { target.verdict = 'fix'; if (!target.conclusion) target.conclusion = a.impact; renderAll(); $('#vd-text').focus(); };
       line.append(b);
     }
     w.append(line);
@@ -843,9 +965,11 @@ function go(id) {
   hideMenu();
   renderAll();
 }
+// j / k は、本筋（いちばん上のトピック）の前後へ。掘り下げた段にいるときは、その段のいちばん上のトピックから数える
 function step(d) {
-  const i = S.topics.indexOf(cur());
-  const n = S.topics[i + d];
+  const tops = S.topics.filter((x) => !x.parentExam);
+  const i = tops.indexOf(lineage(cur())[0]);
+  const n = tops[i + d];
   if (n) go(n.id);
 }
 
@@ -866,6 +990,10 @@ function anchorFor(t, quote) {
   return `${head}\n${quote.text}`;
 }
 
+// 聞き方の振り分け。
+//   文を選んで聞く → いつも新しい検討を開く（本筋の一部ごとに1件）
+//   検討を開いているときのボタン・入力欄 → その検討の中で続けて聞く
+//   検討を開いていないときのボタン・入力欄 → トピック全体についての新しい検討を開く
 function askAction(action, quote) {
   if (action === 'question') {
     pendingQuote = quote;
@@ -873,32 +1001,34 @@ function askAction(action, quote) {
     $('#ask-input').focus();
     return;
   }
-  ask(cur(), { action, quote });
+  const t = cur();
+  const open = activeExam(t);
+  if (!quote && open && !open.busy) askExam(t, open, { action });
+  else askExam(t, newExam(t, quote), { action });
 }
 
-// トピックの最初の質問は、メイン（切り出したトピックなら親のトピック）から分岐する。
-// 2回目からは、そのトピックのセッションに積む。だから話がトピックの中に閉じる。
-async function ask(t, { action = 'question', question = '', quote = null }) {
-  if (t.busy) return;
-  const parent = t.origin ? topicById(t.origin.from) : null;
-  const first = !t.sessionId;
-  t.messages.push({
-    role: 'user', text: question || ACTIONS[action].say || '質問', action,
-    quote: quote ? quote.text : '', code: !!(quote && quote.code), lines: (quote && quote.lines) || '', from: quote ? quote.from : '',
-  });
+// 検討の最初の質問は、トピックの分岐元（いちばん上ならメイン、掘り下げなら元の検討）から分岐する。
+// 2回目からは、その検討のセッションに積む。検討どうしは文脈を共有しないので、話が1件の中に閉じる。
+async function askExam(t, ex, { action = 'question', question = '' }) {
+  if (ex.busy) return;
+  const first = !ex.sessionId;
+  const quote = ex.quote ? { text: ex.quote, code: ex.code, lines: ex.lines } : null;
+  ex.messages.push({ role: 'user', text: question || ACTIONS[action].say || '質問', action });
   let body;
-  if (first) body = { action, anchor: anchorFor(t, quote), question, sessionId: parent ? parent.sessionId : null, continueSession: false };
-  else if (action === 'question' && !quote) body = { followUp: question, sessionId: t.sessionId, continueSession: true };
-  else body = { action, anchor: anchorFor(t, quote), question, sessionId: t.sessionId, continueSession: true };
-  t.busy = true; setPending(1); renderAll();
+  if (first) body = { action, anchor: anchorFor(t, quote), question, sessionId: t.forkFrom || null, continueSession: false };
+  else if (action === 'question') body = { followUp: question, sessionId: ex.sessionId, continueSession: true };
+  else body = { action, anchor: anchorFor(t, quote), question, sessionId: ex.sessionId, continueSession: true };
+  ex.status = 'open';
+  lastReturned = null;
+  ex.busy = true; setPending(1); renderAll();
   const r = await post('/api/ask', body);
-  t.busy = false; setPending(-1);
-  if (r.ok) { t.sessionId = r.sessionId || t.sessionId; t.messages.push({ role: 'assistant', text: r.text }); }
-  else t.messages.push({ role: 'error', text: r.error || '失敗しました' });
+  ex.busy = false; setPending(-1);
+  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', text: r.text }); }
+  else ex.messages.push({ role: 'error', text: r.error || '失敗しました' });
   renderAll();
   // メインが確認なしで動いているなら、提案されたSQLはそのまま実行する
   if (r.ok && autoRun) {
-    const msg = t.messages[t.messages.length - 1];
+    const msg = ex.messages[ex.messages.length - 1];
     const sql = firstSql(msg.text);
     if (sql) await runSql(t, msg, sql);
   }
@@ -908,30 +1038,87 @@ function sendQuestion() {
   const t = cur();
   const ta = $('#ask-input');
   const q = ta.value.trim();
-  if (!q || t.busy) return;
+  const open = activeExam(t);
+  if (!q || (open && open.busy)) return;
   ta.value = '';
   autoGrow(ta);
   const quote = pendingQuote;
   pendingQuote = null;
-  ask(t, { action: 'question', question: q, quote });
+  if (!quote && open) askExam(t, open, { action: 'question', question: q });
+  else askExam(t, newExam(t, quote), { action: 'question', question: q });
 }
 
+// 結論の下書き。検討なら、その検討の議論から Claude に1行で書かせる。
+// トピック（段）なら、決着した検討の結論をまとめるだけにする（Claude を呼ばない）
 async function draftConclusion() {
   const t = cur();
-  if (!t.sessionId || t.busy || t.drafting) return;
-  t.drafting = true; setPending(1); renderAll();
-  const r = await post('/api/ask', { action: 'conclude', anchor: `トピック「${t.title}」`, sessionId: t.sessionId, continueSession: true });
-  t.drafting = false; setPending(-1);
+  const ex = activeExam(t);
+  if (!ex) {
+    const done = t.exams.filter((e) => e.status === 'done' && (e.verdict || e.conclusion));
+    if (!done.length) return;
+    const pick = ['fix', 'ask'].map((k) => done.filter((e) => e.verdict === k)).find((l) => l.length) || done;
+    t.verdict = pick[0].verdict || 'ok';
+    t.conclusion = pick.map((e) => e.conclusion).filter(Boolean).join(' / ');
+    return renderAll();
+  }
+  if (!ex.sessionId || ex.busy || ex.drafting) return;
+  ex.drafting = true; setPending(1); renderAll();
+  const r = await post('/api/ask', { action: 'conclude', anchor: `トピック「${t.title}」の検討 ${examLabel(ex, 40)}`, sessionId: ex.sessionId, continueSession: true });
+  ex.drafting = false; setPending(-1);
   if (r.ok) {
-    t.sessionId = r.sessionId || t.sessionId;
+    ex.sessionId = r.sessionId || ex.sessionId;
     const line = String(r.text || '').split('\n').map((s) => s.trim()).find(Boolean) || '';
     const m = line.replace(/\*\*/g, '').match(/^「?(分かった|直してほしい|問いが残る)[：:]\s*(.+?)」?$/);
-    if (m) { t.verdict = VERDICT_BY_WORD[m[1]]; t.conclusion = m[2].trim(); }
-    else { t.conclusion = line; if (!t.verdict) t.verdict = 'ok'; }
+    if (m) { ex.verdict = VERDICT_BY_WORD[m[1]]; ex.conclusion = m[2].trim(); }
+    else { ex.conclusion = line; if (!ex.verdict) ex.verdict = 'ok'; }
   } else {
-    t.messages.push({ role: 'error', text: r.error || '結論の下書きを作れませんでした' });
+    ex.messages.push({ role: 'error', text: r.error || '結論の下書きを作れませんでした' });
   }
   renderAll();
+}
+
+// 検討を閉じて、結論を本筋に残す。右の欄は空になり、本筋の次の話に進める
+function returnExam(t, ex) {
+  if (!ex.verdict && !(ex.conclusion || '').trim()) { $('#vd-text').focus(); return; }
+  if (!ex.verdict) ex.verdict = 'ok';
+  ex.status = 'done';
+  t.activeExam = null;
+  lastReturned = ex.id;
+  renderAll();
+}
+
+// 検討の答えを、1段深い本筋として中央に移す。新しい段の検討は、この検討のセッションから分岐する
+function digExam(t, ex) {
+  const last = [...ex.messages].reverse().find((m) => m.role === 'assistant');
+  if (!last || ex.child) return;
+  const a = shapeAnswer(last.text);
+  const body = [a.main, a.more, a.impact ? `本筋への影響：${a.impact}` : ''].filter(Boolean).join('\n\n') || last.text;
+  const title = ex.quote ? short(ex.quote, 24) : short((ex.messages.find((m) => m.role === 'user') || {}).text || t.title, 24);
+  const child = newTopic({
+    title, gist: a.lead || '', gistAuto: !a.lead, body, wide: hasWideCode(body),
+    forkFrom: ex.sessionId, parentExam: { topic: t.id, exam: ex.id }, origin: { from: t.id, quote: ex.quote, fromBody: false },
+  });
+  ex.child = child.id;
+  let i = S.topics.indexOf(t) + 1;
+  while (i < S.topics.length && isDescendant(S.topics[i], t.id)) i++;
+  S.topics.splice(i, 0, child);
+  go(child.id);
+}
+
+// 掘り下げた段の結論を、元の検討に返して1段戻る
+function returnChild(child) {
+  if (!child.verdict && !(child.conclusion || '').trim()) { $('#vd-text').focus(); return; }
+  const parent = topicById(child.parentExam.topic);
+  const ex = examOf(parent, child.parentExam.exam);
+  if (!parent || !ex) return;
+  if (!child.verdict) child.verdict = 'ok';
+  ex.verdict = child.verdict;
+  ex.conclusion = child.conclusion;
+  ex.status = 'done';
+  child.returned = true;
+  parent.activeExam = null;
+  lastReturned = ex.id;
+  go(parent.id);
 }
 
 // 回答の中の最初の ```sql を取り出す
@@ -940,69 +1127,57 @@ function firstSql(text) {
   return m ? m[1].trim() : null;
 }
 
+// SQL はその答えが出た検討のセッションで実行する
 async function runSql(t, msg, sql) {
-  if (t.busy) return;
-  if (!t.sessionId) { t.messages.push({ role: 'error', text: 'このトピックにはまだセッションがありません。' }); return renderAll(); }
+  const ex = t.exams.find((e) => e.messages.includes(msg));
+  if (!ex || ex.busy) return;
+  if (!ex.sessionId) { ex.messages.push({ role: 'error', text: 'この検討にはまだセッションがありません。' }); return renderAll(); }
   msg.ranSql = (msg.ranSql || []).concat([sql.trim()]);
-  t.messages.push({ role: 'user', text: autoRun ? 'このSQLを実行（メインと同じく確認なし）' : 'このSQLを承認して実行' });
-  t.busy = true; setPending(1); renderAll();
-  const r = await post('/api/runsql', { sessionId: t.sessionId, sql });
-  t.busy = false; setPending(-1);
-  if (r.ok) { t.sessionId = r.sessionId || t.sessionId; t.messages.push({ role: 'assistant', kind: 'result', at: now(), sql, auto: autoRun, text: r.text }); }
-  else t.messages.push({ role: 'error', text: r.error || 'SQLを実行できませんでした' });
+  ex.messages.push({ role: 'user', text: autoRun ? 'このSQLを実行（メインと同じく確認なし）' : 'このSQLを承認して実行' });
+  ex.busy = true; setPending(1); renderAll();
+  const r = await post('/api/runsql', { sessionId: ex.sessionId, sql });
+  ex.busy = false; setPending(-1);
+  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', kind: 'result', at: now(), sql, auto: autoRun, text: r.text }); }
+  else ex.messages.push({ role: 'error', text: r.error || 'SQLを実行できませんでした' });
   renderAll();
-}
-
-// 選んだ文を、新しいトピックとして切り出す。親のトピックの議論を引き継いで話せる。
-function spinOff(quote) {
-  const parent = cur();
-  const body = quote.code
-    ? `${quote.lines ? quote.lines + '\n' : ''}~~~~\n${quote.text}\n~~~~`
-    : quote.text.split('\n').map((l) => '> ' + l).join('\n');
-  const t = newTopic({ title: short(quote.text, 24), body, origin: { from: parent.id, quote: quote.text, fromBody: quote.from === 'topic' } });
-  let i = S.topics.indexOf(parent) + 1;
-  while (i < S.topics.length && isDescendant(S.topics[i], parent.id)) i++;
-  S.topics.splice(i, 0, t);
-  go(t.id);
 }
 
 // ======================================================================
 // 本文の印（議論の出どころ）
 // ======================================================================
+// 本文の、検討の出どころの文に蛍光ペンを引く。決着した検討は、文の後ろに結論の印を付ける（押すと開く）
 function rehighlight(t) {
   const root = $('#tc-body');
+  root.querySelectorAll('.q-badge').forEach((b) => b.remove());
   root.querySelectorAll('mark.q').forEach((mk) => { mk.replaceWith(...mk.childNodes); });
   root.normalize();
-  t.messages.forEach((m, i) => {
-    if (m.role !== 'user' || !m.quote || m.from !== 'topic') return;
-    highlightText(root, m.quote).forEach((mk) => {
-      mk.className = 'q';
-      mk.dataset.mi = i;
-      mk.title = m.text;
-      mk.onclick = () => focusMessage(i);
+  t.exams.forEach((ex) => {
+    if (!ex.quote || ex.from !== 'topic') return;
+    const marks = highlightText(root, ex.quote);
+    marks.forEach((mk) => {
+      mk.className = 'q' + (ex.status === 'done' ? ' resolved' : '') + (t.activeExam === ex.id ? ' active' : '');
+      mk.dataset.exam = ex.id;
+      mk.title = ex.status === 'done' ? `結論：${ex.conclusion || VERDICTS[ex.verdict || 'ok'].label}` : '検討を開く';
+      mk.onclick = () => openExam(t, ex.id);
     });
-  });
-  S.topics.filter((c) => c.origin && c.origin.from === t.id && c.origin.fromBody).forEach((c) => {
-    highlightText(root, c.origin.quote).forEach((mk) => {
-      mk.className = 'q spin';
-      mk.title = `切り出したトピック「${c.title}」へ`;
-      mk.onclick = () => go(c.id);
-    });
+    const last = marks[marks.length - 1];
+    if (last && ex.status === 'done' && ex.verdict) {
+      const badge = el('button', 'q-badge v-' + ex.verdict);
+      badge.type = 'button';
+      badge.title = `結論：${ex.conclusion || VERDICTS[ex.verdict].label}`;
+      badge.setAttribute('aria-label', badge.title);
+      badge.append(icon(VERDICTS[ex.verdict].icon, 10, 3));
+      badge.onclick = () => openExam(t, ex.id);
+      last.after(badge);
+    }
   });
 }
 
-function jumpToMark(i) {
-  const mk = $(`#tc-body mark.q[data-mi="${i}"]`);
-  if (!mk) return focusMessage(i);
+function jumpToExamMark(id) {
+  const mk = $(`#tc-body mark.q[data-exam="${id}"]`);
+  if (!mk) return;
   mk.scrollIntoView({ block: 'center', behavior: 'smooth' });
   mk.classList.remove('flash'); void mk.offsetWidth; mk.classList.add('flash');
-}
-function focusMessage(i) {
-  const m = $(`#thread .msg[data-mi="${i}"]`);
-  if (!m) return;
-  const th = $('#thread');
-  th.scrollTop += m.getBoundingClientRect().top - th.getBoundingClientRect().top - 12;
-  m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash');
 }
 
 // 選んだ文を、本文のどこから来たか探して mark で包む。
@@ -1273,7 +1448,7 @@ function sqlBox(t, m, sql, pre) {
       if (!on) code.focus();
     };
     const run = el('button', 'btn-run', '承認して実行');
-    run.disabled = !!t.busy;
+    run.disabled = t.exams.some((e) => e.busy && e.messages.includes(m));
     run.onclick = () => runSql(t, m, code.textContent);
     head.append(edit, run);
   }
@@ -1386,8 +1561,7 @@ $('#sel-menu').addEventListener('click', (e) => {
   selCtx = null;
   hideMenu();
   window.getSelection().removeAllRanges();
-  if (b.dataset.action === 'spin') spinOff(quote);
-  else askAction(b.dataset.action, quote);
+  askAction(b.dataset.action, quote);
 });
 
 // ======================================================================
@@ -1404,11 +1578,13 @@ $('#quote-clear').onclick = () => { pendingQuote = null; renderQuoteChip(); };
 
 const vdText = $('#vd-text');
 vdText.addEventListener('input', () => {
-  const t = cur();
-  t.conclusion = vdText.value;
+  const target = verdictTarget();
+  target.conclusion = vdText.value;
   // 文を書き始めたのに種類が無ければ「分かった」にしておく（あとで変えられる）
-  if (t.conclusion.trim() && !t.verdict) { t.verdict = 'ok'; $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === 'ok'))); }
-  renderRail(); renderProgress(); save();
+  if (target.conclusion.trim() && !target.verdict) { target.verdict = 'ok'; $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === 'ok'))); }
+  const ret = $('#btn-return');
+  ret.disabled = !(target.verdict || target.conclusion.trim());
+  renderRail(); renderProgress(); renderExams(cur()); save();
 });
 vdText.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vdText.blur(); }
@@ -1430,28 +1606,42 @@ document.addEventListener('keydown', (e) => {
 // ======================================================================
 // 結論を集めて送る
 // ======================================================================
+// 送る結論を集める。いちばん上のトピックの結論と、決着した検討の結論（掘り下げた段の結論は、元の検討に返っている）
+function collectConclusions() {
+  const items = [];
+  S.topics.forEach((t) => {
+    const path = lineage(t).map((p) => `${p.group && !p.parentExam ? p.group + ' › ' : ''}${p.title}`).join(' › ');
+    if (!t.parentExam && t.verdict) {
+      const head = firstSentence(t.body, 50);
+      items.push({ t, ex: null, verdict: t.verdict, label: path, text: (t.conclusion || '').trim(), where: head ? `トピックの冒頭：「${head}」` : '' });
+    }
+    // 結論を返した段の中の検討は、返した結論（元の検討）にまとまっているので、重ねて送らない
+    if (t.parentExam && t.returned) return;
+    t.exams.forEach((ex) => {
+      if (ex.status !== 'done' || !ex.verdict) return;
+      items.push({ t, ex, verdict: ex.verdict, label: `${path} › ${examLabel(ex, 30)}`, text: (ex.conclusion || '').trim(), where: ex.quote ? `本筋の該当箇所：「${short(ex.quote, 60)}」` : '' });
+    });
+  });
+  return items;
+}
+
 function composeReturn() {
-  const pick = (k) => S.topics.filter((t) => t.verdict === k);
+  const items = collectConclusions();
+  const pick = (k) => items.filter((x) => x.verdict === k);
   const fix = pick('fix'), ask = pick('ask'), ok = pick('ok');
   const note = $('#sm-note').value.trim();
-  if (!fix.length && !ask.length && !ok.length && !note) return '';
-  const where = (t) => {
-    const q = t.origin ? t.origin.quote : (t.messages.find((m) => m.role === 'user' && m.quote && m.from === 'topic') || {}).quote;
-    if (q) return `本筋の該当箇所：「${short(q, 60)}」`;
-    const head = firstSentence(t.body, 50);
-    return head ? `トピックの冒頭：「${head}」` : '';
-  };
-  const line = (t) => `【${t.group ? t.group + ' › ' : ''}${t.title}】${t.conclusion.trim() || VERDICTS[t.verdict].label}`;
+  if (!items.length && !note) return '';
+  const line = (x) => `【${x.label}】${x.text || VERDICTS[x.verdict].label}`;
   const out = ['understand-mode で、本筋をトピックごとに確かめた結論です。'];
   if (note) out.push('', note);
   const numbered = (title, list) => {
     if (!list.length) return;
     out.push('', `## ${title}`);
-    list.forEach((t, i) => { out.push(`${i + 1}. ${line(t)}`); const w = where(t); if (w) out.push(`   - ${w}`); });
+    list.forEach((x, i) => { out.push(`${i + 1}. ${line(x)}`); if (x.where) out.push(`   - ${x.where}`); });
   };
   numbered('直してほしいこと', fix);
   numbered('残った問い', ask);
-  if (ok.length) { out.push('', '## 分かったこと'); ok.forEach((t) => out.push(`- ${line(t)}`)); }
+  if (ok.length) { out.push('', '## 分かったこと'); ok.forEach((x) => out.push(`- ${line(x)}`)); }
   return out.join('\n');
 }
 
@@ -1460,8 +1650,9 @@ function openSubmit() {
   const box = $('#sm-groups');
   box.innerHTML = '';
   let any = false;
+  const all = collectConclusions();
   ['fix', 'ask', 'ok'].forEach((k) => {
-    const items = S.topics.filter((t) => t.verdict === k);
+    const items = all.filter((x) => x.verdict === k);
     if (!items.length) return;
     any = true;
     const g = el('section', 'sm-group');
@@ -1471,16 +1662,16 @@ function openSubmit() {
     dot.dataset.state = k;
     h.append(dot, document.createTextNode(VERDICTS[k].label), el('span', 'count', `${items.length}件`));
     g.append(h);
-    items.forEach((t) => {
+    items.forEach((x) => {
       const b = el('button', 'sm-item');
       b.type = 'button';
-      b.append(el('span', 't', t.title), el('span', 'c', t.conclusion.trim() || '（結論の文がありません。押すと書けます）'));
-      b.onclick = () => { closeSubmit(); go(t.id); setTimeout(() => vdText.focus(), 60); };
+      b.append(el('span', 't', x.label), el('span', 'c', x.text || '（結論の文がありません。押すと書けます）'));
+      b.onclick = () => { closeSubmit(); go(x.t.id); if (x.ex) openExam(x.t, x.ex.id); setTimeout(() => vdText.focus(), 60); };
       g.append(b);
     });
     box.append(g);
   });
-  const none = S.topics.filter((t) => !t.verdict).length;
+  const none = S.topics.filter((t) => !t.parentExam && !t.verdict && !t.exams.some((e) => e.status === 'done')).length;
   if (!any) box.append(el('p', 'sm-empty', 'まだ結論がありません。各トピックの右下で結論を残すと、ここに集まります。'));
   else if (none) box.append(el('p', 'sm-empty', `結論の無いトピック ${none}件は送りません。`));
   updatePreview();
