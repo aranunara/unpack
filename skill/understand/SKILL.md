@@ -114,7 +114,7 @@ disable-model-invocation: true
 3. 片付ける。サーバーは「メインに送って閉じる」で自動終了している。まだ動いていれば止める。
 
    ```bash
-   kill "$(cat "<DIR>/server.pid")" 2>/dev/null; rm -rf "<DIR>"
+   kill "$(cat "<DIR>/server.pid")" 2>/dev/null; trash "<DIR>"
    ```
 
    寄り道の会話は残さない（ユーザーの方針：理解したらログは捨てる）。
