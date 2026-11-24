@@ -602,7 +602,7 @@ function renderTalk() {
     if (!t.messages.length && !t.busy) {
       const e = el('div', 'thread-empty');
       e.append(el('strong', null, 'まだ話していません'));
-      e.append(document.createTextNode('気になる文を選ぶか、上のボタンで、このトピック全体について聞けます。'));
+      e.append(document.createTextNode('本文の文を選ぶとその文について、上のボタンでこのトピック全体について聞けます。'));
       th.append(e);
     }
     t.messages.forEach((m, i) => th.append(renderMessage(t, m, i)));
@@ -620,7 +620,7 @@ function renderTalk() {
   $$('#vd-types .vd-type').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === t.verdict)));
   const vt = $('#vd-text');
   if (document.activeElement !== vt) vt.value = t.conclusion || '';
-  vt.placeholder = t.drafting ? '下書きを作っています…' : '1行で（例：上流との差は1行だけだと分かった）';
+  vt.placeholder = t.drafting ? '下書きを作っています…' : '1行で（例：○○は△△だと分かった）';
   $('#verdict').classList.toggle('drafting', !!t.drafting);
   const bc = $('#btn-conclude');
   bc.disabled = !t.sessionId || !!t.busy || !!t.drafting;
@@ -1290,9 +1290,11 @@ async function finishWith(text) {
   if (!r.ok) { $('#sm-preview-text').textContent = '送れませんでした：' + (r.error || ''); return; }
   try { sessionStorage.removeItem(STORE_KEY); } catch (_) {}
   closeSubmit();
+  // 何も送らなかったときに「送りました」と出さない
+  $('#done-title').textContent = text ? '送りました' : '閉じました';
   $('#done-text').textContent = text
     ? 'Claude Code が受け取って、作業を始めます。このタブは閉じて大丈夫です。'
-    : 'Claude Code に戻ります。このタブは閉じて大丈夫です。';
+    : 'Claude Code には何も送っていません。このタブは閉じて大丈夫です。';
   $('#done').hidden = false;
   // スクリプトで開いたタブでなければ閉じられない。閉じられなくても困らない
   setTimeout(() => { try { window.close(); } catch (_) {} }, 1500);
