@@ -1509,6 +1509,7 @@ function showLines(pre, a, b) {
 //   用語は、トピックの印の「用語」（最優先）、題に含まれる ID、題の頭の英字やコードの名前、題そのもの（6字以上）から拾う。
 // ======================================================================
 const ID_TOKEN = /#\d{1,6}|[A-Za-z]{1,8}-\d{1,4}|[一-龠々ァ-ヶー]{1,6}\d{1,4}/g;
+const COUNTER = /^[件個つ回行枚本人名日週分秒字割倍点種台%％]$/;
 const TITLE_STOP = new Set(['概要', 'はじめに', '背景', '補足', '前提', '全体像', '一言でいうと', '読むときのポイント', '本筋', '答え']);
 function termIndex(s) {
   const map = new Map();   // 用語 → それを説明しているトピックの id（先に登録したものを残す）
@@ -1516,7 +1517,10 @@ function termIndex(s) {
   s.topics.forEach((t) => (t.terms || []).forEach((x) => put(x, t.id)));
   s.topics.forEach((t) => {
     const title = t.title || '';
-    (title.match(ID_TOKEN) || []).forEach((x) => put(x, t.id));
+    // 「例外4件」「逸脱6件」のように数を数えている所は、ID として扱わない
+    [...title.matchAll(ID_TOKEN)].forEach((m) => {
+      if (!COUNTER.test(title[m.index + m[0].length] || '')) put(m[0], t.id);
+    });
     // 題の頭の英字やコードの名前は、その題の主語（「readscope の現状」の readscope）
     const head = title.match(/^`?([A-Za-z_][A-Za-z0-9_.:/-]{2,})/);
     if (head) put(head[1], t.id);
