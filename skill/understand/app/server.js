@@ -237,6 +237,56 @@ function runClaude({ prompt, resume, fork, allowedTools, disallowedTools, append
   });
 }
 
+// ---------- 手元の差分（読み取りだけ） ----------
+// 抜粋から、そのファイルの実際の差分を開くために使う。
+// git と gh は引数の配列で呼ぶ（シェルを通さない）。パス・ref・PR の番号・リポジトリ名は、形を検査してから渡す。
+// PR のコミットが手元に無いときは、gh pr diff で取る。
+const SAFE_REF = /^(?!-)[A-Za-z0-9._/^~-]{1,100}$/;
+const SAFE_REPO = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+function safeRelPath(p) {
+  if (typeof p !== 'string' || !p || p.length > 500 || p.includes('\0') || p.startsWith('-') || path.isAbsolute(p)) return false;
+  return !p.split('/').includes('..');
+}
+function runTool(cmd, args) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { cwd: PROJECT_CWD, maxBuffer: 8 * 1024 * 1024, timeout: 20000 }, (err, stdout, stderr) => {
+      resolve({ ok: !err, out: String(stdout || ''), err: String(stderr || (err && err.message) || '') });
+    });
+  });
+}
+// 手元のリポジトリの絶対パス。画面が VS Code で開くリンク（vscode://file/…）と vim のコマンドを作るのに使う
+let repoRootCache = null;
+async function repoRoot() {
+  if (repoRootCache === null) {
+    const r = await runTool('git', ['rev-parse', '--show-toplevel']);
+    repoRootCache = r.ok ? r.out.trim() : '';
+  }
+  return repoRootCache;
+}
+function pickFileDiff(all, file) {
+  return all.split(/^(?=diff --git )/m).find((part) => part.split('\n')[0].endsWith(` b/${file}`)) || '';
+}
+async function fileDiff({ file, base, head, pr, repo }) {
+  if (!safeRelPath(file)) return { ok: false, error: 'ファイルのパスが不正です。' };
+  if (base && !SAFE_REF.test(base)) return { ok: false, error: 'base の形が不正です。' };
+  if (head && !SAFE_REF.test(head)) return { ok: false, error: 'head の形が不正です。' };
+  if (pr && !/^\d{1,7}$/.test(pr)) return { ok: false, error: 'PR の番号が不正です。' };
+  if (repo && !SAFE_REPO.test(repo)) return { ok: false, error: 'リポジトリ名が不正です。' };
+  const has = async (ref) => !ref || (await runTool('git', ['cat-file', '-e', `${ref}^{commit}`])).ok;
+  if ((await has(base)) && (await has(head))) {
+    const range = base ? (head ? `${base}...${head}` : base) : 'HEAD';
+    const r = await runTool('git', ['diff', '--no-color', '--no-ext-diff', range, '--', file]);
+    if (r.ok) return { ok: true, diff: r.out, via: `git diff ${range}（手元）` };
+    if (!pr) return { ok: false, error: r.err.slice(0, 400) };
+  }
+  if (pr) {
+    const r = await runTool('gh', ['pr', 'diff', pr, '--color', 'never', ...(repo ? ['--repo', repo] : [])]);
+    if (!r.ok) return { ok: false, error: `gh pr diff で取れませんでした：${r.err.slice(0, 400)}` };
+    return { ok: true, diff: pickFileDiff(r.out, file), via: `gh pr diff ${pr}` };
+  }
+  return { ok: false, error: '手元に該当のコミットがありません。git fetch してから開き直してください。' };
+}
+
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
@@ -278,7 +328,12 @@ const server = http.createServer(async (req, res) => {
       const markdown = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '# 本筋がありません\n\nmain.md が見つかりませんでした。';
       let title = '';
       try { title = fs.readFileSync(path.join(WORK_DIR, 'title.txt'), 'utf8').trim(); } catch (_) {}
-      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN });
+      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, root: await repoRoot() });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/diff') {
+      const q = url.searchParams;
+      return send(res, 200, await fileDiff({ file: q.get('file'), base: q.get('base') || '', head: q.get('head') || '', pr: q.get('pr') || '', repo: q.get('repo') || '' }));
     }
 
     if (req.method === 'POST' && url.pathname === '/api/ask') {

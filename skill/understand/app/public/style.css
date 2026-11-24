@@ -134,6 +134,12 @@ kbd { font-family: var(--mono); font-size: 12px; line-height: 16px; padding: 0 4
 .md h3, .md h4 { font-size: 16px; font-weight: 500; margin: 16px 0 8px; }
 .md p { margin: 0 0 12px; }
 .md ul, .md ol { margin: 0 0 12px; padding-left: 1.5em; }
+/* 本文は1文1行で改行するので、話のまとまり（段落）の間は行の間より広く空けて、まとまりが見えるようにする */
+#tc-body > p, #tc-body > ul, #tc-body > ol, #tc-body > blockquote { margin-bottom: 20px; }
+#tc-body > p + ul, #tc-body > p + ol { margin-top: -12px; }
+/* 変更点（==…==）。差分の追加行と同じ色で、「ここが変わった」を示す */
+mark.chg { background: #e3eee4; color: inherit; padding: 1px 2px; border-radius: 2px; box-shadow: inset 0 -1px 0 rgba(59, 117, 83, .35); }
+mark.chg code { background: transparent; }
 .md li { margin: 4px 0; }
 .md li > ul, .md li > ol { margin: 4px 0; }
 .md strong { font-weight: 600; }
@@ -161,7 +167,17 @@ pre.numbered .ln.add { background: #e9f1e9; }
 pre.numbered .ln.del { background: #f8e9e4; }
 pre.numbered .ln.hunk { background: var(--raised); color: var(--ink-2); }
 pre.numbered .ln.meta { color: var(--ink-3); font-weight: 500; }
-.code-file { margin: 4px 0 0; padding: 8px 12px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); background: var(--raised); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; overflow-wrap: anywhere; }
+.code-file { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 4px 8px 4px 12px; min-height: 36px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); background: var(--raised); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.code-file .cf-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* 実際の差分・GitHub・エディタへ移動するボタン。枠の一部なので目立たせない */
+.code-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; flex: none; }
+.code-actions a, .code-actions button { font-family: var(--font); font-size: 12px; line-height: 16px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink-2); text-decoration: none; cursor: pointer; }
+.code-actions a:hover, .code-actions button:hover { color: var(--ink); background: var(--raised); }
+.tc-meta .code-actions { margin-left: auto; }
+/* 本文から指された抜粋の行（「56〜62行」を押したとき） */
+pre.numbered .ln.hl { background: #f6efd0; box-shadow: inset 2px 0 0 var(--mark-strong); }
+.lineref { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
+.lineref:hover { text-decoration: underline solid var(--ink); }
 .code-file + pre { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
 
 /* 図・グラフ・SQL */
@@ -265,6 +281,11 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .modal-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(31, 27, 22, .28); display: flex; align-items: flex-start; justify-content: center; padding: 56px 16px; overflow-y: auto; }
 .modal { width: 100%; max-width: 680px; background: var(--surface); border-radius: 16px; padding: 32px 32px 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, .18); }
 .modal h1 { margin: 0 0 8px; font-family: var(--serif); font-size: 20px; font-weight: 500; }
+.modal.wide { max-width: 1000px; }
+.dm-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.dm-head h1 { flex: 1; min-width: 0; margin: 0; font-family: var(--mono); font-size: 16px; overflow-wrap: anywhere; }
+.dm-head a { display: inline-flex; align-items: center; text-decoration: none; }
+#dm-body pre { max-height: 70vh; overflow: auto; }
 .muted { color: var(--ink-2); font-size: 13px; line-height: 1.8; margin: 0 0 16px; }
 .sm-groups { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
 .sm-group h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 500; }

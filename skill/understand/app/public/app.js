@@ -6,7 +6,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const STORE_KEY = 'understand-topics-v1';
-const SPLIT_VERSION = 3;
+const SPLIT_VERSION = 4;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
@@ -64,6 +64,8 @@ let pendingQuote = null;   // 質問欄に添える引用 { text, code, lines, f
 let mmSeq = 0;
 let renderedCardId = null;
 let threadSig = '';
+let SOURCE = null;         // 差分の取得元（本筋の1行目の <!-- source: … -->）
+let REPO_ROOT = '';        // 手元のリポジトリの絶対パス（VS Code・vim で開くため）
 
 marked.setOptions({ gfm: true, breaks: false });
 // コードブロックの見出し行「~~~~python src/accuracy.py:12」から、ファイル名と開始行を受け取る
@@ -82,9 +84,36 @@ marked.use({
     },
   },
 });
+// 変更点の強調「==…==」を <mark class="chg"> にする（PR の説明文書で、追加・削除・振る舞いが変わる所に使う）
+marked.use({
+  extensions: [{
+    name: 'chg',
+    level: 'inline',
+    start(src) { const i = src.indexOf('=='); return i < 0 ? undefined : i; },
+    tokenizer(src) {
+      const m = /^==(?=\S)([^\n]*?\S)==/.exec(src);
+      if (m) return { type: 'chg', raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
+      return undefined;
+    },
+    renderer(token) { return `<mark class="chg">${this.parser.parseInline(token.tokens)}</mark>`; },
+  }],
+});
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
 
-const md = (text) => DOMPurify.sanitize(marked.parse(text || ''));
+// 文の終わり（。！？）で改行している所は、画面でも改行する。
+// 1文1行で書いた日本語が、1つの段落につながって空白で区切られるのを防ぐ。
+// 文の途中の改行（英語の折り返しなど）は、これまでどおり段落の中でつなぐ。コードの中は触らない。
+function keepSentenceBreaks(text) {
+  const lines = String(text || '').split('\n');
+  const fence = fenceMap(lines);
+  return lines.map((l, i) => {
+    if (fence[i] || i + 1 >= lines.length || fence[i + 1]) return l;
+    const next = lines[i + 1];
+    if (!next.trim() || /^\s*([-*+]|\d+[.)])\s|^\s*(#|>|\|)/.test(next)) return l;
+    return /[。．！？!?]$/.test(l.trimEnd()) && !/^\s*\|/.test(l) ? l.trimEnd() + '  ' : l;
+  }).join('\n');
+}
+const md = (text) => DOMPurify.sanitize(marked.parse(keepSentenceBreaks(text || '')));
 const mdInline = (text) => DOMPurify.sanitize(marked.parseInline(text || ''));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const short = (t, n = 28) => { const s = (t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
@@ -291,7 +320,7 @@ function splitDiff(lines) {
     const hunks = chunk.slice(h);
     const add = hunks.filter((l) => l.startsWith('+')).length;
     const del = hunks.filter((l) => l.startsWith('-')).length;
-    topics.push({ title: s.file, gist: `+${add}行 −${del}行`, gistAuto: true, body: '~~~~diff\n' + (hunks.length ? hunks : chunk).join('\n') + '\n~~~~', wide: true });
+    topics.push({ title: s.file, file: s.file, gist: `+${add}行 −${del}行`, gistAuto: true, body: '~~~~diff\n' + (hunks.length ? hunks : chunk).join('\n') + '\n~~~~', wide: true });
   });
   const post = lines.slice(Math.min(close + 1, lines.length)).join('\n');
   if (hasContent(post)) topics.push(makeTopic('補足', '', post));
@@ -377,7 +406,7 @@ const hasContent = (s) => !!stripComments(s).trim();
 const trimBlank = (s) => String(s || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, '');
 function plain(s) {
   return String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`~]+/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    .replace(/==/g, '').replace(/[*_`~]+/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 }
 function firstSentence(src, n) {
   const lines = String(src || '').split('\n');
@@ -454,6 +483,8 @@ async function init() {
     data = { markdown: `# 接続できません\n\n${(data && data.error) || 'ローカルサーバーに接続できませんでした。'}`, hasSession: true };
   }
   autoRun = !!data.autoRun;
+  SOURCE = parseSource(data.markdown);
+  REPO_ROOT = typeof data.root === 'string' && data.root.startsWith('/') ? data.root : '';
   // 分け方を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い分け方を戻さない）
   const h = `${hashStr(data.markdown)}:${SPLIT_VERSION}`;
   if (!restore(h)) {
@@ -480,6 +511,10 @@ function buildStatic() {
   const clear = $('#quote-clear');
   clear.textContent = '';
   clear.append(icon('x'));
+  const dmClose = $('#dm-close');
+  dmClose.append(icon('x'));
+  dmClose.onclick = closeDiff;
+  $('#diff-modal').addEventListener('mousedown', (e) => { if (e.target.id === 'diff-modal') closeDiff(); });
 
   const quick = $('#quick');
   QUICK.forEach((k) => {
@@ -573,6 +608,8 @@ function renderCard() {
     meta.innerHTML = '';
     meta.append(el('span', null, `${idx + 1} / ${S.topics.length}`));
     if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
+    // 差分をファイルごとに分けたトピックは、そのファイルを GitHub・エディタで開ける（本文が差分なので「差分」は付けない）
+    if (t.file) meta.append(codeActions(t.file, null, null, { diff: false }));
     if (t.origin) {
       const p = topicById(t.origin.from);
       const o = el('button', 'origin', `「${short(p ? p.title : '', 18)}」から切り出し`);
@@ -622,6 +659,7 @@ function renderMarkdown(container, text) {
       numberLines(code);
     }
   });
+  linkLineRefs(container);
 }
 
 function renderTalk() {
@@ -789,6 +827,7 @@ function enhance(div, t, m, result) {
   div.querySelectorAll('pre > code.language-vega-lite, pre > code.language-vegalite').forEach((code) => {
     const box = el('div', 'chart-box'); code.parentElement.replaceWith(box); renderChart(box, code.textContent, result, t);
   });
+  linkLineRefs(div);
   return result;
 }
 
@@ -1033,8 +1072,11 @@ function numberLines(code) {
   if (file) {
     const last = start + lines.length - 1;
     const label = isDiff ? file : (pre.dataset.start ? `${file}　${start}〜${last}行目` : file);
-    pre.before(el('div', 'code-file', label));
+    const h = el('div', 'code-file');
+    h.append(el('span', 'cf-name', label));
+    pre.before(h);
   }
+  const head = file ? pre.previousElementSibling : null;
   const hasHunk = lines.some((l) => l.startsWith('@@'));
   let inHunk = false;
   lines.forEach((line, i) => {
@@ -1054,7 +1096,154 @@ function numberLines(code) {
     code.append(span);
   });
   pre.classList.add('numbered');
+  // 見出しに、実際の差分・GitHub・エディタへ移動するボタンを付ける。差分の抜粋なら、変更後の行番号の範囲を使う
+  if (head && head.classList.contains('code-file')) {
+    const nums = [...code.querySelectorAll('.ln:not(.del)')].map((x) => +x.dataset.line).filter((x) => x > 0);
+    const from = isDiff ? nums[0] : start;
+    const to = isDiff ? nums[nums.length - 1] : start + lines.length - 1;
+    head.append(codeActions(file, from, to));
+  }
 }
+
+// ======================================================================
+// 実際の差分・コードへ移動する
+// ======================================================================
+const REF_RE = /^(?!-)[A-Za-z0-9._/^~-]{1,100}$/;
+// 本筋の1行目の <!-- source: repo=… pr=… base=… head=… -->。値は形を検査してから使う
+function parseSource(markdown) {
+  const text = String(markdown || '');
+  const m = /<!--\s*source:\s*([\s\S]*?)-->/.exec(maskCode(text));
+  if (!m) return null;
+  const o = {};
+  text.slice(m.index, m.index + m[0].length).replace(/\b(repo|pr|base|head)=([^\s>]+)/g, (_, k, v) => { o[k] = v; return ''; });
+  if (o.repo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(o.repo)) delete o.repo;
+  if (o.pr && !/^\d{1,7}$/.test(o.pr)) delete o.pr;
+  ['base', 'head'].forEach((k) => { if (o[k] && !REF_RE.test(o[k])) delete o[k]; });
+  return Object.keys(o).length ? o : null;
+}
+async function sha256hex(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+// GitHub の該当行。PR なら Files changed の行（アンカーはファイルパスの SHA-256）、なければ head のコミットのファイル
+async function githubUrl(file, from, to) {
+  if (!SOURCE || !SOURCE.repo || !file) return null;
+  const rng = (p) => (from ? `${p}${from}${to && to !== from ? `-${p}${to}` : ''}` : '');
+  if (SOURCE.pr) return `https://github.com/${SOURCE.repo}/pull/${SOURCE.pr}/files#diff-${await sha256hex(file)}${rng('R')}`;
+  if (SOURCE.head) return `https://github.com/${SOURCE.repo}/blob/${SOURCE.head}/${file.split('/').map(encodeURIComponent).join('/')}${from ? '#' + rng('L') : ''}`;
+  return null;
+}
+const shellQuote = (s) => (/^[A-Za-z0-9_./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+function codeActions(file, from, to, { diff = true } = {}) {
+  const box = el('span', 'code-actions');
+  if (diff && SOURCE) {
+    const d = el('button', null, '差分');
+    d.type = 'button';
+    d.title = 'このファイルの実際の差分を開く';
+    d.onclick = () => openDiff(file, from, to);
+    box.append(d);
+  }
+  if (SOURCE && SOURCE.repo && (SOURCE.pr || SOURCE.head)) {
+    const a = el('a', null, 'GitHub');
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.title = SOURCE.pr ? `PR #${SOURCE.pr} の差分の該当行を開く` : 'GitHub でファイルの該当行を開く';
+    a.href = SOURCE.pr ? `https://github.com/${SOURCE.repo}/pull/${SOURCE.pr}/files` : `https://github.com/${SOURCE.repo}`;
+    githubUrl(file, from, to).then((u) => { if (u) a.href = u; }).catch(() => {});
+    box.append(a);
+  }
+  const abs = REPO_ROOT ? `${REPO_ROOT}/${file}` : file;
+  if (REPO_ROOT) {
+    const v = el('a', null, 'VS Code');
+    v.href = `vscode://file${encodeURI(abs)}${from ? `:${from}` : ''}`;
+    v.title = '手元の作業ツリーのファイルを VS Code で開く（PR のブランチとは中身が違うことがある）';
+    box.append(v);
+  }
+  const vim = el('button', null, 'vim');
+  vim.type = 'button';
+  vim.title = 'vim で開くコマンドをコピーする';
+  vim.onclick = () => {
+    const cmd = `vim ${from ? `+${from} ` : ''}${shellQuote(abs)}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(cmd);
+    vim.textContent = 'コピーしました';
+    setTimeout(() => { vim.textContent = 'vim'; }, 1500);
+  };
+  box.append(vim);
+  return box;
+}
+
+// 本文の「56〜62行」「63行で」を、同じまとまりの抜粋の該当行へのリンクにする
+const LINE_REF = /(\d{1,5})\s*(?:〜|～|~|-|–|から)\s*(\d{1,5})\s*行目?|(\d{1,5})\s*行目|(\d{1,5})\s*行(?=[でのにをはがと、。）)\s])/g;
+function linkLineRefs(root) {
+  const pres = [...root.querySelectorAll('pre.numbered')];
+  if (!pres.length) return;
+  const linesOf = new Map(pres.map((p) => [p, new Set([...p.querySelectorAll('.ln')].map((x) => x.dataset.line).filter(Boolean))]));
+  const findPre = (a, b) => pres.find((p) => linesOf.get(p).has(String(a)) && linesOf.get(p).has(String(b)));
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.parentElement.closest('pre, code, mark.q, .lineref, .diagram-box, .chart-box, .sql-box, .code-file')) nodes.push(n);
+  }
+  nodes.forEach((node) => {
+    const text = node.data;
+    const parts = [];
+    let last = 0, m;
+    LINE_REF.lastIndex = 0;
+    while ((m = LINE_REF.exec(text))) {
+      const a = +(m[1] || m[3] || m[4]);
+      const b = +(m[2] || a);
+      const pre = b >= a ? findPre(a, b) : null;
+      if (!pre) continue;
+      parts.push(document.createTextNode(text.slice(last, m.index)));
+      const btn = el('button', 'lineref', m[0]);
+      btn.type = 'button';
+      btn.title = '抜粋の該当行を見る';
+      btn.onclick = () => showLines(pre, a, b);
+      parts.push(btn);
+      last = m.index + m[0].length;
+    }
+    if (!parts.length) return;
+    parts.push(document.createTextNode(text.slice(last)));
+    node.replaceWith(...parts);
+  });
+}
+// 抜粋の a〜b 行に色を付けて、そこまで動かす。差分なら変更後の行を優先する
+function showLines(pre, a, b) {
+  $$('pre.numbered .ln.hl').forEach((x) => x.classList.remove('hl'));
+  let lines = [...pre.querySelectorAll('.ln')].filter((x) => x.dataset.line && +x.dataset.line >= a && +x.dataset.line <= b);
+  const kept = lines.filter((x) => !x.classList.contains('del'));
+  if (kept.length) lines = kept;
+  lines.forEach((x) => x.classList.add('hl'));
+  if (lines[0]) lines[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// そのファイルの実際の差分を、アプリの中で開く（手元の git、無ければ gh pr diff）
+async function openDiff(file, from, to) {
+  hideMenu();
+  $('#dm-title').textContent = file;
+  $('#dm-via').textContent = '差分を取得しています…';
+  const body = $('#dm-body');
+  body.textContent = '';
+  const gh = $('#dm-github');
+  gh.hidden = true;
+  githubUrl(file, from, to).then((u) => { if (u) { gh.href = u; gh.hidden = false; } }).catch(() => {});
+  $('#diff-modal').hidden = false;
+  const q = new URLSearchParams({ file, base: (SOURCE && SOURCE.base) || '', head: (SOURCE && SOURCE.head) || '', pr: (SOURCE && SOURCE.pr) || '', repo: (SOURCE && SOURCE.repo) || '' });
+  let r;
+  try { r = await fetch('/api/diff?' + q, { headers: apiHeaders }).then((x) => x.json()); }
+  catch (_) { r = { ok: false, error: 'ローカルサーバーに接続できませんでした。' }; }
+  if (!r.ok) { $('#dm-via').textContent = r.error || '差分を取得できませんでした'; return; }
+  $('#dm-via').textContent = `取得元：${r.via}`;
+  if (!r.diff.trim()) { body.append(el('p', 'muted', 'このファイルに差分はありません。')); return; }
+  const pre = el('pre');
+  const code = el('code', 'language-diff', r.diff.replace(/\n$/, ''));
+  pre.append(code);
+  body.append(pre);
+  numberLines(code);
+  if (from) showLines(pre, from, to || from);
+}
+function closeDiff() { $('#diff-modal').hidden = true; }
 
 // 選択範囲がコードの何行目かを返す
 function lineRangeOf(range) {
@@ -1228,8 +1417,8 @@ $('#btn-conclude').onclick = draftConclusion;
 
 // キーボード：j / k で前後のトピック、/ で質問欄
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { hideMenu(); if (!$('#submit-modal').hidden) closeSubmit(); return; }
-  if (!$('#submit-modal').hidden || !$('#done').hidden) return;
+  if (e.key === 'Escape') { hideMenu(); if (!$('#diff-modal').hidden) closeDiff(); else if (!$('#submit-modal').hidden) closeSubmit(); return; }
+  if (!$('#submit-modal').hidden || !$('#done').hidden || !$('#diff-modal').hidden) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'textarea' || tag === 'input' || e.target.isContentEditable) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;

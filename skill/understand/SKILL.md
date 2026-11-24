@@ -36,10 +36,11 @@ disable-model-invocation: true
    - **`diff` または `差分`**：まだコミットしていない変更をレビュー用に書き出す。
 
      ```bash
-     { echo '# 未コミットの変更'; echo; echo '~~~~diff'; git diff HEAD; echo '~~~~'; } > "<DIR>/main.md"
+     { echo '<!-- source: base=HEAD -->'; echo '# 未コミットの変更'; echo; echo '~~~~diff'; git diff HEAD; echo '~~~~'; } > "<DIR>/main.md"
      ```
 
-     変更が空なら、そう伝えて終わる。`diff main` のようにブランチ名が続くときは `git diff main...HEAD` にする。
+     変更が空なら、そう伝えて終わる。`diff main` のようにブランチ名が続くときは `git diff main...HEAD` にし、1行目を `echo "<!-- source: base=$(git merge-base main HEAD) head=$(git rev-parse HEAD) -->"` にする。
+     1行目の `source` は、アプリがファイルごとの手元の差分を開くための取得元（HTML コメントなので画面には出ない）。
    - **Markdownのファイル（.md）**：`cp "<パス>" "<DIR>/main.md"`
    - **それ以外のファイル（コード）**：言語名（py、sql、ts など。わからなければ空）を付けて書き出す。
 
@@ -51,6 +52,7 @@ disable-model-invocation: true
      ユーザーが理解したいものを調べ、**理解するための説明文書**を作って `main.md` にする。
      PR・ブランチ・コミットの変更が対象なら `${CLAUDE_SKILL_DIR}/pr-guide.md` を読み、その手順と構成に従う。
      それ以外の依頼も、同じ考え方（全体像→要素ごとの説明→必要な分だけのコード抜粋→読むときの注意）で書く。
+     書き方（1文1行、まとまりごとの段落、変更点の `==…==`、抜粋の行の指し方）は、`pr-guide.md` の「3. 書き方のルール」に従う。
 
 4. **トピックの印を付ける。** アプリは本筋をトピックのカードに分け、1枚ずつ見せる。話の切れ目に、次の印を入れる。
 

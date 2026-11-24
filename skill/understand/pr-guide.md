@@ -9,7 +9,7 @@
 
 ```bash
 # GitHubのPR（gh が使える場合）
-gh pr view <番号 or 空> --json number,title,body,author,baseRefName,headRefName,additions,deletions,changedFiles,files,commits
+gh pr view <番号 or 空> --json number,title,body,author,baseRefName,headRefName,baseRefOid,headRefOid,url,additions,deletions,changedFiles,files,commits
 gh pr diff <番号 or 空>
 ```
 
@@ -22,6 +22,15 @@ git log --oneline "$BASE"..HEAD
 git diff --stat "$BASE"...HEAD
 git diff "$BASE"...HEAD
 ```
+
+`main.md` の1行目に、差分の取得元を HTML コメントで書く。アプリはこれを使って、抜粋から手元の差分と GitHub の差分を開く。
+
+```markdown
+<!-- source: repo=<owner>/<name> pr=<番号> base=<baseRefOid> head=<headRefOid> -->
+```
+
+- PR のときは、`gh pr view` の `baseRefOid` と `headRefOid`、`url` から取った `<owner>/<name>` を書く。
+- ブランチの差分のときは、`pr=` を省き、`base=` に `$BASE`、`head=` に `git rev-parse HEAD` の値を書く。`repo=` は `origin` が GitHub のときだけ書く。
 
 差分が大きいときは、`--stat` で全体を見てから、主要なファイルだけ中身を読む。
 変更の意図をつかむために、必要なら変更後のファイル全体や、呼び出し元も読む。
@@ -72,6 +81,13 @@ git diff "$BASE"...HEAD
 - ユーザーはトピックを1枚ずつ読み、わからない文を選んで質問し、トピックごとに結論を残す。**一文に一つのことだけ**を書き、用語は最初に出たところで短く説明する。
 - 要点は、本文を読まなくても話がつかめる1文にする。左の一覧に並ぶので、要点だけを順に読めば PR の筋が分かるようにする。
 - 関数名・ファイル名は `バッククォート` で囲む。
+- **1文1行**で書く。アプリは文末（。）の改行をそのまま改行として表示する。
+- 1つのトピックの本文は、話のまとまりごとに空行で段落を分ける。目安は「前提（今どうなっているか）→ 変更（何が変わったか）→ 影響（その結果どうなるか）」の順で、1段落3文まで。
+- 段落の最初の文では、「この関数」のような指示語を使わず、名前を書く。段落ごとに読んでも対象が分かるようにする。
+- 条件で振る舞いが分かれるときは、箇条にする（「値があるときは、〜」「値が無いときは、〜」）。
+- **変更点**（追加・削除・振る舞いが変わる所）は `==…==` で囲む。アプリは差分の追加行と同じ色で表示する。1段落に1〜2か所までにし、前提の説明には使わない。
+  - 例：`StartMySQL` の先頭に、環境変数を見る==分岐が追加==されました。
+- 本文で抜粋の行を指すときは「56〜62行」「63行で」と書く。アプリは、同じトピックの抜粋の該当行へのリンクにする。
 - コードの抜粋はアプリで行番号付きで表示される。見出し行の「ファイルパス:開始行」が実際と合っていることを確かめる。
 - 長さの目安は、抜粋を除いて画面2〜3枚分。細部はユーザーが寄り道で掘るので、全部を書こうとしない。
 - `title.txt` には PRのタイトルを短くしたものを書く。
