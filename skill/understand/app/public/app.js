@@ -56,7 +56,7 @@ function icon(name, size = 16, stroke = 2) {
 const VERDICT_BY_WORD = { 分かった: 'ok', 直してほしい: 'fix', 問いが残る: 'ask' };
 const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
-const S = { hash: '', docTitle: '', topics: [], current: null, seq: 0 };
+const S = { hash: '', docTitle: '', topics: [], current: null, seq: 0, prefs: { model: '', effort: 'low' } };
 let autoRun = false;       // メインが確認なしで動いているか。/api/init で届く
 let pendingCount = 0;
 let selCtx = null;         // 選んだ文
@@ -120,6 +120,8 @@ const short = (t, n = 28) => { const s = (t || '').replace(/\s+/g, ' ').trim(); 
 const now = () => new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 
 async function post(url, body) {
+  // 右の欄で答える Claude の設定（モデルと思考量）は、質問のたびに添える。どの値を通すかはサーバーが決める
+  if (url === '/api/ask' || url === '/api/runsql') body = Object.assign({}, body, { model: S.prefs.model, effort: S.prefs.effort });
   try {
     const r = await fetch(url, { method: 'POST', headers: apiHeaders, body: JSON.stringify(body) });
     return await r.json();
@@ -516,6 +518,7 @@ async function init() {
     S.topics = parsed.topics.map((p) => newTopic(p));
     S.current = S.topics[0].id;
   }
+  buildForkPrefs(data.fork);
   const title = data.title || S.docTitle || (data.project ? `プロジェクト：${data.project}` : '');
   $('#doc-title').textContent = title + (data.hasSession ? '' : '（メインのセッションが見つかりません）');
   document.title = title ? `${title} — understand` : 'understand-mode';
@@ -578,6 +581,21 @@ function buildStatic() {
   exClose.onclick = () => { const t = cur(); t.activeExam = null; renderAll(); };
   $('#btn-dig').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) digExam(t, ex); };
   $('#btn-return').onclick = () => { const t = cur(); const ex = activeExam(t); if (ex) returnExam(t, ex); else if (t.parentExam) returnChild(t); };
+}
+
+// 上部バーの「モデル」「思考量」。選べる値はサーバーから受け取る（サーバーが一覧に無い値を通さないので、画面は一覧を出すだけ）。
+// 選んだ値はこのタブの中だけで覚える（作業フォルダごとにポートが変わるので、起動をまたいでは残らない）
+function buildForkPrefs(fork) {
+  const f = fork || { models: [''], efforts: ['low'], model: '', effort: 'low' };
+  if (!S.prefs || !f.models.includes(S.prefs.model) || !f.efforts.includes(S.prefs.effort)) S.prefs = { model: f.model, effort: f.effort };
+  const fill = (sel, values, label, key) => {
+    sel.textContent = '';
+    values.forEach((v) => { const o = el('option', null, label(v)); o.value = v; sel.append(o); });
+    sel.value = S.prefs[key];
+    sel.onchange = () => { S.prefs[key] = sel.value; save(); };
+  };
+  fill($('#sel-model'), f.models, (v) => v || '指定しない', 'model');
+  fill($('#sel-effort'), f.efforts, (v) => (v === f.effort ? `${v}（既定）` : v), 'effort');
 }
 
 // 結論の欄が指すもの。検討を開いていればその検討、なければトピック（掘り下げたトピックなら、その段）
@@ -877,6 +895,8 @@ function renderAnswer(t, m, i) {
   if (m.kind === 'result') {
     w.append(el('div', 'source-line', `出典：Claudeが取得した結果（${m.at} に${m.auto ? '実行' : '承認して実行'}）。グラフの値は結果の表から描いています。`));
   }
+  // どの設定で答えたか（あとから質の差を比べられるように）
+  if (m.effort) w.append(el('div', 'ans-meta', `${m.model || 'モデル指定なし'} · 思考量 ${m.effort}`));
   if (a.impact) {
     const line = el('div', 'impact-line');
     line.append(el('span', null, '本筋への影響：' + a.impact));
@@ -1020,10 +1040,11 @@ async function askExam(t, ex, { action = 'question', question = '' }) {
   else body = { action, anchor: anchorFor(t, quote), question, sessionId: ex.sessionId, continueSession: true };
   ex.status = 'open';
   lastReturned = null;
+  const used = { model: S.prefs.model, effort: S.prefs.effort };
   ex.busy = true; setPending(1); renderAll();
   const r = await post('/api/ask', body);
   ex.busy = false; setPending(-1);
-  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', text: r.text }); }
+  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', text: r.text, ...used }); }
   else ex.messages.push({ role: 'error', text: r.error || '失敗しました' });
   renderAll();
   // メインが確認なしで動いているなら、提案されたSQLはそのまま実行する
@@ -1134,10 +1155,11 @@ async function runSql(t, msg, sql) {
   if (!ex.sessionId) { ex.messages.push({ role: 'error', text: 'この検討にはまだセッションがありません。' }); return renderAll(); }
   msg.ranSql = (msg.ranSql || []).concat([sql.trim()]);
   ex.messages.push({ role: 'user', text: autoRun ? 'このSQLを実行（メインと同じく確認なし）' : 'このSQLを承認して実行' });
+  const used = { model: S.prefs.model, effort: S.prefs.effort };
   ex.busy = true; setPending(1); renderAll();
   const r = await post('/api/runsql', { sessionId: ex.sessionId, sql });
   ex.busy = false; setPending(-1);
-  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', kind: 'result', at: now(), sql, auto: autoRun, text: r.text }); }
+  if (r.ok) { ex.sessionId = r.sessionId || ex.sessionId; ex.messages.push({ role: 'assistant', kind: 'result', at: now(), sql, auto: autoRun, text: r.text, ...used }); }
   else ex.messages.push({ role: 'error', text: r.error || 'SQLを実行できませんでした' });
   renderAll();
 }

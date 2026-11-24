@@ -49,6 +49,12 @@ kbd { font-family: var(--mono); font-size: 12px; line-height: 16px; padding: 0 4
 .brand-wrap { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1 1 auto; }
 .brand { font-family: var(--serif); font-size: 16px; font-weight: 500; color: var(--ink); flex: none; }
 .doc-title { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 右の欄で答える Claude の設定（モデル・思考量）。枠の一部なので目立たせない */
+.fork-prefs { display: flex; align-items: center; gap: 12px; flex: none; font-size: 12px; color: var(--ink-3); }
+.fork-prefs label { display: inline-flex; align-items: center; gap: 4px; }
+.fork-prefs select { height: 28px; padding: 0 4px 0 8px; font-family: inherit; font-size: 12px; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.fork-prefs select:hover { border-color: rgba(31, 27, 22, .3); }
+.ans-meta { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .progress { display: flex; align-items: center; gap: 8px; flex: none; }
 .progress-bar { position: relative; width: 120px; height: 4px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
 .progress-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink); transition: width 300ms var(--ease); }

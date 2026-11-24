@@ -27,9 +27,14 @@ let PORT = 0; // listen してから決まる
 // 変えられるのは待ち時間だけ。重い調べものをさせるときに伸ばす。
 const TIMEOUT_SEC = Number(process.env.UNDERSTAND_TIMEOUT_SEC) || 300;
 
-// 寄り道は一番軽い思考量で回す。メインと同じモデルのまま、effort だけ落とす。
-// 深く考えさせたいのはメインの仕事で、ここは「わからないところを聞く」ための場所なので。
+// 寄り道は、既定では一番軽い思考量で回す。深く考えさせたいのはメインの仕事で、ここは「わからないところを聞く」ための場所なので。
+// 画面で、モデルと思考量を選べる。選べる値はここだけで決め、画面には /api/init で渡す。
+// 画面から届いた値は、この一覧にあるときだけ claude に渡す（それ以外は既定に戻す）。
 const FORK_EFFORT = 'low';
+const EFFORT_CHOICES = ['low', 'medium', 'high', 'xhigh', 'max'];           // claude --help の --effort の値
+const MODEL_CHOICES = ['', 'fable', 'opus', 'sonnet', 'haiku'];            // '' は --model を渡さない（指定しない）
+const pickEffort = (v) => (EFFORT_CHOICES.includes(v) ? v : FORK_EFFORT);
+const pickModel = (v) => (MODEL_CHOICES.includes(v) ? v : '');
 
 // 以下はアプリがユーザーにした約束なので、変えられないようにしている。
 // 承認前は、ファイル編集もコマンド実行もさせない
@@ -205,14 +210,15 @@ function checkSql(raw) {
   return { sql };
 }
 
-function runClaude({ prompt, resume, fork, allowedTools, disallowedTools, appendSystem, matchMainMode }) {
+function runClaude({ prompt, resume, fork, allowedTools, disallowedTools, appendSystem, matchMainMode, model, effort }) {
   return new Promise((resolve) => {
     const cmd = ['-p', prompt, '--output-format', 'json'];
     if (resume) { cmd.push('--resume', resume); if (fork) cmd.push('--fork-session'); }
     if (appendSystem) cmd.push('--append-system-prompt', appendSystem);
     if (allowedTools && allowedTools.length) cmd.push('--allowedTools', ...allowedTools);
     if (disallowedTools && disallowedTools.length) cmd.push('--disallowedTools', ...disallowedTools);
-    cmd.push('--effort', FORK_EFFORT);
+    cmd.push('--effort', pickEffort(effort));
+    if (pickModel(model)) cmd.push('--model', pickModel(model));
     // メインが確認なしなら分身も合わせる。禁止したツールは、このモードでも使えないままになる
     if (matchMainMode && AUTO_RUN) cmd.push('--permission-mode', 'bypassPermissions');
 
@@ -328,7 +334,8 @@ const server = http.createServer(async (req, res) => {
       const markdown = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '# 本筋がありません\n\nmain.md が見つかりませんでした。';
       let title = '';
       try { title = fs.readFileSync(path.join(WORK_DIR, 'title.txt'), 'utf8').trim(); } catch (_) {}
-      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, root: await repoRoot() });
+      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, root: await repoRoot(),
+        fork: { models: MODEL_CHOICES, efforts: EFFORT_CHOICES, model: '', effort: FORK_EFFORT } });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/diff') {
@@ -348,6 +355,8 @@ const server = http.createServer(async (req, res) => {
         fork: !b.continueSession,
         appendSystem: SYSTEM_APPEND,
         disallowedTools: ASK_DISALLOWED,
+        model: b.model,
+        effort: b.effort,
       });
       return send(res, 200, result);
     }
@@ -378,6 +387,8 @@ const server = http.createServer(async (req, res) => {
         // 実行の許可は、その人が普段 Claude Code に与えている設定に従う
         disallowedTools: RUN_DISALLOWED,
         matchMainMode: true,
+        model: b.model,
+        effort: b.effort,
       });
       return send(res, 200, result);
     }
