@@ -6,6 +6,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const STORE_KEY = 'understand-topics-v1';
+const SPLIT_VERSION = 3;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
@@ -99,9 +100,14 @@ function splitTopics(src) {
 
 function splitByMarkers(text) {
   const marks = [];
+  // コードの中（フェンスとインラインコード）に書かれた印は、書き方の例なので印とみなさない
+  const masked = maskCode(text);
   TOPIC_MARK.lastIndex = 0;
   let m;
-  while ((m = TOPIC_MARK.exec(text))) marks.push({ start: m.index, end: TOPIC_MARK.lastIndex, meta: parseMeta(m[1]) });
+  while ((m = TOPIC_MARK.exec(masked))) {
+    const raw = text.slice(m.index, TOPIC_MARK.lastIndex);
+    marks.push({ start: m.index, end: TOPIC_MARK.lastIndex, meta: parseMeta(raw.replace(/^<!--\s*topic\b/, '').replace(/-->$/, '')) });
+  }
   if (!marks.length) return null;
   const pre = takeDocTitle(text.slice(0, marks[0].start));
   const topics = [];
@@ -158,10 +164,73 @@ function splitByStructure(text) {
     });
     if (labels.length >= 2) cuts = labels;
   }
-  if (cuts) return { title, topics: fromCuts(lines, cuts) };
+  if (cuts) return { title, topics: fromCuts(lines, cuts).flatMap(splitLarge) };
   const diff = splitDiff(lines);
   if (diff) return { title, topics: diff };
   return { title, topics: byParagraphs(lines, fence) };
+}
+
+// 画面1枚を超える大きさのトピックは、中の見出し、なければ箇条・段落のまとまりで、もう一段分ける。
+// 分けたものは親の題でまとめて（group）、一覧では親の題の下に並べる。
+const TOPIC_LIMIT = 900; // 本文の文字数（記号を除く）。これを超えたら分ける
+function splitLarge(t) {
+  if (plain(t.body).length <= TOPIC_LIMIT) return [t];
+  const lines = t.body.split('\n');
+  const fence = fenceMap(lines);
+  const heads = [];
+  lines.forEach((l, i) => {
+    if (fence[i]) return;
+    const m = l.match(/^(#{2,6})\s+(.+?)\s*#*\s*$/);
+    if (m) heads.push({ i, level: m[1].length, title: plain(m[2]) });
+  });
+  let parts = null;
+  if (heads.length) {
+    const lv = Math.min(...heads.map((h) => h.level));
+    const hs = heads.filter((h) => h.level === lv);
+    if (hs.length >= 2) {
+      parts = fromCuts(lines, hs)
+        .map((p) => (p.title === '概要' ? Object.assign(p, { title: 'はじめに' }) : p))
+        .flatMap((p) => (plain(p.body).length > TOPIC_LIMIT ? unitsOf(p.body, p.title) : [p]));
+    }
+  }
+  if (!parts) parts = unitsOf(t.body, '');
+  if (parts.length < 2) return [t];
+  return parts.map((p, k) => ({ title: p.title, gist: p.gist, gistAuto: true, body: p.body, group: t.title, part: k + 1, parts: parts.length }));
+}
+
+// 本文を箇条・段落のまとまりで分ける。最初のまとまりには、もとの題があれば引き継ぐ
+function unitsOf(body, firstTitle) {
+  const lines = body.split('\n');
+  return byUnits(lines, fenceMap(lines), 600).map((b, k) => makeTopic(k === 0 ? firstTitle : '', '', b));
+}
+
+// 箇条のいちばん外の1項目（入れ子を含む）と、空行で区切られた段落を1つの単位にして、
+// 目安の文字数ごとにまとめる。行の範囲で切るので、空行や入れ子はそのまま残る。
+function byUnits(lines, fence, target) {
+  const starts = [0];
+  let prevBlank = false;
+  for (let i = 1; i < lines.length; i++) {
+    const l = lines[i];
+    const opener = fence[i] && !fence[i - 1];
+    if (fence[i] && !opener) { prevBlank = false; continue; }
+    const topItem = /^([-*+]|\d+[.)])\s/.test(l);
+    const newPara = prevBlank && l.trim() && !/^\s/.test(l);
+    if (topItem || newPara || (opener && prevBlank)) starts.push(i);
+    prevBlank = !l.trim();
+  }
+  starts.push(lines.length);
+  const out = [];
+  let from = 0, size = 0;
+  for (let k = 0; k + 1 < starts.length; k++) {
+    size += plain(lines.slice(starts[k], starts[k + 1]).join('\n')).length;
+    if (size >= target) { out.push([from, starts[k + 1]]); from = starts[k + 1]; size = 0; }
+  }
+  if (from < lines.length) {
+    // 残りが小さければ、ひとつ前にくっつける
+    if (out.length && size < target / 3) out[out.length - 1][1] = lines.length;
+    else out.push([from, lines.length]);
+  }
+  return out.map(([a, b]) => trimBlank(lines.slice(a, b).join('\n'))).filter((s) => s.trim());
 }
 
 function fromCuts(lines, cuts) {
@@ -267,7 +336,22 @@ function fenceMap(lines) {
   return out;
 }
 
-const stripComments = (s) => String(s || '').replace(/<!--[\s\S]*?-->/g, '');
+// コードの中の文字を、同じ長さの空白に置き換えた写しを作る（位置はそのまま）。
+// 印やコメントを探すときに、コードの中を見ないために使う。
+function maskCode(text) {
+  const lines = String(text || '').split('\n');
+  const fence = fenceMap(lines);
+  return lines.map((l, i) => (fence[i] ? ' '.repeat(l.length) : l.replace(/(`+)(?:(?!\1)[^\n])+?\1/g, (s) => ' '.repeat(s.length)))).join('\n');
+}
+// HTML のコメントを外す。コードの中のコメントは本文の一部なので残す
+function stripComments(s) {
+  s = String(s || '');
+  const masked = maskCode(s);
+  const re = /<!--[\s\S]*?-->/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(masked))) { out += s.slice(last, m.index); last = re.lastIndex; }
+  return out + s.slice(last);
+}
 const hasContent = (s) => !!stripComments(s).trim();
 const trimBlank = (s) => String(s || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, '');
 function plain(s) {
@@ -349,7 +433,8 @@ async function init() {
     data = { markdown: `# 接続できません\n\n${(data && data.error) || 'ローカルサーバーに接続できませんでした。'}`, hasSession: true };
   }
   autoRun = !!data.autoRun;
-  const h = hashStr(data.markdown);
+  // 分け方を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い分け方を戻さない）
+  const h = `${hashStr(data.markdown)}:${SPLIT_VERSION}`;
   if (!restore(h)) {
     const parsed = splitTopics(data.markdown);
     S.hash = h; S.seq = 0; S.docTitle = parsed.title;
@@ -418,9 +503,13 @@ function renderAll() {
 function renderRail() {
   const ol = $('#topic-list');
   ol.innerHTML = '';
+  let lastGroup = null;
   S.topics.forEach((t, i) => {
+    // 大きなトピックを分けたものは、親の題の下にまとめる
+    if (t.group && t.group !== lastGroup) ol.append(el('li', 'group-label', t.group));
+    lastGroup = t.group || (t.origin ? lastGroup : null);
     const li = el('li');
-    const b = el('button', 'topic-item' + (t.id === S.current ? ' current' : '') + (t.origin ? ' child' : ''));
+    const b = el('button', 'topic-item' + (t.id === S.current ? ' current' : '') + (t.origin ? ' child' : '') + (t.group ? ' in-group' : ''));
     b.type = 'button';
     const st = stateOf(t);
     const dot = el('span', 'state', VERDICTS[st] ? VERDICTS[st].icon : st === 'busy' ? '' : String(i + 1));
@@ -451,6 +540,7 @@ function renderCard() {
     const meta = $('#tc-meta');
     meta.innerHTML = '';
     meta.append(el('span', null, `${idx + 1} / ${S.topics.length}`));
+    if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
     if (t.origin) {
       const p = topicById(t.origin.from);
       const o = el('button', 'origin', `「${short(p ? p.title : '', 18)}」から切り出し`);
@@ -1127,7 +1217,7 @@ function composeReturn() {
     const head = firstSentence(t.body, 50);
     return head ? `トピックの冒頭：「${head}」` : '';
   };
-  const line = (t) => `【${t.title}】${t.conclusion.trim() || VERDICTS[t.verdict].label}`;
+  const line = (t) => `【${t.group ? t.group + ' › ' : ''}${t.title}】${t.conclusion.trim() || VERDICTS[t.verdict].label}`;
   const out = ['understand-mode で、本筋をトピックごとに確かめた結論です。'];
   if (note) out.push('', note);
   const numbered = (title, list) => {
