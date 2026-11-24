@@ -66,6 +66,7 @@ let renderedCardId = null;
 let threadSig = '';
 let SOURCE = null;         // 差分の取得元（本筋の1行目の <!-- source: … -->）
 let REPO_ROOT = '';        // 手元のリポジトリの絶対パス（VS Code・vim で開くため）
+let HEAD_ON_REMOTE = null; // 取得元の head が GitHub にあるか（false なら、ファイルのリンクは 404 になるので押せなくする）
 
 marked.setOptions({ gfm: true, breaks: false });
 // コードブロックの見出し行「~~~~python src/accuracy.py:12」から、ファイル名と開始行を受け取る
@@ -510,6 +511,7 @@ async function init() {
   autoRun = !!data.autoRun;
   SOURCE = parseSource(data.markdown);
   REPO_ROOT = typeof data.root === 'string' && data.root.startsWith('/') ? data.root : '';
+  HEAD_ON_REMOTE = typeof data.headOnRemote === 'boolean' ? data.headOnRemote : null;
   // 分け方を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い分け方を戻さない）
   const h = `${hashStr(data.markdown)}:${SPLIT_VERSION}`;
   if (!restore(h)) {
@@ -1323,8 +1325,11 @@ async function sha256hex(s) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 // GitHub の該当行。PR なら Files changed の行（アンカーはファイルパスの SHA-256）、なければ head のコミットのファイル
+// PR でなく、head が GitHub に無い（push 前）なら、ファイルのリンクは作れない
+const headMissingOnGithub = () => !!(SOURCE && !SOURCE.pr && SOURCE.head && HEAD_ON_REMOTE === false);
+const headMissingNote = () => `コミット ${SOURCE.head.slice(0, 7)} は GitHub にまだありません（push すると開けます）`;
 async function githubUrl(file, from, to) {
-  if (!SOURCE || !SOURCE.repo || !file) return null;
+  if (!SOURCE || !SOURCE.repo || !file || headMissingOnGithub()) return null;
   const rng = (p) => (from ? `${p}${from}${to && to !== from ? `-${p}${to}` : ''}` : '');
   if (SOURCE.pr) return `https://github.com/${SOURCE.repo}/pull/${SOURCE.pr}/files#diff-${await sha256hex(file)}${rng('R')}`;
   if (SOURCE.head) return `https://github.com/${SOURCE.repo}/blob/${SOURCE.head}/${file.split('/').map(encodeURIComponent).join('/')}${from ? '#' + rng('L') : ''}`;
@@ -1340,7 +1345,12 @@ function codeActions(file, from, to, { diff = true } = {}) {
     d.onclick = () => openDiff(file, from, to);
     box.append(d);
   }
-  if (SOURCE && SOURCE.repo && (SOURCE.pr || SOURCE.head)) {
+  if (SOURCE && SOURCE.repo && headMissingOnGithub()) {
+    const off = el('span', 'gh-off', 'GitHub');
+    off.title = headMissingNote();
+    off.setAttribute('aria-disabled', 'true');
+    box.append(off);
+  } else if (SOURCE && SOURCE.repo && (SOURCE.pr || SOURCE.head)) {
     const a = el('a', null, 'GitHub');
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
@@ -1431,7 +1441,7 @@ async function openDiff(file, from, to) {
   try { r = await fetch('/api/diff?' + q, { headers: apiHeaders }).then((x) => x.json()); }
   catch (_) { r = { ok: false, error: 'ローカルサーバーに接続できませんでした。' }; }
   if (!r.ok) { $('#dm-via').textContent = r.error || '差分を取得できませんでした'; return; }
-  $('#dm-via').textContent = `取得元：${r.via}`;
+  $('#dm-via').textContent = `取得元：${r.via}${headMissingOnGithub() ? `。${headMissingNote()}` : ''}`;
   if (!r.diff.trim()) { body.append(el('p', 'muted', 'このファイルに差分はありません。')); return; }
   const pre = el('pre');
   const code = el('code', 'language-diff', r.diff.replace(/\n$/, ''));

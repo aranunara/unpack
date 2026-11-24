@@ -269,6 +269,24 @@ async function repoRoot() {
   }
   return repoRootCache;
 }
+// 本筋の1行目の <!-- source: … --> の head が GitHub にあるか。push 前のコミットを指すファイルのリンクは 404 になるので、
+// 画面はこれが false のとき GitHub のリンクを押せなくする。
+// まず手元のリモートのブランチ（git branch -r --contains）で調べ、無ければ gh api で GitHub に問い合わせる（別の端末から push した場合のため）。
+// 分からないとき（git も gh も使えない）は null を返し、画面はこれまでどおりリンクを出す。
+let headOnRemoteCache;
+async function headOnRemote(markdown) {
+  if (headOnRemoteCache !== undefined) return headOnRemoteCache;
+  const m = /<!--\s*source:\s*([\s\S]*?)-->/.exec(markdown || '');
+  const get = (k) => { const r = m && new RegExp(`\\b${k}=([^\\s>]+)`).exec(m[1]); return r ? r[1] : ''; };
+  const head = get('head'), repo = get('repo');
+  headOnRemoteCache = null;
+  if (!head || !SAFE_REF.test(head)) return headOnRemoteCache;
+  const local = await runTool('git', ['branch', '-r', '--contains', head]);
+  if (local.ok && local.out.trim()) headOnRemoteCache = true;
+  else if (repo && SAFE_REPO.test(repo)) headOnRemoteCache = (await runTool('gh', ['api', `repos/${repo}/commits/${head}`, '--jq', '.sha'])).ok;
+  else if (local.ok) headOnRemoteCache = false;
+  return headOnRemoteCache;
+}
 function pickFileDiff(all, file) {
   return all.split(/^(?=diff --git )/m).find((part) => part.split('\n')[0].endsWith(` b/${file}`)) || '';
 }
@@ -335,6 +353,7 @@ const server = http.createServer(async (req, res) => {
       let title = '';
       try { title = fs.readFileSync(path.join(WORK_DIR, 'title.txt'), 'utf8').trim(); } catch (_) {}
       return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, root: await repoRoot(),
+        headOnRemote: await headOnRemote(markdown),
         fork: { models: MODEL_CHOICES, efforts: EFFORT_CHOICES, model: '', effort: FORK_EFFORT } });
     }
 

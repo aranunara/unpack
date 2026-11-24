@@ -201,6 +201,8 @@ pre.numbered .ln.meta { color: var(--ink-3); font-weight: 500; }
 .code-actions a, .code-actions button { font-family: var(--font); font-size: 12px; line-height: 16px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink-2); text-decoration: none; cursor: pointer; }
 .code-actions a:hover, .code-actions button:hover { color: var(--ink); background: var(--raised); }
 .tc-meta .code-actions { margin-left: auto; }
+/* push 前のコミットなので開けない GitHub のリンク。理由は title で出す */
+.code-actions .gh-off { font-family: var(--font); font-size: 12px; line-height: 16px; padding: 4px 8px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--ink-3); cursor: help; }
 /* 本文から指された抜粋の行（「56〜62行」を押したとき） */
 pre.numbered .ln.hl { background: #f6efd0; box-shadow: inset 2px 0 0 var(--mark-strong); }
 .lineref { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
