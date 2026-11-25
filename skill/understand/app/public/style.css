@@ -92,7 +92,6 @@ body.talk-closed #talk { display: none; }
   padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; color: var(--ink); }
 .topic-item:hover { background: rgba(255, 255, 255, .6); }
 .topic-item.current { background: var(--surface); box-shadow: var(--shadow-sm); }
-.topic-item.current::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 0 2px 2px 0; background: var(--ink); }
 .topic-item.in-group { padding-left: 24px; }
 .topic-item.child { padding-left: 32px; }
 .topic-item.in-group.child { padding-left: 44px; }
@@ -135,12 +134,14 @@ body.talk-closed #talk { display: none; }
 .tc-note { margin: 0 0 24px; padding: 12px 16px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
 .tc-gist:not([hidden]) + .tc-note { margin-top: -12px; }
 .tc-note::before { content: "補足（本文の外）"; display: block; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
-/* 前提の変化。校正の朱の縦線で、本文より先に目に入るようにする。書き直し済みは緑の縦線 */
+/* 前提の変化。要点・補足と同じ角丸の枠にし、見出しの文の色だけで種類を分ける（左の辺に色の線は引かない） */
 .tc-flags:empty { display: none; }
 .tc-flags { margin: 0 0 24px; display: flex; flex-direction: column; gap: 8px; }
-.tc-flag { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-left: 3px solid var(--fix); border-radius: 0 8px 8px 0; background: var(--fix-bg); font-size: 14px; line-height: 1.6; color: var(--ink); }
+.tc-flag { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-size: 14px; line-height: 1.6; color: var(--ink); }
 .tc-flag:has(> .spinner) { flex-direction: row; gap: 8px; align-items: flex-start; }
-.tc-flag.done { border-left-color: var(--ok); background: var(--ok-bg); }
+.tc-flag .tf-head { color: var(--fix); }
+.tc-flag.done { border-color: var(--line); background: var(--raised); }
+.tc-flag.done .tf-head { color: var(--ok); }
 .tc-flag p { margin: 0; }
 .tf-head { font-weight: 500; }
 .tf-body { color: var(--ink-2); }
@@ -245,7 +246,7 @@ pre.numbered .ln.meta { color: var(--ink-3); font-weight: 500; }
 .back-chip:hover { background: var(--raised); color: var(--ink); }
 
 /* 本文から指された抜粋の行（「56〜62行」を押したとき） */
-pre.numbered .ln.hl { background: #f6efd0; box-shadow: inset 2px 0 0 var(--mark-strong); }
+pre.numbered .ln.hl { background: #f6efd0; }
 .lineref { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
 .lineref:hover { text-decoration: underline solid var(--ink); }
 .code-file + pre { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
@@ -277,7 +278,7 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 .talk-head { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; }
 .talk-head h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 500; }
 /* 検討の出どころ（右の欄のいちばん上） */
-.ex-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; width: 100%; padding: 0 0 0 12px; border: 0; border-left: 2px solid var(--mark-strong); background: transparent;
+.ex-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--raised);
   font-family: var(--serif); font-size: 13px; line-height: 20px; color: var(--ink-2); text-align: left; white-space: pre-wrap; cursor: pointer; }
 .ex-quote.code { font-family: var(--mono); font-size: 12px; }
 .ex-quote:hover { color: var(--ink); }
@@ -294,7 +295,7 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 
 .msg.user { align-self: flex-end; max-width: 92%; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .msg.user .bubble { padding: 8px 12px; border-radius: 10px 10px 4px 10px; background: var(--raised); font-size: 13px; line-height: 20px; white-space: pre-wrap; }
-.msg.user .quote { max-width: 100%; padding: 0 0 0 12px; border: 0; border-left: 2px solid var(--mark-strong); background: transparent;
+.msg.user .quote { max-width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--raised);
   font-family: var(--serif); font-size: 12px; line-height: 20px; color: var(--ink-2);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; cursor: pointer; text-align: left; white-space: pre-wrap; }
 .msg.user .quote.code { font-family: var(--mono); }
@@ -323,7 +324,7 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .msg.thinking::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink-3); border-right-color: transparent; animation: spin .8s linear infinite; }
 
 .composer { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface); }
-.quote-chip { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 4px 4px 4px 12px; border-left: 2px solid var(--mark-strong); background: var(--raised); border-radius: 0 6px 6px 0; }
+.quote-chip { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 4px 4px 4px 8px; background: var(--raised); border-radius: 6px; }
 .quote-chip span { flex: 1; font-family: var(--serif); font-size: 12px; line-height: 20px; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; }
 .composer-row { display: flex; gap: 8px; align-items: flex-end; }
 #ask-input { flex: 1; min-width: 0; resize: none; max-height: 160px; font-size: 14px; line-height: 22px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }

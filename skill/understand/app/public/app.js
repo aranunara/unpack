@@ -1250,14 +1250,16 @@ function returnChat() {
 }
 
 // 前提の変化。「直してほしい」の結論が返ったら、そのカードより後ろのカードは前提が変わった可能性がある。
-// 答えの画面なら、質問したカードに「後ろを作り直す」を出す。本筋は書き換えず、印を付けるだけにする（結論はメインに送る）
+// 質問したカードに「後ろを作り直す」を出し、後ろのカードには知らせを出す。
+// 答えの画面は、その答えを作ったセッションで書き直す。本筋は、メインのセッションから分岐して書き直す（元の main.md は変えない）
 function markPremise(s, c) {
   const idx = s.topics.findIndex((x) => x.id === c.topic);
   if (idx < 0 || idx === s.topics.length - 1) return;
   s.topics.slice(idx + 1).forEach((x) => { x.stale = { chat: c.id, from: c.topic }; });
-  const pc = chatOf(s);
-  if (pc && pc.sessionId) s.topics[idx].rework = { chat: c.id, armed: false, error: '' };
+  if (canRework(s)) s.topics[idx].rework = { chat: c.id, armed: false, error: '' };
 }
+// 答えの画面は、答えを作ったセッションが要る。本筋はメインのセッションから分岐する（見つからなければサーバーが断る）
+const canRework = (s) => (s.parent ? !!(chatOf(s) && chatOf(s).sessionId) : true);
 function clearPremise(s, chatId) {
   s.topics.forEach((x) => {
     if (x.stale && x.stale.chat === chatId) delete x.stale;
@@ -1268,7 +1270,8 @@ let reworkTimer = null;
 async function reworkAfter(s, t) {
   const pc = chatOf(s);
   const src = t.rework && S.chats[t.rework.chat];
-  if (!pc || !pc.sessionId || !src || s.reworking) return;
+  if (!canRework(s) || !src || s.reworking) return;
+  const isRoot = !s.parent;
   const idx = s.topics.indexOf(t);
   const later = s.topics.slice(idx + 1);
   const nVerdicts = later.filter((x) => x.verdict).length;
@@ -1292,22 +1295,39 @@ async function reworkAfter(s, t) {
   renderAll();
   setPending(1);
   const n = s.topics.length;
+  const conclusion = `結論：${src.conclusion || VERDICTS.fix.label}`;
+  const format = '1行目に「結論：」で、書き直して何が変わったかを一文で書き、そのあとは話ごとに見出しで区切ってください。';
+  // 本筋は、メインのセッションから分岐して書き直す。分岐した先は main.md をそのまま覚えているとは限らないので、後ろの話の今の本文も渡す
+  const current = later.map((x) => `## ${x.title}\n${x.body}`).join('\n\n');
+  const followUp = isRoot ? [
+    `本筋（ユーザーが理解しようとしている文書）の「${t.title}」（${idx + 1} / ${n} 枚目）の話について、ユーザーとの議論で次の結論が出ました。`,
+    conclusion,
+    `この結論を新しい前提にして、その後ろの話（${idx + 2} 枚目以降）だけを、画面に出すために書き直してください。`,
+    '元の文書のファイルは書き換えないでください。',
+    `${idx + 1} 枚目までの話は繰り返さないでください。`,
+    format,
+    '',
+    '書き直す後ろの話の、今の本文は次のとおりです。',
+    current.length > 8000 ? `${current.slice(0, 8000)}\n…` : current,
+  ] : [
+    `直前の答えの「${t.title}」（${idx + 1} / ${n} 枚目）の話について、ユーザーとの議論で次の結論が出ました。`,
+    conclusion,
+    `この結論を新しい前提にして、その後ろの話（${idx + 2} 枚目以降：${later.map((x) => `「${x.title}」`).join('、')}）だけを書き直してください。`,
+    `${idx + 1} 枚目までの話は繰り返さないでください。`,
+    format,
+  ];
   const r = await post('/api/ask', {
-    followUp: [
-      `直前の答えの「${t.title}」（${idx + 1} / ${n} 枚目）の話について、ユーザーとの議論で次の結論が出ました。`,
-      `結論：${src.conclusion || VERDICTS.fix.label}`,
-      `この結論を新しい前提にして、その後ろの話（${idx + 2} 枚目以降：${later.map((x) => `「${x.title}」`).join('、')}）だけを書き直してください。`,
-      `${idx + 1} 枚目までの話は繰り返さないでください。`,
-      '1行目に「結論：」で、書き直して何が変わったかを一文で書き、そのあとは話ごとに見出しで区切ってください。',
-    ].join('\n'),
-    sessionId: pc.sessionId,
-    continueSession: true,
+    followUp: followUp.join('\n'),
+    // 本筋の2回目からは、1回目に分岐したセッションに続けて頼む（書き直した中身を覚えているため）
+    sessionId: isRoot ? (s.reworkSession || null) : pc.sessionId,
+    continueSession: isRoot ? !!s.reworkSession : true,
   });
   setPending(-1);
   s.reworking = null;
   if (!S.screens[s.id] || !s.topics.includes(t)) return renderAll();   // 待っている間に画面ごと作り直された
   if (!r.ok) { t.rework.error = r.error || '書き直せませんでした'; return renderAll(); }
-  pc.sessionId = r.sessionId || pc.sessionId;
+  if (isRoot) s.reworkSession = r.sessionId || s.reworkSession;
+  else pc.sessionId = r.sessionId || pc.sessionId;
   const a = shapeAnswer(r.text);
   const body = [a.main, a.more].filter(Boolean).join('\n\n') || String(r.text || '').trim();
   const fresh = splitTopics(body).topics.map((p) => newTopic(Object.assign(p, { rewritten: a.lead || '前提を変えて書き直しました。' })));
@@ -1334,6 +1354,8 @@ function renderFlags(s, t) {
     const f = el('div', 'tc-flag');
     f.append(el('p', 'tf-head', `この結論で、後ろの ${n - idx - 1} 枚の前提が変わります。`));
     f.append(el('p', 'tf-body', `結論：${conclusionOf(t.rework.chat)}`));
+    // 本筋は元の文書を変えず、画面のカードだけを書き直す。結論はこれまでどおりメインに送る
+    if (!s.parent) f.append(el('p', 'tf-hint', '元の文書は変えず、画面のカードだけを書き直します。結論は「直してほしい」として、メインの Claude にも送ります。'));
     if (t.rework.armed) f.append(el('p', 'tf-warn', t.rework.lost || ''));
     if (t.rework.error) f.append(el('p', 'tf-warn', t.rework.error));
     const row = el('div', 'tf-actions');
@@ -1353,7 +1375,7 @@ function renderFlags(s, t) {
     const f = el('div', 'tc-flag');
     f.append(el('p', 'tf-head', `${from ? `${s.topics.indexOf(from) + 1} / ${n}「${short(from.title, 20)}」` : '前のカード'}の議論で、前提が変わった可能性があります。`));
     f.append(el('p', 'tf-body', `結論：${conclusionOf(t.stale.chat)}`));
-    f.append(el('p', 'tf-hint', s.parent ? 'そのカードで、後ろを作り直せます。' : 'この結論は「直してほしい」として、メインの Claude に送ります。'));
+    if (from && from.rework) f.append(el('p', 'tf-hint', 'そのカードで、後ろを作り直せます。'));
     const row = el('div', 'tf-actions');
     const close = el('button', 'btn-text', '閉じる');
     close.type = 'button';
@@ -1366,6 +1388,7 @@ function renderFlags(s, t) {
     const f = el('div', 'tc-flag done');
     f.append(el('p', 'tf-head', '前提を変えて書き直したカードです。'));
     f.append(el('p', 'tf-body', t.rewritten));
+    if (!s.parent) f.append(el('p', 'tf-hint', '元の文書とは違う、書き直した文です。'));
     box.append(f);
   }
 }
@@ -2113,7 +2136,7 @@ function collectConclusions() {
   root.topics.forEach((t) => {
     const chats = chatsIn(root, t.id).filter((c) => c.status === 'done' && c.verdict);
     if (!t.verdict && !chats.length) return;
-    items.push({ t, chats, verdict: t.verdict || worstVerdict(chats.map((c) => c.verdict)), text: (t.conclusion || '').trim(), label: `${t.group ? t.group + ' › ' : ''}${t.title}` });
+    items.push({ t, chats, verdict: t.verdict || worstVerdict(chats.map((c) => c.verdict)), text: (t.conclusion || '').trim(), label: `${t.group ? t.group + ' › ' : ''}${t.title}${t.rewritten ? '（前提を変えて書き直したカード）' : ''}` });
   });
   return items;
 }
