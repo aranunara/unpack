@@ -166,15 +166,51 @@ function splitByMarkers(text) {
   const pre = takeDocTitle(text.slice(0, marks[0].start));
   const topics = [];
   if (hasContent(pre.rest)) topics.push(makeTopic('概要', '', pre.rest));
+  let section = null;   // 節（取り残された親の見出し）。深さが同じか浅い見出しで始まるカードの手前まで続く
   marks.forEach((mk, i) => {
-    let body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length);
+    // 補足（F-18）を先に外す。印と見出しのあいだに補足があっても、見出しを題と重なるものとして扱えるようにする
+    const taken = takeNotes(text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length));
+    let body = taken.body;
     let title = mk.meta.title || '';
     // 印の直後の見出しは題と重なるので本文から外す（題が無ければ、見出しを題にする）
     const hm = body.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*(?:\n|$)/);
     if (hm) { if (!title) title = plain(hm[2]); body = body.slice(hm[0].length); }
-    topics.push(makeTopic(title, mk.meta.gist || '', body, mk.meta.terms));
+    if (section && hm && hm[1].length <= section.level) section = null;
+    // 「## 決めたいこと」の下の「### 1. …」に印を置くと、親の見出しが前のカードの末尾に残る。
+    // 残った見出しは本文から外し、次のカードからの節の名前にする
+    const tail = takeTrailingHeadings(body);
+    const t = makeTopic(title, mk.meta.gist || '', tail.body, mk.meta.terms, taken.note);
+    if (hm) t.heading = plain(hm[2]);
+    if (section) t.group = section.title;
+    topics.push(t);
+    if (tail.heading && i + 1 < marks.length) section = tail.heading;
+  });
+  // 節のカードに、節の中の番号を付ける（一覧と見出しの「決めたいこと　1 / 5」）
+  topics.forEach((t, i) => {
+    if (!t.group || (topics[i - 1] && topics[i - 1].group === t.group)) return;
+    let j = i;
+    while (j < topics.length && topics[j].group === t.group) j++;
+    topics.slice(i, j).forEach((x, k) => Object.assign(x, { part: k + 1, parts: j - i }));
   });
   return { title: pre.title, topics };
+}
+
+// 本文の末尾に、見出しの行だけが残っていれば外す。外した見出しのうち、いちばん上のものを返す
+function takeTrailingHeadings(body) {
+  const lines = trimBlank(stripComments(body)).split('\n');
+  const fence = fenceMap(lines);
+  let heading = null;
+  while (lines.length > 1) {
+    const i = lines.length - 1;
+    const m = !fence[i] && lines[i].match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (!m) break;
+    heading = { level: m[1].length, title: plain(m[2]) };
+    lines.pop();
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  }
+  // 見出しのほかに本文が無ければ、外さない（見出しだけのカードになる）
+  if (!heading || !lines.join('').trim()) return { body, heading: null };
+  return { body: lines.join('\n'), heading };
 }
 
 // 「<!-- topic: 題 | 要点 -->」と、複数行の「title: / gist:」の両方を受け付ける
@@ -255,7 +291,7 @@ function splitLarge(t) {
   }
   if (!parts) parts = unitsOf(t.body, '');
   if (parts.length < 2) return [t];
-  return parts.map((p, k) => ({ title: p.title, gist: p.gist, gistAuto: true, body: p.body, group: t.title, part: k + 1, parts: parts.length }));
+  return parts.map((p, k) => ({ title: p.title, gist: p.gist, gistAuto: true, body: p.body, group: t.title, part: k + 1, parts: parts.length, note: k === 0 ? t.note : '' }));
 }
 
 // 本文を箇条・段落のまとまりで分ける。最初のまとまりには、もとの題があれば引き継ぐ
@@ -361,12 +397,14 @@ function blocksOf(lines, fence) {
   return blocks;
 }
 
-function makeTopic(title, gist, body, terms) {
-  body = trimBlank(stripComments(body));
+function makeTopic(title, gist, body, terms, note) {
+  const taken = takeNotes(body);
+  body = trimBlank(stripComments(taken.body));
+  note = [note, taken.note].filter(Boolean).join('\n\n');
   const autoTitle = !title;
   if (autoTitle) title = firstSentence(body, 26).replace(/[。．]$/, '');
   // 題を本文の最初の文から作ったときは、要点に同じ文を重ねない
-  return { title, gist: gist || (autoTitle ? '' : firstSentence(body, 70)), gistAuto: !gist, body, terms: terms || [] };
+  return { title, gist: gist || (autoTitle ? '' : firstSentence(body, 70)), gistAuto: !gist, body, terms: terms || [], note };
 }
 
 function takeDocTitle(s) {
@@ -412,6 +450,22 @@ function stripComments(s) {
   while ((m = re.exec(masked))) { out += s.slice(last, m.index); last = re.lastIndex; }
   return out + s.slice(last);
 }
+// 補足（F-18）：「<!-- note … -->」か「<!-- 補足 … -->」に書いた、本文の外の説明。カードの要点の下に枠で出す。
+// 本文から外し、中身（Markdown）を返す。コードの中のコメントは本文の一部なので残す
+const NOTE_MARK = /<!--\s*(?:note|補足)(?=[\s:：]|-->)[\s\S]*?-->/g;
+function takeNotes(s) {
+  s = String(s || '');
+  const masked = maskCode(s);
+  const notes = [];
+  let out = '', last = 0, m;
+  NOTE_MARK.lastIndex = 0;
+  while ((m = NOTE_MARK.exec(masked))) {
+    notes.push(s.slice(m.index, NOTE_MARK.lastIndex).replace(/^<!--\s*(?:note|補足)\s*[:：]?/, '').replace(/-->$/, '').trim());
+    out += s.slice(last, m.index);
+    last = NOTE_MARK.lastIndex;
+  }
+  return { body: out + s.slice(last), note: notes.filter(Boolean).join('\n\n') };
+}
 const hasContent = (s) => !!stripComments(s).trim();
 const trimBlank = (s) => String(s || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, '');
 function plain(s) {
@@ -456,7 +510,7 @@ function newScreen(p) {
 }
 function newTopic(p) {
   return Object.assign({
-    id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', wide: false, seen: false,
+    id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', note: '', wide: false, seen: false,
     verdict: null, conclusion: '',
     results: [],   // カードの中で実行した SQL の結果（F-14）
   }, p);
@@ -741,6 +795,7 @@ function renderCard() {
       const c = chatOf(s);
       $('#tc-title').textContent = c ? chatLabel(c, 60) : '';
       $('#tc-gist').hidden = true;
+      $('#tc-note').hidden = true;
       const body = $('#tc-body');
       body.innerHTML = '';
       if (c && c.quote) body.append(el('div', 'ex-quote' + (c.code ? ' code' : ''), (c.lines ? c.lines + '\n' : '') + c.quote));
@@ -783,6 +838,10 @@ function renderCard() {
     const g = $('#tc-gist');
     g.hidden = !(t.gist && !t.gistAuto);
     g.textContent = t.gist;
+    // 補足（F-18）。本文の外の説明なので、本文と分けて要点の下に出す
+    const nt = $('#tc-note');
+    nt.hidden = !t.note;
+    if (t.note) { renderMarkdown(nt, t.note, { screen: s, topic: null }); linkTerms(nt, s, t); } else nt.innerHTML = '';
     renderMarkdown($('#tc-body'), t.body, { screen: s, topic: t });
     linkTerms($('#tc-body'), s, t);
     $('#reader').scrollTop = 0;
@@ -1040,7 +1099,9 @@ function setPending(d) {
 function anchorFor(t, quote) {
   // 全体像のカードは本筋の一部ではないので、そうと分かるように渡す（-o）
   const head = t.overview ? `全体像のカード「${t.title}」（本筋を読む前の地図として、メインの Claude が書いたもの）` : `トピック「${t.title}」`;
-  if (!quote) return `${head}\n${t.body.length > 4000 ? t.body.slice(0, 4000) + '\n…' : t.body}`;
+  // カードに出している補足（F-18）も、答える Claude に渡す
+  const note = t.note ? `\n\n補足（本文の外。カードの要点の下に出している）：\n${t.note}` : '';
+  if (!quote) return `${head}\n${t.body.length > 4000 ? t.body.slice(0, 4000) + '\n…' : t.body}${note}`;
   if (quote.code) return `${head}\n${quote.lines ? quote.lines + '\n' : ''}~~~~\n${quote.text}\n~~~~`;
   return `${head}\n${quote.text}`;
 }
@@ -1544,8 +1605,9 @@ const ID_TOKEN = /#\d{1,6}|[A-Za-z]{1,8}-\d{1,4}|[一-龠々ァ-ヶー]{1,6}\d{1
 const COUNTER = /^[件個つ回行枚本人名日週分秒字割倍点種台%％]$/;
 const TITLE_STOP = new Set(['概要', 'はじめに', '背景', '補足', '前提', '全体像', '一言でいうと', '読むときのポイント', '本筋', '答え']);
 function termIndex(s) {
-  const map = new Map();   // 用語 → それを説明しているトピックの id（先に登録したものを残す）
-  const put = (term, id) => { const k = String(term || '').trim(); if (k.length >= 2 && !map.has(k)) map.set(k, id); };
+  // 用語 → { id: それを説明しているトピックの id, quoted: 「」で囲まれたときだけリンクにするか }（先に登録したものを残す）
+  const map = new Map();
+  const put = (term, id, quoted) => { const k = String(term || '').trim(); if (k.length >= 2 && !map.has(k)) map.set(k, { id, quoted: !!quoted }); };
   s.topics.forEach((t) => (t.terms || []).forEach((x) => put(x, t.id)));
   s.topics.forEach((t) => {
     const title = t.title || '';
@@ -1553,18 +1615,41 @@ function termIndex(s) {
     [...title.matchAll(ID_TOKEN)].forEach((m) => {
       if (!COUNTER.test(title[m.index + m[0].length] || '')) put(m[0], t.id);
     });
-    // 題の頭の英字やコードの名前は、その題の主語（「readscope の現状」の readscope）
+    // 題の頭の英字やコードの名前は、その題の主語（「readscope の現状」の readscope）。
+    // ただし、ほかのカードの半数を超える所に出てくる語は文書全体の主題なので拾わない（「jet で新しく作る検査」の jet）
     const head = title.match(/^`?([A-Za-z_][A-Za-z0-9_.:/-]{2,})/);
-    if (head) put(head[1], t.id);
+    if (head && !isThemeWord(s, head[1], t)) put(head[1], t.id);
     if (title.length >= 6 && !TITLE_STOP.has(title)) put(title, t.id);
   });
+  // 見出しと節の名前は、「」で囲んで指したときだけリンクにする（下の「試行で確かめること」、「確かめたこと」の1）。
+  // 印に題を書くと元の見出しは本文から外れるが、文書の中では見出しの名前で指されるため
+  s.topics.forEach((t) => headingNames(t).forEach((h) => put(h, t.id, true)));
   return map;
+}
+// 題のカードを除いた、ほかのカードの何枚に出てくるかで決める。
+// 答えから作る子の画面は2〜4枚と少ないので、3枚以上に出たときだけ主題とみなす（「readscope の現状」型のリンクを消さない）
+function isThemeWord(s, word, self) {
+  const re = new RegExp(`(^|[^A-Za-z0-9_])${escRe(word)}(?![A-Za-z0-9_])`);
+  const others = s.topics.filter((t) => t !== self);
+  const hits = others.filter((t) => re.test(`${t.title}\n${t.body}`)).length;
+  return hits >= 3 && hits > others.length / 2;
+}
+// トピックが持つ見出しの名前。印で外した見出し、節の名前、本文の中の見出し。「1. 」のような番号は外した形も足す
+function headingNames(t) {
+  const names = [t.heading, t.group];
+  const lines = String(t.body || '').split('\n');
+  const fence = fenceMap(lines);
+  lines.forEach((l, i) => {
+    const m = !fence[i] && l.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
+    if (m) names.push(plain(m[1]));
+  });
+  return names.filter(Boolean).flatMap((h) => [h, h.replace(/^\d+[.)．]\s*/, '')]);
 }
 const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function linkTerms(root, s, t) {
   const map = termIndex(s);
   // 今のカードで説明している用語はリンクにしない
-  const terms = [...map.keys()].filter((k) => map.get(k) !== t.id).sort((a, b) => b.length - a.length);
+  const terms = [...map.keys()].filter((k) => map.get(k).id !== t.id).sort((a, b) => b.length - a.length);
   if (!terms.length) return;
   const re = new RegExp(terms.map(escRe).join('|'), 'g');
   const done = new Set();   // 1枚のカードでは、用語ごとに最初の1か所だけをリンクにする
@@ -1586,14 +1671,19 @@ function linkTerms(root, s, t) {
       // 語の途中に当たったものは外す（readscopeX、決定80 の 決定8 など）
       if (/[A-Za-z0-9_]$/.test(term) && /[A-Za-z0-9_]/.test(after)) continue;
       if (/^[A-Za-z0-9_#]/.test(term) && /[A-Za-z0-9_]/.test(before)) continue;
+      const { id, quoted } = map.get(term);
+      // 「」で囲まれていなければ、次の文字から探し直す（内側のほかの用語を飛ばさない）
+      if (quoted && !(before === '「' && after === '」')) { re.lastIndex = m.index + 1; continue; }
       if (done.has(term)) continue;
       done.add(term);
       parts.push(document.createTextNode(text.slice(last, m.index)));
-      const id = map.get(term);
       const b = el('button', 'xref', term);
       b.type = 'button';
       const target = s.topics.find((x) => x.id === id);
-      b.title = target ? `${s.topics.indexOf(target) + 1} / ${s.topics.length}「${target.title}」で説明しています` : '';
+      const no = target ? s.topics.indexOf(target) + 1 : 0;
+      b.title = target ? `${no} / ${s.topics.length}「${target.title}」で説明しています` : '';
+      // 行き先のカードの番号を、語の右肩に出す。「下の」「末尾の」のような位置の言葉が、どのカードを指すかが分かる
+      if (no) { const sup = el('span', 'xref-no', String(no)); sup.setAttribute('aria-hidden', 'true'); b.append(sup); }
       b.onclick = (e) => { e.stopPropagation(); showXref(b, s, id); };
       parts.push(b);
       last = m.index + term.length;
