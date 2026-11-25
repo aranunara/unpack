@@ -55,7 +55,7 @@ function icon(name, size = 16, stroke = 2) {
   return svg;
 }
 const VERDICT_BY_WORD = { 分かった: 'ok', 直してほしい: 'fix', 問いが残る: 'ask' };
-const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
+const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', arrived: '答えが届いた', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
 // 画面のスタック（docs/requirements.md の F-1〜F-6）。screens は画面、chats は右のチャット（子の画面を作る質問）
 const S = { hash: '', docTitle: '', title: '', screens: {}, chats: {}, rootId: null, currentId: null, seq: 0, prefs: { model: '', effort: 'low' } };
@@ -554,6 +554,7 @@ function pathOf(s) {
 function topicState(s, t) {
   const cs = chatsIn(s, t.id);
   if (cs.some((c) => c.status === 'loading')) return 'busy';
+  if (cs.some((c) => c.unread)) return 'arrived';
   if (t.verdict) return t.verdict;
   if (cs.length) return 'talk';
   return t.seen ? 'seen' : 'new';
@@ -892,7 +893,7 @@ function renderTalk() {
   $$('#quick .chip').forEach((b) => { b.disabled = !ready || !canAsk(s); });
   $('#btn-ask').disabled = !ready || !canAsk(s);
   $('#ask-input').disabled = !ready || !canAsk(s);
-  $('#ask-input').placeholder = !ready ? '答えが届くと聞けます' : canAsk(s) ? '聞くと、答えでこの画面を作り直します' : 'この画面の元の質問のセッションが無いため、聞けません';
+  $('#ask-input').placeholder = !ready ? '答えが届くと聞けます' : canAsk(s) ? '聞いた質問は下に並びます。続けて聞けます' : 'この画面の元の質問のセッションが無いため、聞けません';
   renderQuoteChip();
   const th = $('#thread');
   th.innerHTML = '';
@@ -908,7 +909,7 @@ function renderTalk() {
   if (!list.length) {
     const e = el('div', 'thread-empty');
     e.append(el('strong', null, 'まだ聞いていません'));
-    e.append(document.createTextNode('本文の文を選ぶか、上のボタンで聞くと、答えで画面を作り直します。結論を出すと、この画面に戻ります。'));
+    e.append(document.createTextNode('本文の文を選ぶか、上のボタンで聞くと、ここに並びます。答えが届いたら、押すと答えの画面に移ります。結論を出すと、この画面に戻ります。'));
     th.append(e);
     return;
   }
@@ -950,8 +951,8 @@ function renderContext(s) {
 }
 
 function chatItem(c) {
-  const st = c.status === 'loading' ? 'busy' : c.status === 'done' && c.verdict ? c.verdict : c.status === 'error' ? 'error' : 'seen';
-  const b = el('button', 'chat-item');
+  const st = c.status === 'loading' ? 'busy' : c.unread ? 'arrived' : c.status === 'done' && c.verdict ? c.verdict : c.status === 'error' ? 'error' : 'seen';
+  const b = el('button', 'chat-item' + (c.unread ? ' unread' : ''));
   b.type = 'button';
   const dot = el('span', 'state');
   if (VERDICTS[st]) dot.append(icon(VERDICTS[st].icon, 12, 2.5));
@@ -959,7 +960,7 @@ function chatItem(c) {
   const tx = el('span', 'ex-text');
   tx.append(el('span', 'ex-label', chatLabel(c, 40)));
   if (c.status === 'done') tx.append(el('span', 'ex-conclusion v-' + (c.verdict || 'ok'), c.conclusion || VERDICTS[c.verdict || 'ok'].label));
-  else tx.append(el('span', 'ex-status', { loading: '答えを作成中', open: '検討中', pending: '保留', error: '失敗' }[c.status] || ''));
+  else tx.append(el('span', 'ex-status', c.unread ? '答えが届きました（開く）' : { loading: '答えを作成中', open: '検討中', pending: '保留', error: '失敗' }[c.status] || ''));
   b.append(dot, tx);
   b.onclick = () => openChat(c);
   return b;
@@ -1077,6 +1078,7 @@ function goScreen(id, topicId) {
   }
   const tc = chatOf(target);
   if (tc && tc.status === 'pending' && target.status === 'ready') tc.status = 'open';
+  if (tc && target.status === 'ready') tc.unread = false;
   S.currentId = id;
   if (topicId) target.current = topicId;
   if (target.status === 'ready' && cur()) cur().seen = true;
@@ -1144,7 +1146,8 @@ function sendQuestion() {
   dive('question', quote, q);
 }
 
-// 聞く＝潜る（F-3・F-4）。送信した時点で、左と中央を畳んで子の画面に移り、答えが届いたらその答えで画面を作る。
+// 聞く（F-3・F-4）。送っても今の画面に残り、続けて何問でも聞ける（並列）。
+// 答えが届いたら子の画面を作っておき、チャットの一覧に「答えが届きました」と出す。押すと、その画面に移る。
 // チャットのセッションは、1つ上のチャットのセッションから分岐する（元のビューならメインのセッションから）
 async function dive(action, quote, question) {
   const s = scr();
@@ -1154,8 +1157,10 @@ async function dive(action, quote, question) {
   const c = newChat(s, t, quote, action, question);
   const child = newScreen({ parent: { screen: s.id, chat: c.id }, label: chatLabel(c), status: 'loading' });
   c.child = child.id;
-  S.currentId = child.id;
   lastReturned = null;
+  hideMenu();
+  try { getSelection().removeAllRanges(); } catch (_) { /* 選択を外せなくても聞ける */ }
+  setTalk(true);
   renderAll();
   await requestAnswer(c, child, { action, anchor: anchorFor(t, quote), question, sessionId: parentChat ? parentChat.sessionId : null, continueSession: false });
 }
@@ -1173,8 +1178,10 @@ async function requestAnswer(c, child, body) {
   }
   c.sessionId = r.sessionId || c.sessionId;
   buildFromAnswer(child, r.text);
-  // 生成中にほかの画面へ移っていたら、保留にする（Q-4）
-  c.status = S.currentId === child.id ? 'open' : 'pending';
+  // その画面を見ていなければ、開くまで「答えが届きました」として待たせる（Q-12）
+  const viewing = S.currentId === child.id;
+  c.status = viewing ? 'open' : 'pending';
+  c.unread = !viewing;
   renderAll();
   // メインが確認なしで動いているなら、答えの中の SQL はそのまま実行する
   if (autoRun) child.topics.forEach((t) => { const sql = firstSql(t.body); if (sql) runSql(child, t, sql); });
@@ -1359,7 +1366,7 @@ function rehighlight(s, t) {
     marks.forEach((mk) => {
       mk.className = 'q' + (c.status === 'done' ? ' resolved' : '');
       mk.dataset.chat = c.id;
-      mk.title = c.status === 'done' ? `結論：${c.conclusion || VERDICTS[c.verdict || 'ok'].label}` : `${chatLabel(c, 30)}（開く）`;
+      mk.title = c.status === 'done' ? `結論：${c.conclusion || VERDICTS[c.verdict || 'ok'].label}` : `${chatLabel(c, 30)}（${c.status === 'loading' ? '答えを作成中' : c.unread ? '答えが届きました。開く' : '開く'}）`;
       mk.onclick = () => openChat(c);
     });
     const last = marks[marks.length - 1];
