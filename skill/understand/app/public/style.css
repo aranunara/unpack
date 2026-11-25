@@ -114,7 +114,7 @@ body.talk-closed #talk { display: none; }
 .state[data-state="fix"] { color: #fff; background: var(--fix); border-color: var(--fix); }
 .state[data-state="ask"] { color: #fff; background: var(--ask); border-color: var(--ask); }
 .state[data-state="busy"] { border: 1.5px solid var(--ink); border-right-color: transparent; animation: spin .8s linear infinite; color: transparent; }
-/* 答えが届いて、まだ開いていない（Q-12）。塗りつぶしの円にして、枠だけの「議論中」と形で見分ける */
+/* 答えが届いて、まだ開いていない。塗りつぶしの円にして、枠だけの「議論中」と形で見分ける */
 .state[data-state="arrived"] { color: var(--surface); background: var(--ink); border-color: var(--ink); }
 
 /* ---------- 中：いま読む1枚 ---------- */
@@ -131,11 +131,11 @@ body.talk-closed #talk { display: none; }
 .tc-gist { margin: 0 0 24px; padding: 12px 16px; border-radius: 8px; background: var(--raised);
   font-family: var(--serif); font-size: 16px; line-height: 1.75; color: var(--ink); }
 .tc-gist::before { content: "要点"; display: block; margin-bottom: 4px; font-family: var(--font); font-size: 12px; line-height: 16px; color: var(--ink-3); }
-/* 補足（F-18）。本文に無い説明なので、地の色を付けず破線の枠にして、本文・要点と見分けられるようにする */
+/* 補足。本文に無い説明なので、地の色を付けず破線の枠にして、本文・要点と見分けられるようにする */
 .tc-note { margin: 0 0 24px; padding: 12px 16px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
 .tc-gist:not([hidden]) + .tc-note { margin-top: -12px; }
 .tc-note::before { content: "補足（本文の外）"; display: block; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
-/* 前提の変化（F-19）。校正の朱の縦線で、本文より先に目に入るようにする。書き直し済みは緑の縦線 */
+/* 前提の変化。校正の朱の縦線で、本文より先に目に入るようにする。書き直し済みは緑の縦線 */
 .tc-flags:empty { display: none; }
 .tc-flags { margin: 0 0 24px; display: flex; flex-direction: column; gap: 8px; }
 .tc-flag { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-left: 3px solid var(--fix); border-radius: 0 8px 8px 0; background: var(--fix-bg); font-size: 14px; line-height: 1.6; color: var(--ink); }

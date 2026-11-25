@@ -168,7 +168,7 @@ function splitByMarkers(text) {
   if (hasContent(pre.rest)) topics.push(makeTopic('概要', '', pre.rest));
   let section = null;   // 節（取り残された親の見出し）。深さが同じか浅い見出しで始まるカードの手前まで続く
   marks.forEach((mk, i) => {
-    // 補足（F-18）を先に外す。印と見出しのあいだに補足があっても、見出しを題と重なるものとして扱えるようにする
+    // 補足を先に外す。印と見出しのあいだに補足があっても、見出しを題と重なるものとして扱えるようにする
     const taken = takeNotes(text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length));
     let body = taken.body;
     let title = mk.meta.title || '';
@@ -450,7 +450,7 @@ function stripComments(s) {
   while ((m = re.exec(masked))) { out += s.slice(last, m.index); last = re.lastIndex; }
   return out + s.slice(last);
 }
-// 補足（F-18）：「<!-- note … -->」か「<!-- 補足 … -->」に書いた、本文の外の説明。カードの要点の下に枠で出す。
+// 補足：「<!-- note … -->」か「<!-- 補足 … -->」に書いた、本文の外の説明。カードの要点の下に枠で出す。
 // 本文から外し、中身（Markdown）を返す。コードの中のコメントは本文の一部なので残す
 const NOTE_MARK = /<!--\s*(?:note|補足)(?=[\s:：]|-->)[\s\S]*?-->/g;
 function takeNotes(s) {
@@ -580,7 +580,7 @@ function restore(hash) {
       if (child) { child.status = 'error'; child.error = '画面を読み込み直したため、答えを受け取れませんでした。'; }
     });
     Object.values(S.screens).forEach((s) => { if (s.status === 'loading') { s.status = 'error'; s.error = s.error || '画面を読み込み直したため、答えを受け取れませんでした。'; } });
-    // 書き直しの途中で読み込み直したら、その答えは受け取れない。もう一度押せるように戻す（F-19）
+    // 書き直しの途中で読み込み直したら、その答えは受け取れない。もう一度押せるように戻す
     Object.values(S.screens).forEach((s) => {
       if (!s.reworking) return;
       const t = s.topics.find((x) => x.id === s.reworking);
@@ -846,7 +846,7 @@ function renderCard() {
     const g = $('#tc-gist');
     g.hidden = !(t.gist && !t.gistAuto);
     g.textContent = t.gist;
-    // 補足（F-18）。本文の外の説明なので、本文と分けて要点の下に出す
+    // 補足。本文の外の説明なので、本文と分けて要点の下に出す
     const nt = $('#tc-note');
     nt.hidden = !t.note;
     if (t.note) { renderMarkdown(nt, t.note, { screen: s, topic: null }); linkTerms(nt, s, t); } else nt.innerHTML = '';
@@ -1109,7 +1109,7 @@ function setPending(d) {
 function anchorFor(t, quote) {
   // 全体像のカードは本筋の一部ではないので、そうと分かるように渡す（-o）
   const head = t.overview ? `全体像のカード「${t.title}」（本筋を読む前の地図として、メインの Claude が書いたもの）` : `トピック「${t.title}」`;
-  // カードに出している補足（F-18）も、答える Claude に渡す
+  // カードに出している補足も、答える Claude に渡す
   const note = t.note ? `\n\n補足（本文の外。カードの要点の下に出している）：\n${t.note}` : '';
   if (!quote) return `${head}\n${t.body.length > 4000 ? t.body.slice(0, 4000) + '\n…' : t.body}${note}`;
   if (quote.code) return `${head}\n${quote.lines ? quote.lines + '\n' : ''}~~~~\n${quote.text}\n~~~~`;
@@ -1186,7 +1186,7 @@ async function requestAnswer(c, child, body) {
   }
   c.sessionId = r.sessionId || c.sessionId;
   buildFromAnswer(child, r.text);
-  // その画面を見ていなければ、開くまで「答えが届きました」として待たせる（Q-12）
+  // その画面を見ていなければ、開くまで「答えが届きました」として待たせる
   const viewing = S.currentId === child.id;
   c.status = viewing ? 'open' : 'pending';
   c.unread = !viewing;
@@ -1249,7 +1249,7 @@ function returnChat() {
   renderAll();
 }
 
-// 前提の変化（F-19）。「直してほしい」の結論が返ったら、そのカードより後ろのカードは前提が変わった可能性がある。
+// 前提の変化。「直してほしい」の結論が返ったら、そのカードより後ろのカードは前提が変わった可能性がある。
 // 答えの画面なら、質問したカードに「後ろを作り直す」を出す。本筋は書き換えず、印を付けるだけにする（結論はメインに送る）
 function markPremise(s, c) {
   const idx = s.topics.findIndex((x) => x.id === c.topic);
@@ -1318,7 +1318,7 @@ async function reworkAfter(s, t) {
   s.version += 1;
   renderAll();
 }
-// カードの上に出す、前提の変化の知らせ（F-19）。状態が変わるたびに描き直す
+// カードの上に出す、前提の変化の知らせ。状態が変わるたびに描き直す
 function renderFlags(s, t) {
   const box = $('#tc-flags');
   box.innerHTML = '';
