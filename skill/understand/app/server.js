@@ -353,7 +353,13 @@ const server = http.createServer(async (req, res) => {
       const markdown = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '# 本筋がありません\n\nmain.md が見つかりませんでした。';
       let title = '';
       try { title = fs.readFileSync(path.join(WORK_DIR, 'title.txt'), 'utf8').trim(); } catch (_) {}
-      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, root: await repoRoot(),
+      // `-o` のとき、メインのClaudeが置いていった全体像（最大5件）。画面は本筋の先頭に「全体像」のカードとして出す。無ければ空のまま
+      let stickies = [];
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(WORK_DIR, 'stickies.json'), 'utf8'));
+        if (Array.isArray(j)) stickies = j.slice(0, 5).filter((s) => s && typeof s.text === 'string');
+      } catch (_) {}
+      return send(res, 200, { markdown, title, hasSession: !!mainSessionId, project: path.basename(PROJECT_CWD), autoRun: AUTO_RUN, stickies, root: await repoRoot(),
         headOnRemote: await headOnRemote(markdown),
         fork: { models: MODEL_CHOICES, efforts: EFFORT_CHOICES, model: '', effort: FORK_EFFORT } });
     }

@@ -6,7 +6,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const STORE_KEY = 'understand-screens-v1';
-const SPLIT_VERSION = 6;
+const SPLIT_VERSION = 7;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
@@ -483,6 +483,14 @@ function chatLabel(c, n = 24) {
   const say = (ACTIONS[c.action] && ACTIONS[c.action].say) || '質問';
   return c.quote ? `${short(c.quote, Math.max(8, n - say.length - 3))}：${say}` : say;
 }
+// `-o` の全体像。メインの Claude が stickies.json に書いた「本筋を読む前の地図」を、本筋の先頭に「全体像」のカードとして置く。
+// 分身は呼ばないので、待ち時間も費用もかからない。作るのは本筋の画面を作るときだけ（読み込み直しでは保存した状態を戻す）
+function overviewTopics(given) {
+  const list = given
+    .map((src) => ({ title: String((src && src.title) || '').trim() || '全体像', text: String((src && src.text) || '').trim() }))
+    .filter((x) => x.text);
+  return list.map((x, k) => Object.assign(makeTopic(x.title, '', x.text), { overview: true, group: '全体像', part: k + 1, parts: list.length }));
+}
 function pathOf(s) {
   const out = [s];
   let p = s;
@@ -536,11 +544,12 @@ async function init() {
   REPO_ROOT = typeof data.root === 'string' && data.root.startsWith('/') ? data.root : '';
   HEAD_ON_REMOTE = typeof data.headOnRemote === 'boolean' ? data.headOnRemote : null;
   // 分け方や状態の形を変えたら SPLIT_VERSION を上げる（同じ本筋でも、保存した古い状態を戻さない）
-  const h = `${hashStr(data.markdown)}:${SPLIT_VERSION}`;
+  const given = Array.isArray(data.stickies) ? data.stickies : [];
+  const h = `${hashStr(data.markdown + JSON.stringify(given))}:${SPLIT_VERSION}`;
   if (!restore(h)) {
     const parsed = splitTopics(data.markdown);
     Object.assign(S, { hash: h, seq: 0, docTitle: parsed.title, screens: {}, chats: {} });
-    const root = newScreen({ label: '本筋', topics: parsed.topics.map((p) => newTopic(p)) });
+    const root = newScreen({ label: '本筋', topics: overviewTopics(given).concat(parsed.topics).map((p) => newTopic(p)) });
     root.current = root.topics[0].id;
     S.rootId = root.id;
     S.currentId = root.id;
@@ -1029,7 +1038,8 @@ function setPending(d) {
 }
 
 function anchorFor(t, quote) {
-  const head = `トピック「${t.title}」`;
+  // 全体像のカードは本筋の一部ではないので、そうと分かるように渡す（-o）
+  const head = t.overview ? `全体像のカード「${t.title}」（本筋を読む前の地図として、メインの Claude が書いたもの）` : `トピック「${t.title}」`;
   if (!quote) return `${head}\n${t.body.length > 4000 ? t.body.slice(0, 4000) + '\n…' : t.body}`;
   if (quote.code) return `${head}\n${quote.lines ? quote.lines + '\n' : ''}~~~~\n${quote.text}\n~~~~`;
   return `${head}\n${quote.text}`;
