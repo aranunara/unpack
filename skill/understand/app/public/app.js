@@ -57,7 +57,7 @@ function icon(name, size = 16, stroke = 2) {
 const VERDICT_BY_WORD = { 分かった: 'ok', 直してほしい: 'fix', 問いが残る: 'ask' };
 const STATE_LABEL = { new: '未読', seen: '読んだ', talk: '議論中', busy: '考え中', arrived: '答えが届いた', ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
-// 画面のスタック（docs/requirements.md の F-1〜F-6）。screens は画面、chats は右のチャット（子の画面を作る質問）
+// 画面のスタック。screens は画面、chats は右のチャット（子の画面を作る質問）
 const S = { hash: '', docTitle: '', title: '', screens: {}, chats: {}, rootId: null, currentId: null, seq: 0, prefs: { model: '', effort: 'low' } };
 let autoRun = false;       // メインが確認なしで動いているか。/api/init で届く
 let pendingCount = 0;
@@ -214,7 +214,7 @@ function takeTrailingHeadings(body) {
 }
 
 // 「<!-- topic: 題 | 要点 -->」と、複数行の「title: / gist:」の両方を受け付ける
-// 「| 用語: A, B」は、そのトピックで説明する語（ほかのカードからのリンク先になる。F-16）
+// 「| 用語: A, B」は、そのトピックで説明する語（ほかのカードからのリンク先になる）
 const TERMS_HEAD = /^(?:用語|terms)\s*[:：]\s*/i;
 const splitTerms = (v) => String(v || '').split(/\s*[,、，]\s*/).map((x) => x.trim()).filter(Boolean);
 function parseMeta(s) {
@@ -495,7 +495,7 @@ function hasWideCode(body) {
 function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h >>> 0); }
 
 // ======================================================================
-// 状態：画面のスタック（docs/requirements.md の F-1〜F-6）
+// 状態：画面のスタック
 //   元のビュー（本筋）を根にして、右のチャットで聞くたびに、その答えから子の画面を作る。
 //   どの画面も「トピックの一覧（左）」「いまのカード（中央）」「チャット（右）」を持つ。
 //   子の画面で結論を出すと、その画面を畳んで親の画面に戻る。上に引き継ぐのは結論1行だけ。
@@ -512,10 +512,10 @@ function newTopic(p) {
   return Object.assign({
     id: 't' + (++S.seq), title: '', gist: '', gistAuto: true, body: '', note: '', wide: false, seen: false,
     verdict: null, conclusion: '',
-    results: [],   // カードの中で実行した SQL の結果（F-14）
+    results: [],   // カードの中で実行した SQL の結果
   }, p);
 }
-// チャット＝右の欄での1つの質問。答えから子の画面を作る（F-3）
+// チャット＝右の欄での1つの質問。答えから子の画面を作る
 function newChat(s, t, quote, action, question) {
   const c = {
     id: 'c' + (++S.seq), screen: s.id, topic: t.id,
@@ -673,7 +673,7 @@ function buildStatic() {
     quick.append(b);
   });
 
-  // カードの結論（F-11）と、この画面の結論（F-5）
+  // カードの結論と、この画面の結論
   buildVerdictButtons($('#cv-types'), () => cur());
   buildVerdictButtons($('#ctx-types'), () => chatOf(scr()));
 
@@ -716,7 +716,7 @@ function renderAll() {
   save();
 }
 
-// パンくず（F-1）。本筋 › 聞いたトピック › 質問 › … の形で、いまの深さを見せる。押すとその画面へ戻る
+// パンくず。本筋 › 聞いたトピック › 質問 › … の形で、いまの深さを見せる。押すとその画面へ戻る
 function renderCrumbs() {
   const box = $('#doc-title');
   box.textContent = '';
@@ -749,7 +749,7 @@ function renderCrumbs() {
   box.append(nav);
 }
 
-// 左：いまの画面のトピックだけ（F-1）
+// 左：いまの画面のトピックだけ
 function renderRail() {
   const s = scr();
   const ol = $('#topic-list');
@@ -786,7 +786,7 @@ function renderRail() {
   });
 }
 
-// 中央：いまのカード。生成中・失敗の画面では、その状態を出す（F-4）
+// 中央：いまのカード。生成中・失敗の画面では、その状態を出す
 function renderCard() {
   const s = scr();
   const card = $('#topic-card');
@@ -833,7 +833,7 @@ function renderCard() {
     if (t.group) meta.append(el('span', 'group', `${t.group}　${t.part} / ${t.parts}`));
     // 差分をファイルごとに分けたトピックは、そのファイルを GitHub・エディタで開ける（本文が差分なので「差分」は付けない）
     if (t.file) meta.append(codeActions(t.file, null, null, { diff: false }));
-    // 用語のリンクから開いたカードには、元のカードへ戻るボタンを出す（F-16）
+    // 用語のリンクから開いたカードには、元のカードへ戻るボタンを出す
     const from = S.back && S.back.screen === s.id && S.back.to === t.id && s.topics.find((x) => x.id === S.back.from);
     if (from) {
       const b = el('button', 'back-chip');
@@ -863,7 +863,7 @@ function renderCard() {
   setNav($('#btn-prev'), s.topics[idx - 1], '前', 'prev');
   setNav($('#btn-next'), s.topics[idx + 1], '次', 'next');
   rehighlight(s, t);
-  // カードの結論（F-11）
+  // カードの結論
   syncVerdictButtons($('#cv-types'), t.verdict);
   const cv = $('#cv-text');
   if (document.activeElement !== cv) cv.value = t.conclusion || '';
@@ -885,13 +885,13 @@ function setNav(btn, t, label, dir) {
   btn.onclick = () => go(t.id);
 }
 
-// 本文を描く。図・グラフ・行番号付きのコード・SQL の箱にし、SQL の実行結果をその下に足す（F-14）
+// 本文を描く。図・グラフ・行番号付きのコード・SQL の箱にし、SQL の実行結果をその下に足す
 function renderMarkdown(container, text, ctx) {
   container.innerHTML = md(text);
   enhance(container, ctx);
 }
 
-// 右：このトピックで聞いたチャットと、子の画面ならその画面の元の質問と結論（F-3・F-5・F-12）
+// 右：このトピックで聞いたチャットと、子の画面ならその画面の元の質問と結論
 function renderTalk() {
   const s = scr();
   const ready = s.status === 'ready';
@@ -1058,7 +1058,7 @@ function go(id) {
   s.current = id;
   t.seen = true;
   pendingQuote = null;
-  // 用語のリンクで開いたカード以外へ移ったら、戻り先を忘れる（F-16）
+  // 用語のリンクで開いたカード以外へ移ったら、戻り先を忘れる
   if (S.back && (S.back.screen !== s.id || S.back.to !== id)) S.back = null;
   hideMenu();
   hideXref();
@@ -1072,7 +1072,7 @@ function step(d) {
   const n = s.topics[i + d];
   if (n) go(n.id);
 }
-// 別の画面へ移る。結論を出さずに離れる画面のチャットは保留にする（Q-4）。
+// 別の画面へ移る。結論を出さずに離れる画面のチャットは保留にする。
 // 移り先の祖先は離れたことにならない（子の画面へ潜るときは、いまの画面を保留にしない）
 function goScreen(id, topicId) {
   const target = S.screens[id];
@@ -1154,7 +1154,7 @@ function sendQuestion() {
   dive('question', quote, q);
 }
 
-// 聞く（F-3・F-4）。送っても今の画面に残り、続けて何問でも聞ける（並列）。
+// 聞く。送っても今の画面に残り、続けて何問でも聞ける（並列）。
 // 答えが届いたら子の画面を作っておき、チャットの一覧に「答えが届きました」と出す。押すと、その画面に移る。
 // チャットのセッションは、1つ上のチャットのセッションから分岐する（元のビューならメインのセッションから）
 async function dive(action, quote, question) {
@@ -1209,8 +1209,8 @@ function retryChat(c) {
   requestAnswer(c, child, { action: c.action, anchor: anchorFor(t, quote), question: c.question, sessionId: parentChat ? parentChat.sessionId : null, continueSession: false });
 }
 
-// 答えから画面を作る（F-2）。結論の1行は右の欄に出し、本文はトピックに分ける。
-// 答えが短いときは、結論の1行を結論の欄に入れておき、「分かったので戻る」の1回で戻れるようにする（Q-2）
+// 答えから画面を作る。結論の1行は右の欄に出し、本文はトピックに分ける。
+// 答えが短いときは、結論の1行を結論の欄に入れておき、「分かったので戻る」の1回で戻れるようにする
 function buildFromAnswer(s, text) {
   const a = shapeAnswer(text);
   const body = [a.main, a.more].filter(Boolean).join('\n\n') || String(text || '').trim() || '（答えが空です）';
@@ -1233,7 +1233,7 @@ function buildFromAnswer(s, text) {
   if (c && a.impact && !c.verdict) { c.verdict = 'fix'; if (!c.conclusion) c.conclusion = a.impact; }
 }
 
-// この画面の結論を返して、1つ上の画面に戻る（F-5）
+// この画面の結論を返して、1つ上の画面に戻る
 function returnChat() {
   const s = scr();
   const c = chatOf(s);
@@ -1273,7 +1273,7 @@ async function reworkAfter(s, t) {
   const later = s.topics.slice(idx + 1);
   const nVerdicts = later.filter((x) => x.verdict).length;
   const nChats = later.reduce((n, x) => n + chatsIn(s, x.id).length, 0);
-  // 消えるものがあれば、2回押しで確かめる（Q-7 と同じ）
+  // 消えるものがあれば、2回押しで確かめる（答えの作り直しと同じ）
   if ((nVerdicts || nChats) && !t.rework.armed) {
     t.rework.armed = true;
     t.rework.lost = `後ろのカードの結論 ${nVerdicts} 件と、チャット ${nChats} 件（保留を含む）が消えます。`;
@@ -1402,7 +1402,7 @@ async function draftScreenConclusion() {
   renderAll();
 }
 
-// カードの結論の下書き（F-11）。このトピックで結論を返したチャットの結論を束ねる（Claude を呼ばない）
+// カードの結論の下書き。このトピックで結論を返したチャットの結論を束ねる（Claude を呼ばない）
 function draftTopicConclusion() {
   const s = scr();
   const t = cur();
@@ -1413,7 +1413,7 @@ function draftTopicConclusion() {
   renderAll();
 }
 
-// この画面の答えを作り直す（F-12・Q-7）。画面は深くしない。
+// この画面の答えを作り直す。画面は深くしない。
 // その画面で出したカードの結論とチャット（保留を含む）は消えるので、あるときは件数を示して2回押しで確かめる
 let regenArmed = false;
 let regenTimer = null;
@@ -1466,7 +1466,7 @@ function firstSql(text) {
   return m ? m[1].trim() : null;
 }
 
-// SQL はカードの中で実行し、結果を同じカードの SQL の下に足す（F-14）。
+// SQL はカードの中で実行し、結果を同じカードの SQL の下に足す。
 // その画面を作ったチャットのセッションで実行する（元のビューの SQL は、分岐したセッションが無いので実行しない）
 async function runSql(s, t, sql) {
   const c = chatOf(s);
@@ -1734,7 +1734,7 @@ function showLines(pre, a, b) {
 }
 
 // ======================================================================
-// 用語のリンク（F-16）
+// 用語のリンク
 //   同じ画面のほかのカードで説明している用語を、本文の中でリンクにする。押すと、その場に番号・題・要点を出す。
 //   用語は、トピックの印の「用語」（最優先）、題に含まれる ID、題の頭の英字やコードの名前、題そのもの（6字以上）から拾う。
 // ======================================================================
@@ -1894,7 +1894,7 @@ function lineRangeOf(range) {
   return file + (x === y || !y ? `${x}行目` : `${x}〜${y}行目`);
 }
 
-// SQL の箱。承認して実行すると、結果を箱の下に足す（F-14）。実行は質問ではないので、画面は深くしない
+// SQL の箱。承認して実行すると、結果を箱の下に足す。実行は質問ではないので、画面は深くしない
 function sqlBox(sql, pre, ctx) {
   const s = ctx.screen, t = ctx.topic;
   const res = t.results.filter((r) => r.sql === sql.trim());
@@ -2058,7 +2058,7 @@ askInput.addEventListener('keydown', (e) => {
 $('#btn-ask').onclick = sendQuestion;
 $('#quote-clear').onclick = () => { pendingQuote = null; renderQuoteChip(); };
 
-// カードの結論の1行（F-11）
+// カードの結論の1行
 const cvText = $('#cv-text');
 cvText.addEventListener('input', () => {
   const t = cur();
@@ -2071,7 +2071,7 @@ cvText.addEventListener('input', () => {
 cvText.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); cvText.blur(); } });
 $('#btn-cv-draft').onclick = draftTopicConclusion;
 
-// この画面の結論の1行（F-5）。Enter で結論を返す
+// この画面の結論の1行。Enter で結論を返す
 const ctxText = $('#ctx-text');
 ctxText.addEventListener('input', () => {
   const c = chatOf(scr());
@@ -2103,9 +2103,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ======================================================================
-// 結論を集めて送る（F-6）
+// 結論を集めて送る
 // ======================================================================
-// 元のビューのトピックごとに、トピックの結論を主にし、そのトピックで結論を返したチャットの結論を下に付ける（Q-1）。
+// 元のビューのトピックごとに、トピックの結論を主にし、そのトピックで結論を返したチャットの結論を下に付ける。
 // 子・孫の画面の議論は送らない。結論はそれぞれのチャットの結論1行に織り込まれている
 function collectConclusions() {
   const root = rootScreen();

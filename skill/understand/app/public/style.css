@@ -230,7 +230,7 @@ pre.numbered .ln.meta { color: var(--ink-3); font-weight: 500; }
 .tc-meta .code-actions { margin-left: auto; }
 /* push 前のコミットなので開けない GitHub のリンク。理由は title で出す */
 .code-actions .gh-off { font-family: var(--font); font-size: 12px; line-height: 16px; padding: 4px 8px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--ink-3); cursor: help; }
-/* 用語のリンク（F-16）。ほかのカードで説明している語。本文の流れを乱さないよう、点線の下線だけにする */
+/* 用語のリンク。ほかのカードで説明している語。本文の流れを乱さないよう、点線の下線だけにする */
 .xref { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline dotted var(--ink-2); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .xref:hover { text-decoration: underline solid var(--ink); }
 /* 行き先のカードの番号。脚注の番号と同じく、語の右肩に小さく出す。文を選んで聞くときの引用に混ざらないよう、選べなくする */
@@ -347,10 +347,10 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 /* 結論の1行（カードの結論・この画面の結論）と、作り直しの指示 */
 #cv-text, #ctx-text, #regen-text { width: 100%; height: 36px; font-family: var(--serif); font-size: 14px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
 
-/* このトピック（カード）の結論。カードの下に置く（F-11） */
+/* このトピック（カード）の結論。カードの下に置く */
 .card-verdict { margin-top: 24px; padding: 16px; border-radius: 8px; background: var(--raised); }
 
-/* 子の画面の右の上：元の質問と、この画面の結論（F-5・F-12） */
+/* 子の画面の右の上：元の質問と、この画面の結論 */
 .ctx { padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--raised); display: flex; flex-direction: column; gap: 8px; max-height: 55%; overflow-y: auto; }
 .ctx-label { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .ctx-question { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
@@ -383,7 +383,7 @@ details.ans-more > .md { margin-top: 8px; padding-left: 12px; border-left: 2px s
 .wait-note { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0; padding: 12px 16px; border-radius: 8px; background: var(--raised); color: var(--ink-2); font-family: var(--font); font-size: 13px; line-height: 20px; }
 .spinner { flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--ink-2); border-right-color: transparent; animation: spin .8s linear infinite; }
 
-/* カードの中の SQL の実行結果（F-14） */
+/* カードの中の SQL の実行結果 */
 .sql-wrap { margin: 8px 0 16px; }
 .sql-result { margin-top: 8px; padding: 12px 16px; border-left: 2px solid var(--line-strong); display: flex; flex-direction: column; gap: 8px; }
 .sql-result .md { font-size: 14px; line-height: 1.85; }
