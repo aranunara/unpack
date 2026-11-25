@@ -135,6 +135,19 @@ body.talk-closed #talk { display: none; }
 .tc-note { margin: 0 0 24px; padding: 12px 16px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
 .tc-gist:not([hidden]) + .tc-note { margin-top: -12px; }
 .tc-note::before { content: "補足（本文の外）"; display: block; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+/* 前提の変化（F-19）。校正の朱の縦線で、本文より先に目に入るようにする。書き直し済みは緑の縦線 */
+.tc-flags:empty { display: none; }
+.tc-flags { margin: 0 0 24px; display: flex; flex-direction: column; gap: 8px; }
+.tc-flag { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-left: 3px solid var(--fix); border-radius: 0 8px 8px 0; background: var(--fix-bg); font-size: 14px; line-height: 1.6; color: var(--ink); }
+.tc-flag:has(> .spinner) { flex-direction: row; gap: 8px; align-items: flex-start; }
+.tc-flag.done { border-left-color: var(--ok); background: var(--ok-bg); }
+.tc-flag p { margin: 0; }
+.tf-head { font-weight: 500; }
+.tf-body { color: var(--ink-2); }
+.tf-hint { font-size: 12px; color: var(--ink-3); }
+.tf-warn { font-size: 12px; color: var(--fix); }
+.tf-actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.tf-actions .btn-primary { height: 32px; font-size: 12px; padding: 0 12px; }
 .tc-note > :first-child { margin-top: 0; }
 .tc-note > :last-child { margin-bottom: 0; }
 .tc-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }

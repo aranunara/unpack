@@ -580,6 +580,13 @@ function restore(hash) {
       if (child) { child.status = 'error'; child.error = '画面を読み込み直したため、答えを受け取れませんでした。'; }
     });
     Object.values(S.screens).forEach((s) => { if (s.status === 'loading') { s.status = 'error'; s.error = s.error || '画面を読み込み直したため、答えを受け取れませんでした。'; } });
+    // 書き直しの途中で読み込み直したら、その答えは受け取れない。もう一度押せるように戻す（F-19）
+    Object.values(S.screens).forEach((s) => {
+      if (!s.reworking) return;
+      const t = s.topics.find((x) => x.id === s.reworking);
+      if (t && t.rework) t.rework.error = '画面を読み込み直したため、書き直した答えを受け取れませんでした。';
+      s.reworking = null;
+    });
     return true;
   } catch (_) { return false; }
 }
@@ -850,6 +857,7 @@ function renderCard() {
     void card.offsetWidth;
     card.classList.add('enter');
   }
+  renderFlags(s, t);
   if (!t) return;
   const idx = s.topics.indexOf(t);
   setNav($('#btn-prev'), s.topics[idx - 1], '前', 'prev');
@@ -1237,7 +1245,129 @@ function returnChat() {
   S.currentId = s.parent.screen;
   const p = scr();
   if (p.topics.some((x) => x.id === c.topic)) p.current = c.topic;
+  if (c.verdict === 'fix') markPremise(p, c);
   renderAll();
+}
+
+// 前提の変化（F-19）。「直してほしい」の結論が返ったら、そのカードより後ろのカードは前提が変わった可能性がある。
+// 答えの画面なら、質問したカードに「後ろを作り直す」を出す。本筋は書き換えず、印を付けるだけにする（結論はメインに送る）
+function markPremise(s, c) {
+  const idx = s.topics.findIndex((x) => x.id === c.topic);
+  if (idx < 0 || idx === s.topics.length - 1) return;
+  s.topics.slice(idx + 1).forEach((x) => { x.stale = { chat: c.id, from: c.topic }; });
+  const pc = chatOf(s);
+  if (pc && pc.sessionId) s.topics[idx].rework = { chat: c.id, armed: false, error: '' };
+}
+function clearPremise(s, chatId) {
+  s.topics.forEach((x) => {
+    if (x.stale && x.stale.chat === chatId) delete x.stale;
+    if (x.rework && x.rework.chat === chatId) delete x.rework;
+  });
+}
+let reworkTimer = null;
+async function reworkAfter(s, t) {
+  const pc = chatOf(s);
+  const src = t.rework && S.chats[t.rework.chat];
+  if (!pc || !pc.sessionId || !src || s.reworking) return;
+  const idx = s.topics.indexOf(t);
+  const later = s.topics.slice(idx + 1);
+  const nVerdicts = later.filter((x) => x.verdict).length;
+  const nChats = later.reduce((n, x) => n + chatsIn(s, x.id).length, 0);
+  // 消えるものがあれば、2回押しで確かめる（Q-7 と同じ）
+  if ((nVerdicts || nChats) && !t.rework.armed) {
+    t.rework.armed = true;
+    t.rework.lost = `後ろのカードの結論 ${nVerdicts} 件と、チャット ${nChats} 件（保留を含む）が消えます。`;
+    clearTimeout(reworkTimer);
+    reworkTimer = setTimeout(() => { if (t.rework) { t.rework.armed = false; renderAll(); } }, 5000);
+    return renderAll();
+  }
+  clearTimeout(reworkTimer);
+  later.forEach((x) => chatsIn(s, x.id).forEach((c) => {
+    const child = S.screens[c.child];
+    if (child) { discardChatsOf(child); delete S.screens[child.id]; }
+    delete S.chats[c.id];
+  }));
+  s.reworking = t.id;
+  t.rework.error = '';
+  renderAll();
+  setPending(1);
+  const n = s.topics.length;
+  const r = await post('/api/ask', {
+    followUp: [
+      `直前の答えの「${t.title}」（${idx + 1} / ${n} 枚目）の話について、ユーザーとの議論で次の結論が出ました。`,
+      `結論：${src.conclusion || VERDICTS.fix.label}`,
+      `この結論を新しい前提にして、その後ろの話（${idx + 2} 枚目以降：${later.map((x) => `「${x.title}」`).join('、')}）だけを書き直してください。`,
+      `${idx + 1} 枚目までの話は繰り返さないでください。`,
+      '1行目に「結論：」で、書き直して何が変わったかを一文で書き、そのあとは話ごとに見出しで区切ってください。',
+    ].join('\n'),
+    sessionId: pc.sessionId,
+    continueSession: true,
+  });
+  setPending(-1);
+  s.reworking = null;
+  if (!S.screens[s.id] || !s.topics.includes(t)) return renderAll();   // 待っている間に画面ごと作り直された
+  if (!r.ok) { t.rework.error = r.error || '書き直せませんでした'; return renderAll(); }
+  pc.sessionId = r.sessionId || pc.sessionId;
+  const a = shapeAnswer(r.text);
+  const body = [a.main, a.more].filter(Boolean).join('\n\n') || String(r.text || '').trim();
+  const fresh = splitTopics(body).topics.map((p) => newTopic(Object.assign(p, { rewritten: a.lead || '前提を変えて書き直しました。' })));
+  if (!fresh.length) { t.rework.error = '書き直した答えが空でした'; return renderAll(); }
+  fresh.forEach((x) => { if (x.title === '本筋') x.title = '書き直した話'; });
+  s.topics = s.topics.slice(0, idx + 1).concat(fresh);
+  delete t.rework;
+  s.version += 1;
+  renderAll();
+}
+// カードの上に出す、前提の変化の知らせ（F-19）。状態が変わるたびに描き直す
+function renderFlags(s, t) {
+  const box = $('#tc-flags');
+  box.innerHTML = '';
+  if (!t) return;
+  const idx = s.topics.indexOf(t);
+  const n = s.topics.length;
+  const conclusionOf = (id) => { const c = S.chats[id]; return c ? (c.conclusion || VERDICTS.fix.label) : ''; };
+  if (s.reworking === t.id) {
+    const f = el('div', 'tc-flag');
+    f.append(el('span', 'spinner'), document.createTextNode(`この結論を前提にして、${idx + 2} / ${n} 以降を書き直しています。`));
+    box.append(f);
+  } else if (t.rework) {
+    const f = el('div', 'tc-flag');
+    f.append(el('p', 'tf-head', `この結論で、後ろの ${n - idx - 1} 枚の前提が変わります。`));
+    f.append(el('p', 'tf-body', `結論：${conclusionOf(t.rework.chat)}`));
+    if (t.rework.armed) f.append(el('p', 'tf-warn', t.rework.lost || ''));
+    if (t.rework.error) f.append(el('p', 'tf-warn', t.rework.error));
+    const row = el('div', 'tf-actions');
+    const go = el('button', 'btn-primary', t.rework.armed ? 'もう一度押すと作り直す' : `${idx + 2} / ${n} 以降を作り直す`);
+    go.type = 'button';
+    go.disabled = !!s.reworking;
+    go.onclick = () => reworkAfter(s, t);
+    const keep = el('button', 'btn-text', 'そのまま');
+    keep.type = 'button';
+    keep.onclick = () => { clearPremise(s, t.rework.chat); renderAll(); };
+    row.append(go, keep);
+    f.append(row);
+    box.append(f);
+  }
+  if (t.stale && s.reworking !== t.stale.from) {
+    const from = s.topics.find((x) => x.id === t.stale.from);
+    const f = el('div', 'tc-flag');
+    f.append(el('p', 'tf-head', `${from ? `${s.topics.indexOf(from) + 1} / ${n}「${short(from.title, 20)}」` : '前のカード'}の議論で、前提が変わった可能性があります。`));
+    f.append(el('p', 'tf-body', `結論：${conclusionOf(t.stale.chat)}`));
+    f.append(el('p', 'tf-hint', s.parent ? 'そのカードで、後ろを作り直せます。' : 'この結論は「直してほしい」として、メインの Claude に送ります。'));
+    const row = el('div', 'tf-actions');
+    const close = el('button', 'btn-text', '閉じる');
+    close.type = 'button';
+    close.onclick = () => { delete t.stale; renderAll(); };
+    row.append(close);
+    f.append(row);
+    box.append(f);
+  }
+  if (t.rewritten) {
+    const f = el('div', 'tc-flag done');
+    f.append(el('p', 'tf-head', '前提を変えて書き直したカードです。'));
+    f.append(el('p', 'tf-body', t.rewritten));
+    box.append(f);
+  }
 }
 function quickReturn() {
   const s = scr();
