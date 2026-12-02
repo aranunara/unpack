@@ -1,0 +1,259 @@
+{
+  "main": {
+    "index": [
+      {
+        "term": "売上が伸びた理由の見取り図",
+        "topic": 0,
+        "quoted": false
+      },
+      {
+        "term": "次のアクション案",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "該当するコード",
+        "topic": 3,
+        "quoted": false
+      },
+      {
+        "term": "全体像",
+        "topic": 0,
+        "quoted": true
+      }
+    ],
+    "headings": [
+      [
+        "全体像",
+        "全体像"
+      ],
+      [],
+      [],
+      []
+    ]
+  },
+  "topics": {
+    "index": [
+      {
+        "term": "クーポンの端数",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "読むときの注意",
+        "topic": 3,
+        "quoted": false
+      }
+    ],
+    "headings": [
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  "terms": {
+    "index": [
+      {
+        "term": "全件承認",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "簡易承認",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "2つの承認方式",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "切り替えの条件",
+        "topic": 3,
+        "quoted": false
+      },
+      {
+        "term": "規程8",
+        "topic": 4,
+        "quoted": false
+      },
+      {
+        "term": "規程8 の例外4件",
+        "topic": 4,
+        "quoted": false
+      },
+      {
+        "term": "checkReceipt",
+        "topic": 5,
+        "quoted": false
+      },
+      {
+        "term": "`checkReceipt` の判定",
+        "topic": 5,
+        "quoted": false
+      },
+      {
+        "term": "確かめたこと",
+        "topic": 6,
+        "quoted": false
+      }
+    ],
+    "headings": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  "notes": {
+    "index": [
+      {
+        "term": "結論",
+        "topic": 0,
+        "quoted": true
+      },
+      {
+        "term": "比べた案",
+        "topic": 1,
+        "quoted": true
+      },
+      {
+        "term": "1. 会場",
+        "topic": 2,
+        "quoted": true
+      },
+      {
+        "term": "会場",
+        "topic": 2,
+        "quoted": true
+      },
+      {
+        "term": "決めたいこと",
+        "topic": 2,
+        "quoted": true
+      },
+      {
+        "term": "2. 時間",
+        "topic": 3,
+        "quoted": true
+      },
+      {
+        "term": "時間",
+        "topic": 3,
+        "quoted": true
+      },
+      {
+        "term": "確かめたこと",
+        "topic": 4,
+        "quoted": true
+      }
+    ],
+    "headings": [
+      [
+        "結論",
+        "結論"
+      ],
+      [
+        "比べた案",
+        "比べた案"
+      ],
+      [
+        "1. 会場",
+        "会場",
+        "決めたいこと",
+        "決めたいこと"
+      ],
+      [
+        "2. 時間",
+        "時間",
+        "決めたいこと",
+        "決めたいこと"
+      ],
+      [
+        "確かめたこと",
+        "確かめたこと"
+      ]
+    ]
+  },
+  "diff": {
+    "index": [
+      {
+        "term": "src/cart.js",
+        "topic": 0,
+        "quoted": false
+      },
+      {
+        "term": "src/coupon.js",
+        "topic": 1,
+        "quoted": false
+      },
+      {
+        "term": "test/cart.test.js",
+        "topic": 2,
+        "quoted": false
+      }
+    ],
+    "headings": [
+      [],
+      [],
+      []
+    ]
+  },
+  "report": {
+    "index": [
+      {
+        "term": "確かめたこと",
+        "topic": 2,
+        "quoted": false
+      },
+      {
+        "term": "まだ確かめていないこと",
+        "topic": 3,
+        "quoted": false
+      },
+      {
+        "term": "使い方の注意",
+        "topic": 4,
+        "quoted": false
+      }
+    ],
+    "headings": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  "figures": {
+    "index": [
+      {
+        "term": "結論から言うと、10月12日・13日に近くの公園で開…",
+        "topic": 0,
+        "quoted": false
+      },
+      {
+        "term": "中央店だけが跳ねているわけではないので、イベントだけ…",
+        "topic": 1,
+        "quoted": false
+      },
+      {
+        "term": "他店舗との比較",
+        "topic": 0,
+        "quoted": true
+      }
+    ],
+    "headings": [
+      [
+        "他店舗との比較",
+        "他店舗との比較"
+      ],
+      []
+    ]
+  }
+}

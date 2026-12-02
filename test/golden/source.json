@@ -1,0 +1,131 @@
+{
+  "pr": {
+    "input": "<!-- source: repo=example/shop pr=42 base=main head=abc1234 -->\n# 題",
+    "source": {
+      "repo": "example/shop",
+      "pr": "42",
+      "base": "main",
+      "head": "abc1234"
+    },
+    "urls": {
+      "headOnRemote=null": {
+        "file": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118R12-R20",
+        "single": "https://github.com/example/shop/pull/42/files#diff-9fa5fc0c8b1b36f5c228ea713d0e6eccc18edc57d972b8c45f542764678a2b54R5",
+        "noRange": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118",
+        "noFile": null
+      },
+      "headOnRemote=true": {
+        "file": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118R12-R20",
+        "single": "https://github.com/example/shop/pull/42/files#diff-9fa5fc0c8b1b36f5c228ea713d0e6eccc18edc57d972b8c45f542764678a2b54R5",
+        "noRange": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118",
+        "noFile": null
+      },
+      "headOnRemote=false": {
+        "file": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118R12-R20",
+        "single": "https://github.com/example/shop/pull/42/files#diff-9fa5fc0c8b1b36f5c228ea713d0e6eccc18edc57d972b8c45f542764678a2b54R5",
+        "noRange": "https://github.com/example/shop/pull/42/files#diff-c8dc49feaa9849294e920fdfdfc17466d00b013d1eb7a55d2c5ea404cb1a6118",
+        "noFile": null
+      }
+    }
+  },
+  "head": {
+    "input": "<!-- source: repo=a/b base=main head=0123456789abcdef -->\n# 題",
+    "source": {
+      "repo": "a/b",
+      "base": "main",
+      "head": "0123456789abcdef"
+    },
+    "urls": {
+      "headOnRemote=null": {
+        "file": "https://github.com/a/b/blob/0123456789abcdef/src/cart.js#L12-L20",
+        "single": "https://github.com/a/b/blob/0123456789abcdef/src/a%20b/%E6%97%A5%E6%9C%AC%E8%AA%9E.js#L5",
+        "noRange": "https://github.com/a/b/blob/0123456789abcdef/src/cart.js",
+        "noFile": null
+      },
+      "headOnRemote=true": {
+        "file": "https://github.com/a/b/blob/0123456789abcdef/src/cart.js#L12-L20",
+        "single": "https://github.com/a/b/blob/0123456789abcdef/src/a%20b/%E6%97%A5%E6%9C%AC%E8%AA%9E.js#L5",
+        "noRange": "https://github.com/a/b/blob/0123456789abcdef/src/cart.js",
+        "noFile": null
+      },
+      "headOnRemote=false": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      }
+    }
+  },
+  "badValues": {
+    "input": "<!-- source: repo=not a repo pr=abc head=-rf -->",
+    "source": null,
+    "urls": {
+      "headOnRemote=null": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=true": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=false": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      }
+    }
+  },
+  "none": {
+    "input": "# 題のみ",
+    "source": null,
+    "urls": {
+      "headOnRemote=null": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=true": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=false": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      }
+    }
+  },
+  "inCode": {
+    "input": "```\n<!-- source: repo=a/b pr=1 -->\n```",
+    "source": null,
+    "urls": {
+      "headOnRemote=null": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=true": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      },
+      "headOnRemote=false": {
+        "file": null,
+        "single": null,
+        "noRange": null,
+        "noFile": null
+      }
+    }
+  }
+}

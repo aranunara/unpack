@@ -1,0 +1,309 @@
+{
+  "main": {
+    "title": "中央店の10月の売上が伸びた理由",
+    "topics": [
+      {
+        "title": "概要",
+        "gist": "結論から言うと、10月12日・13日に近くの公園で開かれた音楽イベントの影響です。",
+        "gistAuto": true,
+        "body": "結論から言うと、10月12日・13日に近くの公園で開かれた音楽イベントの影響です。\n\n中央店の10月の売上は2,840万円で、前月比18%増でした。\n日別に見ると12日と13日が突出していて、この2日間だけで290万円を売り上げています。\nイベントの来場者が立ち寄ったものと考えられます。\n\n客単価も1,180円から1,340円に上がっていて、普段より多めに買う客層が来たことを裏づけています。\n\n集計は `daily_sales` テーブルの `amount` 列を日別に合計したものです。\n実績値なので、取り消し分は差し引いてあります。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "次のアクション案",
+        "gist": "来年の同じ時期は、12日前後の在庫を1.5倍に積む",
+        "gistAuto": true,
+        "body": "1. 来年の同じ時期は、12日前後の在庫を1.5倍に積む\n2. イベント開催日に合わせた販促を定例化する",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "該当するコード",
+        "gist": "",
+        "gistAuto": true,
+        "body": "~~~~sql analytics/daily_sales.sql:6\nselect\n    d.sales_date\n    , sum(d.amount) as amount\n    , count(distinct d.receipt_id) as receipts\nfrom daily_sales d\nwhere d.shop_id = 'chuo'\ngroup by 1\norder by 1\n~~~~",
+        "terms": [],
+        "note": "",
+        "wide": false
+      }
+    ]
+  },
+  "topics": {
+    "title": "カートの合計で数量0の品を数えないようにする（#42）",
+    "topics": [
+      {
+        "title": "一言でいうと",
+        "gist": "数量0の品が合計に入っていた不具合を直し、端数の扱いをそろえる",
+        "gistAuto": false,
+        "body": "カートの合計を出すときに、数量が0の品も数えていた不具合を直すPRです。\nあわせて、合計とクーポン適用後の金額の端数を、整数にそろえます。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "合計の計算",
+        "gist": "数量0以下の品を飛ばし、最後に四捨五入する",
+        "gistAuto": false,
+        "body": "`total()` は、品ごとに `価格 × 数量` を足していました。\n数量が0やマイナスの品も足していたので、削除しかけの品が金額に残ることがありました。\n\n~~~~js src/cart.js:12\n  let sum = 0;\n  for (const item of items) {\n    if (item.qty <= 0) continue;\n    sum += item.price * item.qty;\n  }\n  return Math.round(sum);\n~~~~",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "クーポンの端数",
+        "gist": "割合のクーポンだけ、切り捨てで整数にする",
+        "gistAuto": false,
+        "body": "割合のクーポンは、掛け算の結果に小数が出ます。\nこれを `Math.floor` で切り捨てて、整数にそろえます。\n定額のクーポンは、もともと整数なので変えていません。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "読むときの注意",
+        "gist": "合計は四捨五入、クーポンは切り捨てで、向きがそろっていない",
+        "gistAuto": false,
+        "body": "合計は `Math.round`（四捨五入）、クーポンは `Math.floor`（切り捨て）です。\n端数の向きがそろっていないので、意図したものかを確かめたほうがよい所です。\n\n（ここから下は、コードの中の印を印とみなさないことを確かめるための行です）\n印は `<!-- topic: 題 | 要点 -->` の形で書きます。\n\n~~~~html\n<!-- topic: これはコードの中の例なので、カードに分けない -->\n<p>コードの中のコメントは、本文から消さない</p>\n~~~~",
+        "terms": [],
+        "note": "",
+        "wide": false
+      }
+    ]
+  },
+  "terms": {
+    "title": "経費申請の承認を簡単にする条件",
+    "topics": [
+      {
+        "title": "一言でいうと",
+        "gist": "規程8 の例外4件がすべて自動の検査で止まるようになったら、簡易承認に切り替える",
+        "gistAuto": false,
+        "body": "少額の経費申請の承認を、条件つきで簡単にする提案です。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "背景",
+        "gist": "規程12 には切り替えの方針だけがあり、どの検査が入れば切り替えるかは決まっていない",
+        "gistAuto": false,
+        "body": "規程12 では、少額の申請の承認を次のように定めています。\n- 規程8 の検査が入るまでは、明細をすべて確かめる\n- 入ったあとは、簡易承認でよい\n\nただし、「規程8 の検査」がどの検査を指すかは決まっていません。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "2つの承認方式",
+        "gist": "明細をすべて確かめる全件承認と、指定の項目だけを確かめる簡易承認",
+        "gistAuto": false,
+        "body": "提案では、2つの方式を次の名前で呼びます。\n\n| 方式 | 確かめる範囲 |\n|---|---|\n| 全件承認 | 明細のすべての行 |\n| 簡易承認 | 金額・日付・勘定科目の3項目 |",
+        "terms": [
+          "全件承認",
+          "簡易承認"
+        ],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "切り替えの条件",
+        "gist": "例外4件がすべて自動の検査で止まった時点で、一括で切り替える",
+        "gistAuto": false,
+        "body": "規程8 の例外4件が、すべて自動の検査で止まるようになった時点で切り替えます。\n切り替えたあとは、全件承認をやめます。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "規程8 の例外4件",
+        "gist": "今の検査では止まらない例外として、規程8 に書かれている4件",
+        "gistAuto": false,
+        "body": "規程8 では、今の検査では止まらない例外として、次の4件を挙げています。\n1. 領収書の日付と申請日が離れている\n2. 同じ店で同じ日に2回申請している\n3. 勘定科目が金額の範囲に合わない\n4. 承認者と申請者が同じ部署",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "`checkReceipt` の判定",
+        "gist": "領収書の日付と申請日の差を見て、例外1を止める関数",
+        "gistAuto": false,
+        "body": "`checkReceipt` は、領収書の日付と申請日の差が30日を超える申請を止めます。\nほかの3件は、まだ止められません。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "確かめたこと",
+        "gist": "例外4件のうち、止まるのは1件だけ。規程80 は今回の対象外",
+        "gistAuto": false,
+        "body": "例外4件のうち、今止まるのは例外1だけです。\n例外1は `checkReceipt` で止まります。\n`checkReceipt` のテストは、30日と31日の境目を確かめています。\n規程80 は、今回の提案の対象外です。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      }
+    ]
+  },
+  "notes": {
+    "title": "社内勉強会の開き方",
+    "topics": [
+      {
+        "title": "結論",
+        "gist": "会場はオンラインの案 B を勧める",
+        "gistAuto": false,
+        "body": "- 会場は案 B を勧める。\n- 理由は末尾の「確かめたこと」にまとめた。",
+        "terms": [],
+        "note": "",
+        "heading": "結論",
+        "wide": false
+      },
+      {
+        "title": "比べた案",
+        "gist": "会議室で開く案 A と、オンラインで開く案 B",
+        "gistAuto": false,
+        "body": "| 案 | 中身 |\n|---|---|\n| A | 会議室で開く |\n| B | オンラインで開く |",
+        "terms": [],
+        "note": "",
+        "heading": "比べた案",
+        "wide": false
+      },
+      {
+        "title": "会場",
+        "gist": "A と B のどちらで開くかを決める",
+        "gistAuto": false,
+        "body": "- 選択肢は A と B の2つである。\n- 推奨は B である。",
+        "terms": [],
+        "note": "- A は「比べた案」の会議室で開く案、B はオンラインで開く案。\n- A を選ぶと、会議室の予約が毎回要る（本文に無い）。",
+        "heading": "1. 会場",
+        "group": "決めたいこと",
+        "part": 1,
+        "parts": 2,
+        "wide": false
+      },
+      {
+        "title": "時間",
+        "gist": "昼休みと終業後のどちらで開くかを決める",
+        "gistAuto": false,
+        "body": "- 選択肢は昼休みと終業後の2つである。",
+        "terms": [],
+        "note": "",
+        "heading": "2. 時間",
+        "group": "決めたいこと",
+        "part": 2,
+        "parts": 2,
+        "wide": false
+      },
+      {
+        "title": "参加の希望",
+        "gist": "参加を希望したのは12人で、うち8人が離れた拠点にいる",
+        "gistAuto": false,
+        "body": "- 参加を希望したのは12人だった。\n- そのうち8人は、離れた拠点にいる。",
+        "terms": [],
+        "note": "",
+        "heading": "確かめたこと",
+        "wide": false
+      }
+    ]
+  },
+  "diff": {
+    "title": "未コミットの変更",
+    "topics": [
+      {
+        "title": "src/cart.js",
+        "file": "src/cart.js",
+        "gist": "+7行 −2行",
+        "gistAuto": true,
+        "body": "~~~~diff\n@@ -12,9 +12,14 @@ export function total(items) {\n   let sum = 0;\n   for (const item of items) {\n-    sum += item.price * item.qty;\n+    if (item.qty <= 0) continue;\n+    sum += item.price * item.qty;\n   }\n-  return sum;\n+  return Math.round(sum);\n }\n+\n+export function isEmpty(items) {\n+  return !items || items.every((i) => i.qty <= 0);\n+}\n~~~~",
+        "wide": true
+      },
+      {
+        "title": "src/coupon.js",
+        "file": "src/coupon.js",
+        "gist": "+1行 −1行",
+        "gistAuto": true,
+        "body": "~~~~diff\n@@ -3,7 +3,7 @@ export function apply(total, coupon) {\n   if (!coupon) return total;\n-  if (coupon.type === 'rate') return total * (1 - coupon.rate);\n+  if (coupon.type === 'rate') return Math.floor(total * (1 - coupon.rate));\n   if (coupon.type === 'fixed') return Math.max(0, total - coupon.amount);\n   return total;\n }\n~~~~",
+        "wide": true
+      },
+      {
+        "title": "test/cart.test.js",
+        "file": "test/cart.test.js",
+        "gist": "+8行 −0行",
+        "gistAuto": true,
+        "body": "~~~~diff\n@@ -20,3 +20,11 @@ test('合計を出す', () => {\n   expect(total([{ price: 100, qty: 2 }])).toBe(200);\n });\n+\n+test('数量が0の品は数えない', () => {\n+  expect(total([{ price: 100, qty: 0 }, { price: 50, qty: 1 }])).toBe(50);\n+});\n+\n+test('空のカート', () => {\n+  expect(isEmpty([])).toBe(true);\n+});\n~~~~",
+        "wide": true
+      }
+    ]
+  },
+  "report": {
+    "title": "",
+    "topics": [
+      {
+        "title": "概要",
+        "gist": "メモ帳アプリ「ノートン」を、チームの共有フォルダに入れました。",
+        "gistAuto": true,
+        "body": "メモ帳アプリ「ノートン」を、チームの共有フォルダに入れました。\nアプリを開き直すと使えます。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "入れたもの",
+        "gist": "配布元の 2.3.1 版を、そのまま共有フォルダに写しました。",
+        "gistAuto": true,
+        "body": "- 配布元の 2.3.1 版を、そのまま共有フォルダに写しました。\n- 配布元と違うのは、設定ファイルの保存先の1行だけです。\n  - 保存先を、各自のホームから共有フォルダに替えました。\n  - 写したものと配布元を比べ、この1行のほかに差が無いことを確かめました。\n- 配布元の導入スクリプトは使っていません。\n  - 中で古い設定を消してしまうためです。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "確かめたこと",
+        "gist": "同梱の部品3つは、公開版と中身が一致しました。",
+        "gistAuto": true,
+        "body": "- 同梱の部品3つは、公開版と中身が一致しました。\n- アプリは外へ通信しません。\n  - 通信するのは、手元で立ち上げた自分のサーバーだけです。\n- 共有フォルダから起動し、メモの保存と読み込みを試しました。\n  - 保存したメモは、別の人の端末からも読めました。\n  - 鍵を掛けたメモは、合言葉が無いと開けませんでした。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "まだ確かめていないこと",
+        "gist": "10人が同時に書き込んだときの動きは、試していません。",
+        "gistAuto": true,
+        "body": "- 10人が同時に書き込んだときの動きは、試していません。\n  - 人を集めて試す必要があるためです。\n- 初めて使うときに、次の2つを見てください。\n  1. 自分のメモが、ほかの人のメモと混ざっていないか。\n  2. 保存に時間がかかっていないか。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      },
+      {
+        "title": "使い方の注意",
+        "gist": "鍵を掛けたメモの合言葉は、チームで共有しないでください。",
+        "gistAuto": true,
+        "body": "- 鍵を掛けたメモの合言葉は、チームで共有しないでください。\n  - 合言葉を知っている人は、誰でも中身を読めます。\n- 自動で更新する仕組みはありません。\n  - 新しい版にするときは、配布元から取り直して、保存先の1行を替え直します。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      }
+    ]
+  },
+  "figures": {
+    "title": "中央店の10月の売上が伸びた理由",
+    "topics": [
+      {
+        "title": "結論から言うと、10月12日・13日に近くの公園で開…",
+        "gist": "",
+        "gistAuto": true,
+        "body": "結論から言うと、10月12日・13日に近くの公園で開かれた音楽イベントの影響です。\n中央店の10月の売上は2,840万円で、前月比18%増でした。\n\n増加分の430万円を分けると、こうなります。\n\n```mermaid\nflowchart LR\n  A[9月 2410万円] --> B[10月 2840万円]\n  B --> C[増加 430万円]\n  C --> D[イベント2日の上乗せ 約107万円]\n  C --> E[残り 約323万円]\n```\n\n2日間の売上290万円から、平常どおりなら入る183万円を引くと、上乗せは約107万円です。\n\n## 他店舗との比較\n\n週ごとの売上を並べると、他店も同じ時期に伸びています。\n\n```vega-lite\n{\"data\": {\"values\": [\n  {\"週\":\"09-29\",\"店\":\"中央店\",\"売上\":610},{\"週\":\"10-06\",\"店\":\"中央店\",\"売上\":650},{\"週\":\"10-13\",\"店\":\"中央店\",\"売上\":820},{\"週\":\"10-20\",\"店\":\"中央店\",\"売上\":680},\n  {\"週\":\"09-29\",\"店\":\"北店\",\"売上\":470},{\"週\":\"10-06\",\"店\":\"北店\",\"売上\":500},{\"週\":\"10-13\",\"店\":\"北店\",\"売上\":530},{\"週\":\"10-20\",\"店\":\"北店\",\"売上\":540},\n  {\"週\":\"09-29\",\"店\":\"南店\",\"売上\":450},{\"週\":\"10-06\",\"店\":\"南店\",\"売上\":480},{\"週\":\"10-13\",\"店\":\"南店\",\"売上\":500},{\"週\":\"10-20\",\"店\":\"南店\",\"売上\":510}]},\n \"mark\": {\"type\":\"line\",\"point\":true},\n \"encoding\": {\"x\":{\"field\":\"週\",\"type\":\"ordinal\",\"title\":\"週\"},\n              \"y\":{\"field\":\"売上\",\"type\":\"quantitative\",\"title\":\"万円\"},\n              \"color\":{\"field\":\"店\",\"type\":\"nominal\",\"title\":\"店舗\"}}}\n```",
+        "terms": [],
+        "note": "",
+        "wide": true
+      },
+      {
+        "title": "中央店だけが跳ねているわけではないので、イベントだけ…",
+        "gist": "",
+        "gistAuto": true,
+        "body": "中央店だけが跳ねているわけではないので、イベントだけで説明するのは無理があります。",
+        "terms": [],
+        "note": "",
+        "wide": false
+      }
+    ]
+  }
+}
