@@ -20,7 +20,6 @@ import {
   type TurnResponse,
 } from '../shared/api.ts';
 import {
-  ANCHOR_MAX_CHARS,
   DEFAULT_EFFORT,
   DEFAULT_MODEL,
   EFFORT_CHOICES,
@@ -36,6 +35,7 @@ import { SECURITY_HEADERS, denyReason } from './guard.ts';
 import { type Jobs, formatSse } from './jobs.ts';
 import type { ClaudePort } from './port.ts';
 import type { MainSession } from './sessions.ts';
+import { clampAnchor } from './prompts.ts';
 import { checkSql } from './sql.ts';
 
 export interface AppOptions {
@@ -130,7 +130,7 @@ export function pickChoice(b: Record<string, unknown>): ModelChoice {
   return { model, effort };
 }
 
-// 形を検査し、文字数の上限で切る（4.1）。合わなければ null
+// 形を検査し、文字数の上限で切る（4.1、7.4）。合わなければ null
 export function parsePrompt(v: unknown): Prompt | null {
   if (!v || typeof v !== 'object') return null;
   const p = v as Record<string, unknown>;
@@ -141,11 +141,11 @@ export function parsePrompt(v: unknown): Prompt | null {
       return {
         kind: 'ask',
         action: p.action as (typeof ASK_ACTIONS)[number],
-        anchor: clamp(p.anchor, ANCHOR_MAX_CHARS),
+        anchor: clampAnchor(p.anchor),
         ...(str(p.question) ? { question: p.question } : {}),
       };
     case 'conclude':
-      return str(p.anchor) ? { kind: 'conclude', anchor: clamp(p.anchor, ANCHOR_MAX_CHARS) } : null;
+      return str(p.anchor) ? { kind: 'conclude', anchor: clampAnchor(p.anchor) } : null;
     case 'regen':
       return str(p.instruction) ? { kind: 'regen', instruction: p.instruction } : null;
     case 'rework': {

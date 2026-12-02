@@ -396,12 +396,16 @@ claude -p <SQL を実行させる文> --output-format stream-json --verbose --in
 - 1つのスレッドのターンは1つずつ順に送る。
   - 1つのプロセスは同時に1ターンしか扱えないためである。
 - 見ている画面の親から分岐した予備のプロセス（予熱）を、1本だけ持つ。
+  - 見ている画面はサーバーに届かない（4.1 の API に無い）。
+    そこで、最後に新しいスレッドを頼んだときの分岐元とモデル・思考量で予備を持つ（段3c の `claude/threads.ts`）。
+    起動したときは、本筋と既定のモデル・思考量で持つ。
   - 予備はメッセージを送るまで費用がかからなかった（段0の計測）。
     待つあいだに `result` は出ず、記録のファイルも作られず、最初のターンの実費は1リクエスト分だけだった。
   - 送ってから最初の文字までは、予熱ありで 977ミリ秒、予熱なしで 2,292ミリ秒だった（段0の計測、各1回）。
   - 予備は 3.3 の本数に数える。
   - 見ている画面が変わったら、前の予備は標準入力を閉じて止め、新しい親から起動し直す。
   - 親のスレッドにターンが足されたときも、予備を止めて起動し直す。
+    止めるのはターンを始めるときで、起動し直すのはターンが終わってからである。
     予備が親の記録を読むのが起動のときか最初のメッセージのときかは測っていない。
     起動のときに読むなら、作り直さないと足されたターンが予備に入らない（推測）。
   - 予備の記録のファイルは最初のメッセージを送るまで作られない。
@@ -474,9 +478,19 @@ hook が動かないときに開いたままにしない仕組み
     - `allowManagedHooksOnly` が管理の設定にあるとき（hooks `#disable-or-remove-hooks`、確認）。
     - 見つけたら、`--disallowedTools` の方式に戻す（3.12 の「戻し先」）。
       費用は今と同じになるが、拒否は確実に効く。
-- 起動ごとに、設定が読み込まれたことを確かめる案がある（未決、8.5）。
+- 起動ごとに、設定が読み込まれたことを確かめる（8.5 の決定）。
   - `--settings` に、起動ごとの印を出すだけの SessionStart の hook を足し、`--include-hook-events` で印が届いてから最初のメッセージを送る。
   - 段0では、メッセージを送る前に印が届き、設定を誤らせたときは届かなかった（計測）。
+  - 実行するプロセスは文を引数で渡すので、印を待ってから送れない。
+    印より先に `system/init` か答えが届いたら、そのプロセスを止め、`--disallowedTools Edit Write NotebookEdit` でやり直す。
+    `-p <文>` の起動でも印が `system/init` より先に届くかは測っていない（推測）。
+- 設定ファイルの置き場（2026-12-02 取得、版の表示はページに無い）
+  - ユーザーは `CLAUDE_CONFIG_DIR`（無ければ `~/.claude`）の `settings.json`、プロジェクトは `.claude/settings.json` と `.claude/settings.local.json` である（settings「Settings files and who they affect」）。
+  - 管理の設定は macOS が `/Library/Application Support/ClaudeCode/`、Linux が `/etc/claude-code/` の `managed-settings.json` と `managed-settings.d/*.json` である（managed-settings「Deploy a managed settings file」「Where each mechanism stores the policy」）。
+  - `disableAllHooks` は優先度の高い設定の値を採る（hooks「Disable or remove hooks」）。
+  - `.claude/settings.local.json` は、git の中では根に置かれることがある（settings「Where Claude Code keeps the local file in a git repository」）。
+    段3c は `spawnCwd` の下だけを見る。
+    見落としは起動ごとの印で見つける。
 - `--settings` で `disableAllHooks: false` を渡して上書きする案は採らない。
   - 使う人が止めた自分の hook まで、分身の中で動き出すためである。
 - 残存リスク
@@ -623,6 +637,8 @@ hook が動かないときに開いたままにしない仕組み
     - 指示は本文に入れる（3.6）ので、効かない問題は戻らない。
   - プロセスの扱いは `claude/proc.ts` の1つの型にまとめ、常駐と1回ずつの2つの実装を持つ。
     同じ単体テストを両方に通す。
+  - `--disallowedTools` は MCP の道具を名前で指せないので、戻し先では MCP の道具は止まらない（8.2 の決定が効かない）。
+    README の「注意」に書く（段7）。
 
 ## 4. サーバーと画面の間
 
@@ -807,7 +823,8 @@ App
 
 ### 6.2 偽の claude
 
-- `dev/fake-claude.ts` を作り直し、stream-json を話す。
+- `dev/fake-claude.mts` を作り直し、stream-json を話す。
+  - 環境変数は、ファイルの先頭のコメントにある。
   - `--input-format stream-json` なら標準入力を1行ずつ読み、1ターンごとに答える。
   - `-p <文>` なら1ターンだけ答えて終わる。
   - `system/init`（`session_id` 入り）、文字を数回に分けた `stream_event`、`result`（累計の費用）の順に出す。
@@ -942,11 +959,15 @@ e2e で通す操作
 - 後ろの作り直し（`ReworkPrompt`）
   - `index` は1始まりで送る。
   - `conclusion` には「結論：」を付けない。
-  - 答えの画面の `later[].body` は空で送り、サーバーがそのスレッドの答えから補う。
+  - 答えの画面の `later[].body` は空で送る。
+    サーバーは本文を補わず、題だけを並べて頼む（段3c の実装）。
+    そのスレッドが答えを覚えているためで、今の `skill/unpack/app/public/app.js:1312-1317` と同じである。
   - 文の組み立ては段3c の `prompts.ts` が、この形に合わせる。
 - 質問の対象の文字数
   - 本文だけを4000字で切ってから補足を足す（今の画面の振る舞い）。
-  - 段3b のサーバーは、本文と補足を合わせて切っているので、段3c の `prompts.ts` で直す。
+  - サーバーは `prompts.ts` の `clampAnchor` で、補足の見出しの文字列（`NOTE_LABEL`）の前だけを切る。
+    1行目（トピックの題）も切らない。
+    画面の `anchorFor`（`src/web/store/reduce.ts`）と見出しの文字列がずれると、補足も本文として切る。
 - 保存の照合
   - 分け方の版は `src/web/doc/split.ts` が `SPLIT_VERSION` として持つ。
   - 照合の hash は、本筋・全体像・`SPLIT_VERSION` から作る。

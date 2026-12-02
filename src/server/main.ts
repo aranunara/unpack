@@ -13,11 +13,12 @@ import { Git, execRunner } from './git.ts';
 import { newToken } from './guard.ts';
 import { createApp } from './http.ts';
 import { Jobs } from './jobs.ts';
+import { Threads } from './claude/threads.ts';
 import type { ClaudeFactory } from './port.ts';
 import { ForkedSessions, projectsDir, readSessionsFile, resolveMainSession } from './sessions.ts';
 
-// 段3c がここに Claude との接続を差し込む。null の間、claude を呼ぶ API は 501 を返す
-const claudeFactory: ClaudeFactory | null = null;
+// null にすると、claude を呼ぶ API は 501 を返す
+const claudeFactory: ClaudeFactory | null = (ctx) => new Threads(ctx);
 
 type Args = Record<string, string | true>;
 

@@ -1,5 +1,5 @@
 // 起動・終了の合図・片付けを、プロセスを起動して確かめる（docs/rewrite/design.md の 1.1、3.11）。
-// 記録の場所は CLAUDE_CONFIG_DIR で一時フォルダに向け、本物の記録には触れない
+// 記録の場所は CLAUDE_CONFIG_DIR で一時フォルダに向け、本物の記録には触れない。claude は偽のものを使う
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { slugOf } from '../../../src/server/sessions.ts';
+import { FAKE } from './fake.ts';
 
 const MAIN_TS = fileURLToPath(new URL('../../../src/server/main.ts', import.meta.url));
 const MAIN = '11111111-1111-4111-8111-111111111111';
@@ -28,7 +29,7 @@ function setup(t: { after: (fn: () => void) => void }, mode = 'default') {
   fs.writeFileSync(path.join(dir, `${MAIN}.jsonl`), `${JSON.stringify({ cwd, permissionMode: mode })}\n`);
   fs.writeFileSync(path.join(dir, `${FORK}.jsonl`), '{}\n');
   fs.mkdirSync(path.join(dir, FORK));
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: conf, HOME: root };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: conf, HOME: root, UNPACK_CLAUDE_BIN: FAKE, UNPACK_FAKE_RECORDS: '1', UNPACK_FAKE_DELAY_MS: '5' };
   return { root, cwd, work, dir, env };
 }
 
@@ -135,5 +136,55 @@ test('--cleanup はサーバーが止まっていれば sessions.txt を読ん�
   assert.equal(await c.exited, 0, c.out());
   assert.match(c.out(), /1 件/);
   assert.equal(fs.existsSync(path.join(s.dir, `${FORK}.jsonl`)), false);
+  assert.equal(fs.existsSync(path.join(s.dir, `${MAIN}.jsonl`)), true);
+});
+
+test('偽の claude で、本筋からの質問が SSE で done まで届き、止めると分岐の記録を消す', async (t) => {
+  const s = setup(t);
+  const p = await serve(s);
+  t.after(() => kill(p.child));
+  const events: { event: string; data: Record<string, unknown> }[] = [];
+  let doneSeen: () => void = () => {};
+  const finished = new Promise<void>((r) => (doneSeen = r));
+  const req = http.get({ host: '127.0.0.1', port: p.port, path: `/api/events?t=${p.token}` }, (res) => {
+    let buf = '';
+    res.setEncoding('utf8');
+    res.on('data', (d: string) => {
+      buf += d;
+      let i: number;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        const ev = /^event: (.+)$/m.exec(block)?.[1];
+        const data = /^data: (.+)$/m.exec(block)?.[1];
+        if (!ev || !data) continue;
+        events.push({ event: ev, data: JSON.parse(data) });
+        if (ev === 'done' || ev === 'failed') doneSeen();
+      }
+    });
+  });
+  req.on('error', () => {});
+  t.after(() => req.destroy());
+  const r = await fetch(`http://127.0.0.1:${p.port}/api/threads`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Unpack-Token': p.token },
+    body: JSON.stringify({ from: null, prompt: { kind: 'ask', action: 'gist', anchor: 'トピック「売上」\n本文' }, model: '', effort: 'low' }),
+  });
+  const body = (await r.json()) as { threadId: string; jobId: string };
+  assert.ok(body.jobId, JSON.stringify(body));
+  await finished;
+  const mine = events.filter((e) => e.data.jobId === body.jobId).map((e) => e.event);
+  assert.deepEqual([mine[0], mine.at(-1)], ['started', 'done']);
+  assert.ok(mine.includes('delta'));
+  const done = events.find((e) => e.event === 'done')?.data ?? {};
+  assert.match(String(done.text), /^結論：10月に売上が伸びた/);
+  assert.equal(done.costUsd, 0.01);
+  const forks = fs.readFileSync(path.join(s.work, 'sessions.txt'), 'utf8').split('\n').filter(Boolean);
+  const used = forks.filter((id) => fs.existsSync(path.join(s.dir, `${id}.jsonl`)));
+  assert.equal(used.length, 1);
+  req.destroy();
+  p.child.kill('SIGTERM');
+  assert.equal(await p.exited, 0);
+  for (const id of forks) assert.equal(fs.existsSync(path.join(s.dir, `${id}.jsonl`)), false);
   assert.equal(fs.existsSync(path.join(s.dir, `${MAIN}.jsonl`)), true);
 });
