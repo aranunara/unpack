@@ -1,12 +1,9 @@
 // 中央：いま読む1枚（app.js:789-856）。生成中・失敗の画面では、その状態と届く途中の答えを出す（5.4）。
-// 答えの画面では、最初のカードの上に元の質問・「結論：」の1行・本筋への影響・作り直しを出す
+// 答えの画面では、最初のカードの上に本筋への影響を、各カードの末尾に作り直しの小さなリンクを出す
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { app, closePopups, goScreen, goTopic, ui } from '../app.ts';
 import { termIndex } from '../doc/terms.ts';
-import { renderInline } from '../md/blocks.ts';
 import { Markdown, type TermLinks } from '../md/Markdown.tsx';
-import { sanitize } from '../md/sanitize.ts';
-import { streamingLead } from '../md/text.ts';
 import { chatLabel, chatOf, chatsIn, short, type Chat, type Screen, type State, type Target, type Topic, type Verdict } from '../store/index.ts';
 import { CodeActions } from './CodeActions.tsx';
 import { Icon, VERDICTS } from './icons.tsx';
@@ -55,12 +52,8 @@ export function setConclusionText(target: Target, text: string, verdict: Verdict
   if (text.trim() && !verdict) store.dispatch({ type: 'setVerdict', target, verdict: 'ok' });
 }
 
-function Lead({ text }: { text: string }) {
-  return <p class="ans-lead" dangerouslySetInnerHTML={{ __html: sanitize(renderInline(`結論：${text}`)) }} />;
-}
-
-// 答えの画面の最初のカードの上。元の質問、「結論：」の1行、本筋への影響、この画面の答えの作り直し（app.js:1212-1234、1439-1484）
-function AnswerHead({ st, s, c }: { st: State; s: Screen; c: Chat }) {
+// この画面の答えの作り直し。各カードの末尾に小さなリンクで置く（app.js:1439-1484）
+function Regen({ st, s }: { st: State; s: Screen }) {
   const { store } = app();
   const [instr, setInstr] = useState('');
   const armed = s.regenArmed;
@@ -75,42 +68,31 @@ function AnswerHead({ st, s, c }: { st: State; s: Screen; c: Chat }) {
     if (willRun) setInstr('');
   };
   return (
-    <section id="ans-head" class="ans-head" aria-label="この答えの元の質問">
-      <p class="ah-question">
-        <span class="ah-label">元の質問</span>
-        {chatLabel(c, 80)}
+    <details id="regen" class="regen">
+      <summary>この答えを作り直す</summary>
+      <div class="regen-row">
+        <input
+          id="regen-text"
+          type="text"
+          aria-label="作り直しの指示"
+          placeholder="指示（例：もっと短く、例を足して）"
+          value={instr}
+          onInput={(e) => setInstr(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              regen();
+            }
+          }}
+        />
+        <button type="button" class="btn-outline" onClick={regen}>
+          {armed ? 'もう一度押すと作り直す' : '作り直す'}
+        </button>
+      </div>
+      <p class="regen-note" aria-live="polite">
+        {armed ? `この画面で出した結論 ${armed.verdicts} 件と、この画面のチャット ${armed.chats} 件（保留を含む）が消えます。もう一度押すと作り直します。` : ''}
       </p>
-      {c.quote && <div class={`ex-quote${c.code ? ' code' : ''}`}>{(c.lines ? `${c.lines}\n` : '') + c.quote}</div>}
-      {s.lead && <Lead text={s.lead} />}
-      {s.impact && <div class="impact-line">本筋への影響：{s.impact}</div>}
-      {c.threadId && (
-        <details class="ah-regen">
-          <summary>この答えを作り直す</summary>
-          <div class="regen-row">
-            <input
-              id="regen-text"
-              type="text"
-              aria-label="作り直しの指示"
-              placeholder="指示（例：もっと短く、例を足して）"
-              value={instr}
-              onInput={(e) => setInstr(e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.isComposing) {
-                  e.preventDefault();
-                  regen();
-                }
-              }}
-            />
-            <button type="button" class="btn-outline" onClick={regen}>
-              {armed ? 'もう一度押すと作り直す' : '作り直す'}
-            </button>
-          </div>
-          <p class="regen-note" aria-live="polite">
-            {armed ? `この画面で出した結論 ${armed.verdicts} 件と、この画面のチャット ${armed.chats} 件（保留を含む）が消えます。もう一度押すと作り直します。` : ''}
-          </p>
-        </details>
-      )}
-    </section>
+    </details>
   );
 }
 
@@ -119,9 +101,6 @@ function Waiting({ s, c }: { s: Screen; c: Chat | null }) {
   const st = store.state.value;
   const live = useLiveText(s.status === 'loading' ? s.id : undefined);
   const job = jobOfScreen(st, s.id);
-  // 1行目の「結論：」は本文から外し、届いた時点で本文の上に出す
-  const lead = s.status === 'loading' ? streamingLead(live) : '';
-  const body = lead ? live.slice(live.indexOf('\n') + 1) : live;
   return (
     <>
       <p class="tc-meta">
@@ -134,7 +113,6 @@ function Waiting({ s, c }: { s: Screen; c: Chat | null }) {
         {c?.quote && <div class={`ex-quote${c.code ? ' code' : ''}`}>{(c.lines ? `${c.lines}\n` : '') + c.quote}</div>}
         {s.status === 'loading' ? (
           <>
-            {lead && <Lead text={lead} />}
             <div class="wait-note">
               <span class="spinner" />
               <span class="wn-text">
@@ -148,7 +126,7 @@ function Waiting({ s, c }: { s: Screen; c: Chat | null }) {
                 </button>
               )}
             </div>
-            {body && <Markdown class="md streaming" text={body} screen={s} topic={null} streaming />}
+            {live && <Markdown class="md streaming" text={live} screen={s} topic={null} streaming />}
           </>
         ) : (
           <>
@@ -366,7 +344,7 @@ export function Card() {
             </button>
           )}
         </p>
-        {idx === 0 && from && <AnswerHead st={st} s={s} c={from} />}
+        {idx === 0 && s.impact && <div class="impact-line">本筋への影響：{s.impact}</div>}
         <h1 id="tc-title" class="tc-title">
           {t.title}
         </h1>
@@ -379,6 +357,7 @@ export function Card() {
           <NavButton t={s.topics[idx - 1]} dir="prev" />
           <NavButton t={s.topics[idx + 1]} dir="next" />
         </nav>
+        {from?.threadId && <Regen st={st} s={s} />}
       </article>
     </main>
   );

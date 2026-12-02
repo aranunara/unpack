@@ -25,7 +25,7 @@ export interface StoreOptions {
   // 使えないときは null（保存しない）
   storage: StorageLike | null;
   // done の本文を文書の処理（src/web/doc/）で分ける。shapeAnswer の main と more をつないだ本文を splitTopics に通し、
-  // 本文が空なら topics は []、summary は firstSentence(本文, 80)、short は plain(本文).length <= 300（app.js:1214-1232）
+  // 本文が空なら topics は []（app.js:1214-1232）
   parseAnswer: (text: string) => ParsedAnswer;
   now?: () => number;
 }

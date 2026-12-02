@@ -212,12 +212,20 @@ describe('SSE', () => {
   });
 
   test('題の無い答えはチャットの名前を題にし、結論は付けない', () => {
-    const st = run(asked(), sse(done('J1'), answer({ lead: '要はこう' })));
+    const st = run(asked(), sse(done('J1'), answer()));
     assert.equal(st.screens.s6.topics[0].title, '要するに何？');
-    assert.equal(st.screens.s6.lead, '要はこう');
+    assert.equal(st.screens.s6.topics[0].body, '答えの本文。');
     assert.equal(st.screens.s6.topics[0].verdict, null);
     assert.equal(st.chats.c5.verdict, null);
     assert.equal(st.chats.c5.conclusion, '');
+  });
+
+  test('古い形の「結論：」の1行が届いたら、消さずに最初のカードの本文の先頭に戻す', () => {
+    const st = run(asked(), sse(done('J1'), answer({ lead: '要はこう', bodies: ['一。', '二。'] })));
+    assert.equal(st.screens.s6.topics[0].body, '結論：要はこう\n\n一。');
+    assert.equal(st.screens.s6.topics[1].body, '二。');
+    const only = run(asked(), sse(done('J1'), answer({ lead: '要はこう', topics: [] })));
+    assert.equal(only.screens.s6.topics[0].body, '結論：要はこう');
   });
 
   test('「本筋への影響」は画面に持つだけで、結論にも前提の変化にもしない', () => {

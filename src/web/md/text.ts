@@ -132,14 +132,6 @@ export function endsInOpenFence(text: string): boolean {
   return open !== null;
 }
 
-// 届く途中の答えの1行目の「結論：」。行が届き終わっていなければ ''
-export function streamingLead(text: string): string {
-  const nl = text.indexOf('\n');
-  if (nl < 0) return '';
-  const m = text.slice(0, nl).match(/^\s*(?:\*\*)?結論(?:\*\*)?\s*[：:]\s*(.+?)\s*$/);
-  return m ? m[1].replace(/\*\*/g, '').trim() : '';
-}
-
 export const shellQuote = (s: string): string => (/^[A-Za-z0-9_./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 
 export interface ResultData {

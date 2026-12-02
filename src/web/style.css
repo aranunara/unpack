@@ -266,7 +266,7 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 #talk { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
 .talk-head { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; }
 .talk-head h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 500; }
-/* 聞いた所の引用（答えの画面の最初のカードの上と、生成中の画面） */
+/* 聞いた所の引用（生成中の画面） */
 .ex-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--raised);
   font-family: var(--serif); font-size: 13px; line-height: 20px; color: var(--ink-2); text-align: left; white-space: pre-wrap; cursor: pointer; }
 .ex-quote.code { font-family: var(--mono); font-size: 12px; }
@@ -280,7 +280,7 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 .thread-empty { margin: auto 0; padding: 24px 8px; text-align: center; color: var(--ink-3); font-size: 13px; line-height: 24px; }
 .thread-empty strong { display: block; margin-bottom: 4px; font-size: 14px; color: var(--ink-2); font-weight: 500; }
 
-/* 答えの結論の1行。太さではなく、大きさと濃さで目立たせる */
+/* SQL の結果の答えの1行目の「結論：」。太さではなく、大きさと濃さで目立たせる */
 .ans-lead { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: 500; line-height: 1.75; color: var(--ink); }
 .ans-lead code { font-family: var(--mono); font-size: .8em; background: var(--raised); padding: 1px 4px; border-radius: 4px; font-weight: 400; }
 /* 開け閉めの印は、どこでも同じ線の矢印にする（ブラウザ既定の ▶ を使わない） */
@@ -322,19 +322,13 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 /* 答えの画面で、ここで付けた結論が元の質問への返事になることの知らせ */
 .cv-hint { margin: 0 0 8px; font-size: 12px; line-height: 18px; color: var(--ink-3); }
 
-/* 答えの画面の最初のカードの上：元の質問・「結論：」の1行・本筋への影響・作り直し */
-.ans-head { margin: 0 0 24px; padding: 12px 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 8px; }
-.ah-question { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 20px; color: var(--ink-2); }
-.ah-label { display: block; margin-bottom: 4px; font-family: var(--font); font-size: 12px; line-height: 16px; color: var(--ink-3); }
-.ans-head .ex-quote { background: var(--surface); }
-.tc-wait .ans-lead { margin: 0 0 8px; }
-.ah-regen > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
-.ah-regen > summary:hover { color: var(--ink); }
-.ah-regen > summary::-webkit-details-marker { display: none; }
-.ah-regen > summary::before { content: ""; width: 12px; height: 12px; background: currentColor; transition: transform 150ms var(--ease);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.ah-regen[open] > summary::before { transform: rotate(90deg); }
+/* 答えの画面の最初のカードの上の、本筋への影響 */
+.topic-card > .impact-line { margin: 0 0 16px; }
+/* 答えの画面の各カードの末尾：作り直しの小さなリンク */
+.regen { margin-top: 16px; }
+.regen > summary { display: inline-block; list-style: none; cursor: pointer; font-size: 12px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.regen > summary:hover { color: var(--ink); }
+.regen > summary::-webkit-details-marker { display: none; }
 .regen-row { display: flex; gap: 8px; margin-top: 8px; }
 .regen-row #regen-text { flex: 1; min-width: 0; }
 .regen-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--fix); }

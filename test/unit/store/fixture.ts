@@ -28,7 +28,6 @@ export function answer(p: Partial<ParsedAnswer> & { bodies?: string[] } = {}): P
   const bodies = p.bodies ?? ['答えの本文。'];
   return {
     lead: p.lead ?? '',
-    summary: p.summary ?? '最初の文。',
     impact: p.impact ?? '',
     topics: p.topics ?? bodies.map((b, i) => src(bodies.length === 1 ? '本筋' : `話${i + 1}`, b)),
   };

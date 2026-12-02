@@ -1,5 +1,5 @@
 // 右：トピック全体に聞くボタン、チャットの一覧、質問欄（app.js:858-975、1122-1155）。
-// 答えの画面の元の質問と結論は、最初のカードの上に出す（Card.tsx の AnswerHead）
+// 答えの画面の本筋への影響は最初のカードの上に、作り直しは各カードの末尾に出す（Card.tsx の Card と Regen）
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AskAction } from '../../shared/api.ts';
 import { app, askAction, openChat, sendQuestion, setTalk, ui } from '../app.ts';

@@ -9,7 +9,6 @@ import {
   keepSentenceBreaks,
   parseCodeInfo,
   parseLinesLabel,
-  streamingLead,
 } from '../../../src/web/md/text.ts';
 
 describe('keepSentenceBreaks', () => {
@@ -70,11 +69,6 @@ describe('届く途中の答え', () => {
   it('閉じていないコードのブロックを見分ける', () => {
     assert.equal(endsInOpenFence('文\n```mermaid\nflowchart'), true);
     assert.equal(endsInOpenFence('文\n```mermaid\nflowchart\n```'), false);
-  });
-
-  it('1行目の結論は、行が届き終わってから出す', () => {
-    assert.equal(streamingLead('結論：途中'), '');
-    assert.equal(streamingLead('**結論**：分かった\n本文'), '分かった');
   });
 
   it('閉じていない最後のコードは open にして、図にしない', () => {

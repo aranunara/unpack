@@ -32,10 +32,8 @@ export interface TopicSource {
 
 // done の本文を文書の処理で分けたもの。分けるのは呼ぶ側（store は doc/ を読まない）
 export interface ParsedAnswer {
-  // 1行目の「結論：」。無ければ ''
+  // 1行目の「結論：」。無ければ ''。後ろの書き直しでは、何が変わったかとして知らせに出す
   lead: string;
-  // 「結論：」が無いときに代わりに出す最初の文
-  summary: string;
   impact: string;
   // 本文が空なら []
   topics: TopicSource[];
@@ -96,7 +94,6 @@ export interface Screen {
   status: ScreenStatus;
   error: string;
   answer: string;
-  lead: string;
   impact: string;
   version: number;
   // 後ろを書き直しているトピックの ID

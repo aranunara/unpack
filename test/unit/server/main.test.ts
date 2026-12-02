@@ -177,7 +177,7 @@ test('偽の claude で、本筋からの質問が SSE で done まで届き、�
   assert.deepEqual([mine[0], mine.at(-1)], ['started', 'done']);
   assert.ok(mine.includes('delta'));
   const done = events.find((e) => e.event === 'done')?.data ?? {};
-  assert.match(String(done.text), /^結論：10月に売上が伸びた/);
+  assert.match(String(done.text), /^10月に売上が伸びた/);
   assert.equal(done.costUsd, 0.01);
   const forks = fs.readFileSync(path.join(s.work, 'sessions.txt'), 'utf8').split('\n').filter(Boolean);
   const used = forks.filter((id) => fs.existsSync(path.join(s.dir, `${id}.jsonl`)));

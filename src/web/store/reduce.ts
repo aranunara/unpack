@@ -195,7 +195,6 @@ function newScreen(id: string, p: Partial<Screen>): Screen {
     status: 'ready',
     error: '',
     answer: '',
-    lead: '',
     impact: '',
     version: 0,
     reworking: null,
@@ -575,7 +574,7 @@ function settle(st: State, j: Job, ev: Settled, at: number, ack: boolean): State
 // 呼ぶ側が分けずに渡したときの最小の形
 function fallbackAnswer(text: string): ParsedAnswer {
   const body = text.trim();
-  return { lead: '', summary: '', impact: '', topics: body ? [{ title: '本筋', gist: '', gistAuto: true, body }] : [] };
+  return { lead: '', impact: '', topics: body ? [{ title: '本筋', gist: '', gistAuto: true, body }] : [] };
 }
 
 function applyFailed(st: State, j: Job, message: string, at: number): State {
@@ -649,17 +648,17 @@ function applyDone(st: State, j: Job, text: string, ans: ParsedAnswer, used: Mod
   }
 }
 
-// 答えから画面を作る（app.js:1214-1234）。結論は付けない。作り直しなら、前の結論をチャットから外す
+// 答えから画面を作る（app.js:1214-1234）。結論は付けない。作り直しなら、前の結論をチャットから外す。
+// 指示文は「結論：」の1行を求めないが、書いてきたときは消さずに最初のカードの本文の先頭に戻す
 function buildFromAnswer(st: State, screenId: string, text: string, a: ParsedAnswer): State {
   const s = st.screens[screenId];
   const c = chatOf(st, s);
-  const sources = a.topics.length ? a.topics : [{ title: '本筋', gist: '', gistAuto: true, body: EMPTY_ANSWER }];
+  const sources = a.topics.length ? a.topics : [{ title: '本筋', gist: '', gistAuto: true, body: a.lead ? '' : EMPTY_ANSWER }];
   let seq = st.seq;
   const topics = sources.map((p) => newTopic(`t${++seq}`, p.title === '本筋' ? { ...p, title: c ? chatLabel(c, 30) : '答え' } : p));
-  topics[0] = { ...topics[0], seen: true };
-  const lead = a.lead || a.summary;
+  topics[0] = { ...topics[0], seen: true, ...(a.lead ? { body: `結論：${a.lead}${topics[0].body ? `\n\n${topics[0].body}` : ''}` } : {}) };
   const next: State = {
-    ...putScreen(st, { ...s, answer: text, lead, impact: a.impact, topics, current: topics[0].id, status: 'ready', error: '', version: s.version + 1, regenArmed: null }),
+    ...putScreen(st, { ...s, answer: text, impact: a.impact, topics, current: topics[0].id, status: 'ready', error: '', version: s.version + 1, regenArmed: null }),
     seq,
   };
   return syncChat(next, screenId);

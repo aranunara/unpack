@@ -72,7 +72,7 @@ test('本筋から分岐する最初の質問は、予備のプロセスに指�
   assert.equal(JSON.parse(argOf(spare.argv, '--settings') ?? '{}').hooks.PreToolUse[0].matcher, ASK_MATCHER);
   assert.ok(!spare.argv.includes('--permission-mode'));
   const r = await ask(th, null);
-  assert.match(r.done.text, /^結論：10月に売上が伸びた/);
+  assert.match(r.done.text, /^10月に売上が伸びた/);
   assert.deepEqual([r.done.model, r.done.effort], ['', 'low']);
   const first = turns(s)[0];
   assert.equal(first.pid, spare.pid);

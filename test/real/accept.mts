@@ -324,13 +324,14 @@ async function watchAnswer(page: Page, tag: string, clickedAt: number, ms = 240_
   const end = Date.now() + ms;
   for (;;) {
     const st = await page.evaluate(() => {
-      const lead = document.querySelector('.ans-lead')?.textContent ?? '';
       const body = document.querySelector('.md.streaming')?.textContent ?? '';
+      // 答えが届いたら、最初のカードの本文の1行目
+      const lead = document.querySelector('#regen') ? ((document.querySelector('#tc-body')?.textContent ?? '').trim().split('\n')[0] ?? '') : '';
       const streaming = !!document.querySelector('.md.streaming') || !!document.querySelector('.pending');
       const err = document.querySelector('.msg.error')?.textContent ?? '';
-      // 答えが届くと、最初のカードの上に元の質問の枠が出る
-      const ready = !!document.querySelector('#ans-head');
-      return { len: lead.length + body.length, streaming, err, ready, lead };
+      // 答えが届くと、カードの末尾に作り直しのリンクが出る
+      const ready = !!document.querySelector('#regen');
+      return { len: body.length, streaming, err, ready, lead };
     });
     const now = Date.now();
     if (!samples.length || samples[samples.length - 1][1] !== st.len) samples.push([now - clickedAt, st.len]);
@@ -505,7 +506,7 @@ async function main() {
         await page.waitForSelector('.crumbs .here');
         const tag = '[R3]';
         const t = Date.now();
-        await ask(page, `${tag} この画面の元の答えの1行目（「結論：」で始まる行）を、一字一句そのまま書き写してください。ほかは書かないでください。`);
+        await ask(page, `${tag} この画面の元の答えの1行目を、一字一句そのまま書き写してください。ほかは書かないでください。`);
         const w = await watchAnswer(page, tag, t);
         const p = await waitProc(tag);
         const turn = turnOf(p, tag);
@@ -572,7 +573,7 @@ async function main() {
           const p = procWith(tag);
           return p && turnOf(p, tag).textDeltaEvents >= 2;
         }, 120_000, '届く途中の文字');
-        await page.waitForSelector('.md.streaming, .ans-lead', { timeout: 30_000 });
+        await page.waitForSelector('.md.streaming, #regen', { timeout: 30_000 });
         const reloadAt = Date.now();
         await page.reload();
         await page.waitForSelector('#tc-title');
@@ -890,9 +891,10 @@ async function watchAnswerHere(page: Page, since: number, ms = 240_000): Promise
   const end = Date.now() + ms;
   for (;;) {
     const st = await page.evaluate(() => {
-      const lead = document.querySelector('.ans-lead')?.textContent ?? '';
       const body = document.querySelector('.md.streaming')?.textContent ?? '';
-      return { len: lead.length + body.length, err: document.querySelector('.msg.error')?.textContent ?? '', ready: !!document.querySelector('#ans-head'), lead };
+      const ready = !!document.querySelector('#regen');
+      const lead = ready ? ((document.querySelector('#tc-body')?.textContent ?? '').trim().split('\n')[0] ?? '') : '';
+      return { len: body.length, err: document.querySelector('.msg.error')?.textContent ?? '', ready, lead };
     });
     const now = Date.now();
     if (!samples.length || samples[samples.length - 1][1] !== st.len) samples.push([now - since, st.len]);

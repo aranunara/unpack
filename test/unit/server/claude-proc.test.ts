@@ -56,7 +56,7 @@ for (const [name, make] of impls) {
       const inits: number[] = [];
       const a = await p.turn('この部分は要するに何', hooks({ deltas, inits }));
       assert.ok(a.ok);
-      assert.match(a.text, /^結論：10月に売上が伸びた/);
+      assert.match(a.text, /^10月に売上が伸びた/);
       assert.equal(deltas.join(''), a.text);
       assert.ok(deltas.length > 1);
       assert.equal(a.costUsd, 0.01);
@@ -145,7 +145,7 @@ describe('常駐だけ', () => {
     assert.equal((await r).ok, false);
     assert.equal(p.alive, true);
     const b = await p.turn('要するに', hooks());
-    assert.ok(b.ok && b.text.startsWith('結論：10月'));
+    assert.ok(b.ok && b.text.startsWith('10月'));
     assert.deepEqual(s.log().filter((e) => e.kind === 'interrupt' || e.kind === 'signal').map((e) => e.kind), ['interrupt']);
   });
 

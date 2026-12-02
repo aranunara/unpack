@@ -40,6 +40,9 @@ test('指示は求められたときだけ、本文の先頭に入れる', () =>
   const withI = composeTurn(p, true);
   assert.ok(withI.startsWith(`${INSTRUCTIONS_OPEN}\n${INSTRUCTIONS}\n${INSTRUCTIONS_CLOSE}\n\n`));
   assert.ok(INSTRUCTIONS.includes('コマンドの実行は、ユーザーが承認したSQLを実行するときだけ'));
+  // 答えに「結論：」の1行を書かせない（画面に出す所が無い）。後ろの書き直しだけは、何が変わったかを1行目に書かせる
+  assert.ok(!INSTRUCTIONS.includes('結論：'));
+  assert.ok(!promptText({ kind: 'regen', instruction: '短く' }).includes('結論'));
   assert.equal(composeTurn(p, false), promptText(p));
 });
 
