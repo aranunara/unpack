@@ -15,6 +15,14 @@ export interface ComposeTopic {
   conclusion?: string;
 }
 
+// 答えの画面のトピックごとの結論。チャットの verdict と conclusion は、ここから導いたもの。
+// 答えの画面のカードが2枚以上のときだけ渡す
+export interface ComposeReply {
+  title: string;
+  verdict: Verdict;
+  conclusion: string;
+}
+
 // 本筋の画面のチャット（作った順）
 export interface ComposeChat {
   topic: string;
@@ -24,6 +32,7 @@ export interface ComposeChat {
   quote?: string;
   question?: string;
   action: AskAction;
+  replies?: ComposeReply[];
 }
 
 const VERDICT_LABEL: Record<Verdict, string> = { ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
@@ -76,8 +85,13 @@ export function collectConclusions(topics: ComposeTopic[], chats: ComposeChat[])
   return items;
 }
 
+// 答えの画面のトピックの結論があれば、チャットの行には種類だけを書き、トピックごとの行を下に足す
+const multi = (c: ComposeChat): boolean => (c.replies?.length ?? 0) > 0;
+
 const chatLine = (c: ComposeChat): string =>
-  `「${chatLabel(c, 40)}」→ ${VERDICT_LABEL[c.verdict as Verdict]}${c.conclusion ? `：${c.conclusion}` : ''}`;
+  `「${chatLabel(c, 40)}」→ ${VERDICT_LABEL[c.verdict as Verdict]}${c.conclusion && !multi(c) ? `：${c.conclusion}` : ''}`;
+
+export const replyLine = (r: ComposeReply): string => `【${r.title}】${VERDICT_LABEL[r.verdict]}${r.conclusion ? `：${r.conclusion}` : ''}`;
 
 export function composeReturn(topics: ComposeTopic[], chats: ComposeChat[], note: string): string {
   const items = collectConclusions(topics, chats);
@@ -90,9 +104,12 @@ export function composeReturn(topics: ComposeTopic[], chats: ComposeChat[], note
     const lines: string[] = [];
     if (!x.chats.length) {
       const h = firstSentence(x.t.body, 50);
-      if (h) lines.push(`トピックの冒頭：「${h}」`);
+      if (h) lines.push(`   - トピックの冒頭：「${h}」`);
     }
-    x.chats.forEach((c) => lines.push(`${chatLine(c)}${c.quote ? `（本筋の該当箇所：「${short(c.quote, 50)}」）` : ''}`));
+    x.chats.forEach((c) => {
+      lines.push(`   - ${chatLine(c)}${c.quote ? `（本筋の該当箇所：「${short(c.quote, 50)}」）` : ''}`);
+      if (multi(c)) c.replies!.forEach((r) => lines.push(`     - ${replyLine(r)}`));
+    });
     return lines;
   };
   const section = (title: string, list: ConclusionItem[], numbered: boolean) => {
@@ -100,7 +117,7 @@ export function composeReturn(topics: ComposeTopic[], chats: ComposeChat[], note
     out.push('', `## ${title}`);
     list.forEach((x, i) => {
       out.push(`${numbered ? `${i + 1}.` : '-'} ${head(x)}`);
-      subs(x).forEach((l) => out.push(`   - ${l}`));
+      subs(x).forEach((l) => out.push(l));
     });
   };
   section('直してほしいこと', items.filter((x) => x.verdict === 'fix'), true);

@@ -144,8 +144,6 @@ export function parsePrompt(v: unknown): Prompt | null {
         anchor: clampAnchor(p.anchor),
         ...(str(p.question) ? { question: p.question } : {}),
       };
-    case 'conclude':
-      return str(p.anchor) ? { kind: 'conclude', anchor: clampAnchor(p.anchor) } : null;
     case 'regen':
       return str(p.instruction) ? { kind: 'regen', instruction: p.instruction } : null;
     case 'rework': {

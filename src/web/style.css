@@ -266,7 +266,7 @@ details.result > summary { font-family: var(--font); margin-bottom: 8px; }
 #talk { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
 .talk-head { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; }
 .talk-head h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 500; }
-/* 検討の出どころ（右の欄のいちばん上） */
+/* 聞いた所の引用（答えの画面の最初のカードの上と、生成中の画面） */
 .ex-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--raised);
   font-family: var(--serif); font-size: 13px; line-height: 20px; color: var(--ink-2); text-align: left; white-space: pre-wrap; cursor: pointer; }
 .ex-quote.code { font-family: var(--mono); font-size: 12px; }
@@ -292,9 +292,6 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .impact-line { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; border-radius: 8px; background: var(--fix-bg); color: var(--fix); font-size: 13px; line-height: 20px; }
-.impact-line span { flex: 1; }
-.impact-line button { flex: none; border-color: rgba(192, 69, 43, .3); color: var(--fix); background: rgba(255, 255, 255, .6); }
-.impact-line button:hover { background: #fff; color: var(--fix); }
 .msg.error { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--fix); background: var(--fix-bg); color: #8e3523; font-size: 13px; line-height: 20px; white-space: pre-wrap; }
 
 .composer { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface); }
@@ -302,7 +299,7 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .quote-chip span { flex: 1; font-family: var(--serif); font-size: 12px; line-height: 20px; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; }
 .composer-row { display: flex; gap: 8px; align-items: flex-end; }
 #ask-input { flex: 1; min-width: 0; resize: none; max-height: 160px; font-size: 14px; line-height: 22px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
-#ask-input:focus, #cv-text:focus, #ctx-text:focus, #regen-text:focus, #sm-note:focus { border-color: rgba(31, 27, 22, .45); outline: none; box-shadow: 0 0 0 4px rgba(31, 27, 22, .06); }
+#ask-input:focus, #cv-text:focus, #regen-text:focus, #sm-note:focus { border-color: rgba(31, 27, 22, .45); outline: none; box-shadow: 0 0 0 4px rgba(31, 27, 22, .06); }
 .btn-send { flex: none; height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 500; }
 .btn-send:hover:not(:disabled) { background: #3a342c; }
 .btn-send:disabled { opacity: .35; cursor: default; }
@@ -316,30 +313,28 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .vd-type[aria-checked="true"].v-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
 .vd-type[aria-checked="true"].v-fix { background: var(--fix-bg); border-color: var(--fix); color: var(--fix); }
 .vd-type[aria-checked="true"].v-ask { background: var(--ask-bg); border-color: var(--ask); color: var(--ask); }
-.vd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.vd-actions:has(> :not([hidden])) { display: flex; }
-.vd-actions:not(:has(> :not([hidden]))) { display: none; }
-/* 結論の1行（カードの結論・この画面の結論）と、作り直しの指示 */
-#cv-text, #ctx-text, #regen-text { width: 100%; height: 36px; font-family: var(--serif); font-size: 14px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+/* カードの結論の1行と、作り直しの指示 */
+#cv-text, #regen-text { width: 100%; height: 36px; font-family: var(--serif); font-size: 14px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
 
 /* このトピック（カード）の結論。カードの下に置く */
 .card-verdict { margin-top: 24px; padding: 16px; border-radius: 8px; background: var(--raised); }
 
-/* 子の画面の右の上：元の質問と、この画面の結論 */
-.ctx { padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--raised); display: flex; flex-direction: column; gap: 8px; max-height: 55%; overflow-y: auto; }
-.ctx-label { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
-.ctx-question { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
-.ctx .ans-lead { font-size: 14px; font-weight: 400; color: var(--ink-2); }
-.ctx .vd-head { margin: 8px 0 0; }
-.ctx .vd-types { margin-bottom: 0; }
-.ctx .vd-actions { margin-top: 0; }
-.ctx-regen > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
-.ctx-regen > summary:hover { color: var(--ink); }
-.ctx-regen > summary::-webkit-details-marker { display: none; }
-.ctx-regen > summary::before { content: ""; width: 12px; height: 12px; background: currentColor; transition: transform 150ms var(--ease);
+/* 答えの画面で、ここで付けた結論が元の質問への返事になることの知らせ */
+.cv-hint { margin: 0 0 8px; font-size: 12px; line-height: 18px; color: var(--ink-3); }
+
+/* 答えの画面の最初のカードの上：元の質問・「結論：」の1行・本筋への影響・作り直し */
+.ans-head { margin: 0 0 24px; padding: 12px 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 8px; }
+.ah-question { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.ah-label { display: block; margin-bottom: 4px; font-family: var(--font); font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.ans-head .ex-quote { background: var(--surface); }
+.tc-wait .ans-lead { margin: 0 0 8px; }
+.ah-regen > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
+.ah-regen > summary:hover { color: var(--ink); }
+.ah-regen > summary::-webkit-details-marker { display: none; }
+.ah-regen > summary::before { content: ""; width: 12px; height: 12px; background: currentColor; transition: transform 150ms var(--ease);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.ctx-regen[open] > summary::before { transform: rotate(90deg); }
+.ah-regen[open] > summary::before { transform: rotate(90deg); }
 .regen-row { display: flex; gap: 8px; margin-top: 8px; }
 .regen-row #regen-text { flex: 1; min-width: 0; }
 .regen-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--fix); }
@@ -354,8 +349,6 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .chat-item:hover { background: var(--raised); border-color: var(--line-strong); }
 .chat-item.unread { border-color: var(--line-strong); }
 .chat-item.unread .ex-status { color: var(--ink); font-weight: 500; }
-.returned-note { padding: 8px 12px; border-radius: 8px; background: var(--ok-bg); color: var(--ink-2); font-size: 13px; line-height: 20px; }
-.returned-note strong { display: block; color: var(--ok); font-weight: 500; }
 
 /* 生成中の画面 */
 .rail-wait { margin: 8px 12px; font-size: 13px; color: var(--ink-3); }

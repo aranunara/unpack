@@ -31,7 +31,6 @@ export function answer(p: Partial<ParsedAnswer> & { bodies?: string[] } = {}): P
     summary: p.summary ?? '最初の文。',
     impact: p.impact ?? '',
     topics: p.topics ?? bodies.map((b, i) => src(bodies.length === 1 ? '本筋' : `話${i + 1}`, b)),
-    short: p.short ?? false,
   };
 }
 

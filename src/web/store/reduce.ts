@@ -13,6 +13,7 @@ import {
   currentTopic,
   firstSql,
   pathOf,
+  screenConclusion,
   worstVerdict,
 } from './selectors.ts';
 import type {
@@ -55,7 +56,6 @@ export function emptyState(): State {
     bootId: null,
     costTotalUsd: null,
     serverTotalUsd: null,
-    lastReturned: null,
     early: {},
   };
 }
@@ -99,16 +99,6 @@ export function reduce(st: State, a: Action): State {
       return editTarget(st, a.target, (o) => (o.conclusion === a.text ? null : { conclusion: a.text }));
     case 'draftTopicConclusion':
       return draftTopicConclusion(st);
-    case 'draftScreenConclusion':
-      return draftScreenConclusion(st);
-    case 'returnChat':
-      return returnChat(st);
-    case 'quickReturn': {
-      const s = currentScreen(st);
-      const c = chatOf(st, s);
-      if (!s || !c || s.status !== 'ready') return st;
-      return returnChat(putChat(st, { ...c, verdict: 'ok', conclusion: c.conclusion.trim() ? c.conclusion : s.lead }));
-    }
     case 'regenerate':
       return regenerate(st, a.instruction);
     case 'disarmRegen': {
@@ -180,15 +170,11 @@ function editTopic(st: State, screenId: string, topicId: string, f: (t: Topic) =
 type Conclusion = Pick<Topic, 'verdict' | 'conclusion'>;
 
 function editTarget(st: State, target: Target, f: (o: Conclusion) => Partial<Conclusion> | null): State {
-  if (target.kind === 'topic') {
-    return editTopic(st, target.screen, target.topic, (t) => {
-      const p = f(t);
-      return p ? { ...t, ...p } : t;
-    });
-  }
-  const c = st.chats[target.chat];
-  const p = c ? f(c) : null;
-  return c && p ? putChat(st, { ...c, ...p }) : st;
+  const next = editTopic(st, target.screen, target.topic, (t) => {
+    const p = f(t);
+    return p ? { ...t, ...p } : t;
+  });
+  return next === st ? st : syncChat(next, target.screen);
 }
 
 function newTopic(id: string, src: TopicSource): Topic {
@@ -211,7 +197,6 @@ function newScreen(id: string, p: Partial<Screen>): Screen {
     answer: '',
     lead: '',
     impact: '',
-    quick: false,
     version: 0,
     reworking: null,
     reworkThread: null,
@@ -328,11 +313,10 @@ function ask(st: State, action: Chat['action'], quote: Quote | null, question: s
     model: st.prefs.model,
     effort: st.prefs.effort,
     unread: false,
-    drafting: false,
     costUsd: null,
   };
   const child = newScreen(sid, { parent: { screen: s.id, chat: cid }, label: chatLabel(c), status: 'loading' });
-  const next = putScreen(putChat({ ...st, seq: st.seq + 2, lastReturned: null }, c), child);
+  const next = putScreen(putChat({ ...st, seq: st.seq + 2 }, c), child);
   return addAskJob(next, c, t, quote, parentChat?.threadId ?? null);
 }
 
@@ -357,46 +341,32 @@ function retry(st: State, chatId: string): State {
 
 // ---------- 結論 ----------
 
-// このトピックで結論を返したチャットの結論を束ねる。Claude を呼ばない（app.js:1428-1437）
+// このトピックのチャットの結論を束ねる。Claude を呼ばない（app.js:1428-1437）
 function draftTopicConclusion(st: State): State {
   const s = currentScreen(st);
   const t = currentTopic(s);
   if (!s || !t) return st;
-  const done = chatsIn(st, s.id, t.id).filter((c) => c.status === 'done' && (c.verdict || c.conclusion));
+  const done = chatsIn(st, s.id, t.id).filter((c) => c.status === 'done' && c.verdict);
   if (!done.length) return st;
-  const verdict = worstVerdict(done.map((c) => c.verdict ?? 'ok'));
-  const conclusion = done.filter((c) => (c.verdict ?? 'ok') === verdict).map((c) => c.conclusion).filter(Boolean).join(' / ');
-  return editTopic(st, s.id, t.id, (x) => ({ ...x, verdict, conclusion }));
+  const verdict = worstVerdict(done.map((c) => c.verdict!));
+  const conclusion = done.filter((c) => c.verdict === verdict).map((c) => c.conclusion).filter(Boolean).join(' / ');
+  return syncChat(editTopic(st, s.id, t.id, (x) => ({ ...x, verdict, conclusion })), s.id);
 }
 
-// 画面の結論を、同じスレッドに続けて下書きさせる（app.js:1404-1426）
-function draftScreenConclusion(st: State): State {
-  const s = currentScreen(st);
+// 答えの画面のトピックの結論から、その画面を作ったチャットの結論と状態を導き直す。
+// 結論が1つでもあれば done、無くなれば見ている間は open、見ていなければ pending。
+// 「直してほしい」になったら親の画面の後ろのカードに前提の変化を出し、外れたら消す（app.js:1252-1262）
+function syncChat(st: State, screenId: string): State {
+  const s = st.screens[screenId];
   const c = chatOf(st, s);
-  if (!s || !c || !c.threadId || c.drafting) return st;
-  const notes = [
-    ...s.topics.filter((t) => t.verdict).map((t) => `- カード「${t.title}」：${VERDICT_LABEL[t.verdict!]}${t.conclusion ? `：${t.conclusion}` : ''}`),
-    ...chatsIn(st, s.id)
-      .filter((x) => x.status === 'done' && x.verdict)
-      .map((x) => `- 質問「${chatLabel(x, 40)}」：${VERDICT_LABEL[x.verdict!]}${x.conclusion ? `：${x.conclusion}` : ''}`),
-  ];
-  const anchor = `質問「${chatLabel(c, 60)}」への答えについての議論。${notes.length ? `この画面で出た結論：\n${notes.join('\n')}` : ''}`;
-  const next = putChat(st, { ...c, drafting: true });
-  return addJob(next, { kind: 'conclude', request: { api: 'turns', threadId: c.threadId, body: { prompt: { kind: 'conclude', anchor }, ...choice(st) } }, screen: s.id, chat: c.id });
-}
-
-// 画面の結論を返して1つ上の画面に戻る。「直してほしい」なら後ろのカードに前提の変化を出す（app.js:1236-1262）
-function returnChat(st: State): State {
-  const s = currentScreen(st);
-  const c = chatOf(st, s);
-  if (!s || !s.parent || !c) return st;
-  if (!c.verdict && !c.conclusion.trim()) return st;
-  const nc: Chat = { ...c, verdict: c.verdict ?? 'ok', status: 'done' };
-  let next: State = { ...putChat(st, nc), lastReturned: c.id, currentId: s.parent.screen };
-  const p = next.screens[s.parent.screen];
-  if (!p) return next;
-  if (p.topics.some((x) => x.id === c.topic)) next = putScreen(next, { ...p, current: c.topic });
-  if (nc.verdict === 'fix') next = markPremise(next, p.id, nc);
+  if (!s || !s.parent || !c || c.status === 'loading' || c.status === 'error') return st;
+  const d = screenConclusion(s);
+  const status = d.verdict ? 'done' : c.status !== 'done' ? c.status : st.currentId === s.id ? 'open' : 'pending';
+  if (d.verdict === c.verdict && d.conclusion === c.conclusion && status === c.status) return st;
+  let next = putChat(st, { ...c, ...d, status });
+  if (!next.screens[s.parent.screen]) return next;
+  if (d.verdict === 'fix' && c.verdict !== 'fix') next = markPremise(next, s.parent.screen, next.chats[c.id]);
+  else if (d.verdict !== 'fix' && c.verdict === 'fix') next = clearPremise(next, s.parent.screen, c.id);
   return next;
 }
 
@@ -458,7 +428,7 @@ function discardChats(st: State, chatIds: string[]): State {
     jobs[j.id] = { ...j, orphan: true, request: null };
     if (j.jobId && !cancels.includes(j.jobId)) cancels.push(j.jobId);
   }
-  return { ...st, chats, screens, jobs, cancels, lastReturned: st.lastReturned && goneChats.has(st.lastReturned) ? null : st.lastReturned };
+  return { ...st, chats, screens, jobs, cancels };
 }
 
 // 答えの画面を作り直す。消える結論とチャットがあれば2回押しで確かめる（app.js:1439-1484）
@@ -469,7 +439,8 @@ function regenerate(st: State, instruction: string): State {
   const lost: Lost = { verdicts: s.topics.filter((t) => t.verdict).length, chats: chatsIn(st, s.id).length };
   if ((lost.verdicts || lost.chats) && !s.regenArmed) return putScreen(st, { ...s, regenArmed: lost });
   let next = discardChats(st, chatsIn(st, s.id).map((x) => x.id));
-  next = putScreen(next, { ...next.screens[s.id], regenArmed: null, status: 'loading' });
+  // この画面の結論は作り直しで消えるので、チャットの結論からも外す
+  next = syncChat(putScreen(next, { ...next.screens[s.id], regenArmed: null, status: 'loading' }), s.id);
   const prompt: Prompt = { kind: 'regen', instruction: instruction.trim() || REGEN_DEFAULT };
   return addJob(next, { kind: 'regen', request: { api: 'turns', threadId: c.threadId, body: { prompt, ...choice(st) } }, screen: s.id, chat: c.id });
 }
@@ -604,7 +575,7 @@ function settle(st: State, j: Job, ev: Settled, at: number, ack: boolean): State
 // 呼ぶ側が分けずに渡したときの最小の形
 function fallbackAnswer(text: string): ParsedAnswer {
   const body = text.trim();
-  return { lead: '', summary: '', impact: '', topics: body ? [{ title: '本筋', gist: '', gistAuto: true, body }] : [], short: body.length <= 300 };
+  return { lead: '', summary: '', impact: '', topics: body ? [{ title: '本筋', gist: '', gistAuto: true, body }] : [] };
 }
 
 function applyFailed(st: State, j: Job, message: string, at: number): State {
@@ -614,11 +585,6 @@ function applyFailed(st: State, j: Job, message: string, at: number): State {
     case 'ask': {
       let next = c ? putChat(st, { ...c, status: 'error' }) : st;
       if (s) next = putScreen(next, { ...s, status: 'error', error: message });
-      return next;
-    }
-    case 'conclude': {
-      let next = c ? putChat(st, { ...c, drafting: false }) : st;
-      if (s) next = putScreen(next, { ...s, error: message });
       return next;
     }
     case 'regen':
@@ -647,6 +613,8 @@ function applyDone(st: State, j: Job, text: string, ans: ParsedAnswer, used: Mod
       // その画面を見ていなければ、開くまで「答えが届きました」として待たせる
       const viewing = next.currentId === s.id;
       next = putChat(next, { ...next.chats[c.id], status: viewing ? 'open' : 'pending', unread: !viewing, model: used.model, effort: used.effort });
+      // 聞き直す前の結論が残っていれば外す
+      next = syncChat(next, s.id);
       if (next.autoRun) {
         for (const t of next.screens[s.id].topics) {
           const sql = firstSql(t.body);
@@ -654,16 +622,6 @@ function applyDone(st: State, j: Job, text: string, ans: ParsedAnswer, used: Mod
         }
       }
       return next;
-    }
-    case 'conclude': {
-      if (!c) return st;
-      const line = text.split('\n').map((x) => x.trim()).find(Boolean) ?? '';
-      const m = line.replace(/\*\*/g, '').match(/^「?(分かった|直してほしい|問いが残る)[：:]\s*(.+?)」?$/);
-      if (m) {
-        const verdict = (Object.keys(VERDICT_LABEL) as (keyof typeof VERDICT_LABEL)[]).find((k) => VERDICT_LABEL[k] === m[1])!;
-        return putChat(st, { ...c, drafting: false, verdict, conclusion: m[2].trim() });
-      }
-      return putChat(st, { ...c, drafting: false, conclusion: line, verdict: c.verdict ?? 'ok' });
     }
     case 'regen':
       return s ? buildFromAnswer(st, s.id, text, ans) : st;
@@ -679,7 +637,8 @@ function applyDone(st: State, j: Job, text: string, ans: ParsedAnswer, used: Mod
       const rewritten = ans.lead || '前提を変えて書き直しました。';
       const fresh = ans.topics.map((p) => ({ ...newTopic(`t${++seq}`, p.title === '本筋' ? { ...p, title: '書き直した話' } : p), rewritten }));
       const head = s.topics.slice(0, idx + 1).map((t, i) => (i === idx ? without(t, 'rework') : t));
-      return { ...putScreen(next, { ...next.screens[s.id], topics: [...head, ...fresh], version: s.version + 1 }), seq };
+      // 答えの画面では、消えた後ろのカードの結論をチャットの結論から外す
+      return syncChat({ ...putScreen(next, { ...next.screens[s.id], topics: [...head, ...fresh], version: s.version + 1 }), seq }, s.id);
     }
     case 'sql':
       return editTopic(st, j.screen, j.topic ?? '', (t) => ({
@@ -690,7 +649,7 @@ function applyDone(st: State, j: Job, text: string, ans: ParsedAnswer, used: Mod
   }
 }
 
-// 答えから画面を作る。短い答えは「分かったので戻る」で戻れるようにし、本筋への影響があれば「直してほしい」にしておく（app.js:1214-1234）
+// 答えから画面を作る（app.js:1214-1234）。結論は付けない。作り直しなら、前の結論をチャットから外す
 function buildFromAnswer(st: State, screenId: string, text: string, a: ParsedAnswer): State {
   const s = st.screens[screenId];
   const c = chatOf(st, s);
@@ -699,18 +658,11 @@ function buildFromAnswer(st: State, screenId: string, text: string, a: ParsedAns
   const topics = sources.map((p) => newTopic(`t${++seq}`, p.title === '本筋' ? { ...p, title: c ? chatLabel(c, 30) : '答え' } : p));
   topics[0] = { ...topics[0], seen: true };
   const lead = a.lead || a.summary;
-  const quick = a.short && topics.length === 1 && !a.impact;
-  let next: State = {
-    ...putScreen(st, { ...s, answer: text, lead, impact: a.impact, topics, current: topics[0].id, status: 'ready', error: '', version: s.version + 1, quick, regenArmed: null }),
+  const next: State = {
+    ...putScreen(st, { ...s, answer: text, lead, impact: a.impact, topics, current: topics[0].id, status: 'ready', error: '', version: s.version + 1, regenArmed: null }),
     seq,
   };
-  if (c) {
-    let nc = c;
-    if (quick && !nc.conclusion) nc = { ...nc, conclusion: lead };
-    if (a.impact && !nc.verdict) nc = { ...nc, verdict: 'fix', conclusion: nc.conclusion || a.impact };
-    if (nc !== c) next = putChat(next, nc);
-  }
-  return next;
+  return syncChat(next, screenId);
 }
 
 // 読み戻したときに、送ったかどうか分からない要求を失敗にする（4.2。jobId のあるものは hello で決める）

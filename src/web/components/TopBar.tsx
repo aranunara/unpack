@@ -3,7 +3,7 @@ import { Fragment } from 'preact';
 import { app, goScreen, setTalk, ui } from '../app.ts';
 import { collectConclusions } from '../doc/compose.ts';
 import { formatUsd } from '../md/text.ts';
-import { chatLabel, chatsIn, pathOf, progress, rootScreen, short, type State } from '../store/index.ts';
+import { chatLabel, chatsIn, pathOf, progress, repliesOf, rootScreen, short, type State } from '../store/index.ts';
 import { Icon } from './icons.tsx';
 
 function Crumbs({ st }: { st: State }) {
@@ -51,11 +51,17 @@ function Crumbs({ st }: { st: State }) {
   );
 }
 
+// 本筋の画面のチャットに、答えの画面のトピックごとの結論を添える
+export function rootChats(st: State) {
+  const root = rootScreen(st);
+  return root ? chatsIn(st, root.id).map((c) => ({ ...c, replies: repliesOf(st, c) })) : [];
+}
+
 // 本筋の画面のトピックとチャットから、送る結論を集める（doc/compose.ts と同じ数え方）
 export function rootConclusions(st: State) {
   const root = rootScreen(st);
   if (!root) return [];
-  return collectConclusions(root.topics, chatsIn(st, root.id));
+  return collectConclusions(root.topics, rootChats(st));
 }
 
 export function TopBar() {

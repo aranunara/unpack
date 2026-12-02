@@ -31,11 +31,11 @@ const broken: StorageLike = {
 };
 
 describe('保存と読み戻し', () => {
-  test('鍵は unpack:v2', () => {
+  test('鍵は unpack:v3', () => {
     const m = memory();
     assert.equal(save(m, started()), true);
     assert.deepEqual(Object.keys(m.data), [STORE_KEY]);
-    assert.equal(STORE_KEY, 'unpack:v2');
+    assert.equal(STORE_KEY, 'unpack:v3');
   });
 
   test('往復で同じ状態に戻る', () => {

@@ -3,7 +3,8 @@
 import { failUnsent } from './reduce.ts';
 import type { Screen, State, StorageLike } from './types.ts';
 
-export const STORE_KEY = 'unpack:v2';
+// v3：チャットの結論を答えの画面のトピックから導く形に変えた。v2 の保存は形が違うので読まない
+export const STORE_KEY = 'unpack:v3';
 
 interface Saved {
   hash: string;

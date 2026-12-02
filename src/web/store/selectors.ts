@@ -69,6 +69,29 @@ const VERDICT_RANK: Record<Verdict, number> = { fix: 3, ask: 2, ok: 1 };
 export const worstVerdict = (list: Verdict[]): Verdict | null =>
   list.slice().sort((a, b) => VERDICT_RANK[b] - VERDICT_RANK[a])[0] ?? null;
 
+// 答えの画面のトピックの結論から、その画面を作ったチャットの結論を導く。
+// 一番重い種類と、その種類のトピックの結論を「 / 」でつなぐ（draftTopicConclusion と同じ束ね方）
+export function screenConclusion(s: Screen | undefined): { verdict: Verdict | null; conclusion: string } {
+  const done = s && s.status === 'ready' ? s.topics.filter((t) => t.verdict) : [];
+  const verdict = worstVerdict(done.map((t) => t.verdict!));
+  if (!verdict) return { verdict: null, conclusion: '' };
+  const conclusion = done.filter((t) => t.verdict === verdict).map((t) => t.conclusion.trim()).filter(Boolean).join(' / ');
+  return { verdict, conclusion };
+}
+
+// 送る文に載せる、答えの画面のトピックごとの結論。1枚だけの答えは題がチャットの名前と同じなので返さない
+export interface Reply {
+  title: string;
+  verdict: Verdict;
+  conclusion: string;
+}
+
+export function repliesOf(st: State, c: Chat): Reply[] {
+  const s = st.screens[c.child];
+  if (!s || s.status !== 'ready' || s.topics.length < 2) return [];
+  return s.topics.filter((t) => t.verdict).map((t) => ({ title: t.title, verdict: t.verdict!, conclusion: t.conclusion.trim() }));
+}
+
 // 考え中の数（上のバー）
 export const pendingCount = (st: State): number => Object.values(st.jobs).filter((j) => !j.orphan).length;
 

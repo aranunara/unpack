@@ -13,7 +13,6 @@ export const NOTE_LABEL = '\n\n補足（本文の外。カードの要点の下�
 // 偽の claude の判定語。それぞれ、対応する文に必ず入る
 export const MARKS = {
   sql: '実行を承認しました',
-  conclude: '結論として1行',
   diagram: '図で説明',
   data: 'データで確かめたい',
   review: 'レビューしてください',
@@ -30,7 +29,7 @@ export const INSTRUCTIONS = [
   'コマンドの実行は、ユーザーが承認したSQLを実行するときだけ行ってください。それ以外では実行しないでください。',
   'ユーザーは本筋をトピックごとのカードに分けて、1枚ずつ読んでいます。あなたの答えは、そのまま新しい画面になり、見出し（##）ごとにカードに分けて1枚ずつ見せます。',
   '読む人の負担を最小にするため、日本語で、次の形で答えてください。',
-  '1行目は「結論：」で始め、問いへの答えを1文で書く。この1行は画面の横に出る。',
+  '1行目は「結論：」で始め、問いへの答えを1文で書く。この1行は答えの最初のカードの上に出る。',
   '短い答えなら、結論のあとに要点を3つまでの短い箇条書きで書くだけでよい。',
   '長くなるときは、話ごとに「## 見出し」で区切る。1つの見出しの下は3〜8行にとどめ、1文1行で書く。見出しは、その話の中身が分かる短い名前にする。',
   '1つの答えでは、聞かれた1つの話だけをする。',
@@ -78,17 +77,6 @@ const ASK: Record<AskAction, (anchor: string, q?: string) => string> = {
     ].join('\n') + target(anchor),
 };
 
-function conclude(anchor: string): string {
-  return (
-    [
-      'ここまでのこのトピックでの議論を、メインの作業セッションに返す結論として1行にまとめてください。',
-      '出力は次のどれかで始まる1行だけにすること：「分かった：」「直してほしい：」「問いが残る：」。',
-      '本筋の誤りや直すべき点が出ていれば「直してほしい」、疑問が解けていなければ「問いが残る」、それ以外は「分かった」。',
-      `${MARKS.conclude}、根拠を含めて80字以内。前置きは書かない。`,
-    ].join('\n') + target(anchor)
-  );
-}
-
 function regen(instruction: string): string {
   return `直前の答えを、次の指示に従って${MARKS.regen}。形はこれまでと同じにすること（1行目に結論、長いときは見出しで話ごとに区切る）。\n指示：${instruction}`;
 }
@@ -125,8 +113,6 @@ export function promptText(p: Prompt): string {
   switch (p.kind) {
     case 'ask':
       return ASK[p.action](p.anchor, p.question);
-    case 'conclude':
-      return conclude(p.anchor);
     case 'regen':
       return regen(p.instruction);
     case 'rework':

@@ -39,8 +39,6 @@ export interface ParsedAnswer {
   impact: string;
   // 本文が空なら []
   topics: TopicSource[];
-  // 本文の文字数が300以下（app.js:1232 の quick の判定）
-  short: boolean;
 }
 
 export interface SqlResult {
@@ -100,7 +98,6 @@ export interface Screen {
   answer: string;
   lead: string;
   impact: string;
-  quick: boolean;
   version: number;
   // 後ろを書き直しているトピックの ID
   reworking: string | null;
@@ -119,6 +116,7 @@ export interface Quote {
   from: string;
 }
 
+// verdict・conclusion・status の done は、答えの画面（child）のトピックの結論から reduce が導く（store/selectors.ts の screenConclusion）
 export interface Chat {
   id: string;
   screen: string;
@@ -137,7 +135,6 @@ export interface Chat {
   model: Model;
   effort: Effort;
   unread: boolean;
-  drafting: boolean;
   // このスレッドで届いた答えの費用の和（目安。3.10）
   costUsd: number | null;
 }
@@ -148,7 +145,7 @@ export interface Back {
   to: string;
 }
 
-export type JobKind = 'ask' | 'conclude' | 'regen' | 'rework' | 'sql';
+export type JobKind = 'ask' | 'regen' | 'rework' | 'sql';
 
 // outbox は送る前、posting は POST の応答待ち。queued・running は SSE の queued・started
 export type JobPhase = 'outbox' | 'posting' | 'queued' | 'running';
@@ -204,11 +201,10 @@ export interface State {
   costTotalUsd: number | null;
   // 最後に届いた DoneEvent.totalCostUsd。意味は api.ts で決まっていない
   serverTotalUsd: number | null;
-  lastReturned: string | null;
   early: Record<string, Early>;
 }
 
-export type Target = { kind: 'topic'; screen: string; topic: string } | { kind: 'chat'; chat: string };
+export type Target = { kind: 'topic'; screen: string; topic: string };
 
 export type Action =
   | { type: 'init'; hash: string; title: string; topics: TopicSource[]; fork: ForkChoices; autoRun: boolean }
@@ -223,9 +219,6 @@ export type Action =
   | { type: 'setVerdict'; target: Target; verdict: Verdict }
   | { type: 'setConclusion'; target: Target; text: string }
   | { type: 'draftTopicConclusion' }
-  | { type: 'draftScreenConclusion' }
-  | { type: 'returnChat' }
-  | { type: 'quickReturn' }
   | { type: 'regenerate'; instruction: string }
   | { type: 'disarmRegen'; screen: string }
   | { type: 'rework'; screen: string; topic: string }

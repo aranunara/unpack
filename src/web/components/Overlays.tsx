@@ -2,15 +2,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AskAction, DiffResponse } from '../../shared/api.ts';
 import { app, askAction, finish, goScreen, ui } from '../app.ts';
-import { chatLabel as composeLabel, composeReturn } from '../doc/compose.ts';
+import { chatLabel as composeLabel, composeReturn, replyLine } from '../doc/compose.ts';
 import { headMissingNote, headMissingOnGithub, githubUrl } from '../doc/source.ts';
 import { firstSentence } from '../doc/split.ts';
 import { CodeBlock } from '../md/CodeBlock.tsx';
-import { chatsIn, rootScreen, type Verdict } from '../store/index.ts';
+import { rootScreen, type Verdict } from '../store/index.ts';
 import { Icon, VERDICTS } from './icons.tsx';
 import { StateDot } from './Rail.tsx';
 import { ACTION_LABEL } from './Talk.tsx';
-import { rootConclusions } from './TopBar.tsx';
+import { rootChats, rootConclusions } from './TopBar.tsx';
 
 const SEL_MAIN: AskAction[] = ['question', 'gist', 'detail', 'diagram', 'term'];
 const SEL_MORE: AskAction[] = ['data', 'review'];
@@ -173,7 +173,7 @@ export function SubmitModal() {
   const root = rootScreen(st);
   if (!root) return null;
   const all = rootConclusions(st);
-  const text = composeReturn(root.topics, chatsIn(st, root.id), note);
+  const text = composeReturn(root.topics, rootChats(st), note);
   const none = root.topics.length - all.length;
   const pend = Object.values(st.chats).filter((c) => c.status === 'pending').length;
   const close = () => (ui.submit.value = false);
@@ -211,19 +211,27 @@ export function SubmitModal() {
                   >
                     <span class="t">{x.label}</span>
                     <span class="c">{x.text || (x.t.verdict ? VERDICTS[x.t.verdict].label : 'トピックの結論なし（チャットの結論だけを送ります）')}</span>
-                    {x.chats.map((c, i) => (
-                      <span key={i} class="sub">
-                        「{composeLabel(c, 40)}」→ {VERDICTS[c.verdict as Verdict].label}
-                        {c.conclusion ? `：${c.conclusion}` : ''}
-                      </span>
-                    ))}
+                    {x.chats.map((c, i) => {
+                      const replies = c.replies ?? [];
+                      return (
+                        <span key={i} class="sub">
+                          「{composeLabel(c, 40)}」→ {VERDICTS[c.verdict as Verdict].label}
+                          {c.conclusion && !replies.length ? `：${c.conclusion}` : ''}
+                          {replies.map((r, k) => (
+                            <span key={k} class="sub reply">
+                              {replyLine(r)}
+                            </span>
+                          ))}
+                        </span>
+                      );
+                    })}
                   </button>
                 ))}
               </section>
             );
           })}
           {!all.length ? (
-            <p class="sm-empty">まだ結論がありません。カードの下の「このトピックの結論」か、チャットで結論を返すと、ここに集まります。</p>
+            <p class="sm-empty">まだ結論がありません。カードの下の「このトピックの結論」を付けると、ここに集まります。答えの画面のカードに付けた結論は、聞いたチャットの結論として集まります。</p>
           ) : none ? (
             <p class="sm-empty">結論の無いトピック {none}件は送りません。</p>
           ) : null}

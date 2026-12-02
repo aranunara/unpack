@@ -324,11 +324,12 @@ async function watchAnswer(page: Page, tag: string, clickedAt: number, ms = 240_
   const end = Date.now() + ms;
   for (;;) {
     const st = await page.evaluate(() => {
-      const lead = document.querySelector('#ctx .ans-lead')?.textContent ?? '';
+      const lead = document.querySelector('.ans-lead')?.textContent ?? '';
       const body = document.querySelector('.md.streaming')?.textContent ?? '';
-      const streaming = !!document.querySelector('.md.streaming') || !!document.querySelector('#ctx .pending, .pending');
+      const streaming = !!document.querySelector('.md.streaming') || !!document.querySelector('.pending');
       const err = document.querySelector('.msg.error')?.textContent ?? '';
-      const ready = !!document.querySelector('.vd-head button:not([disabled])');
+      // 答えが届くと、最初のカードの上に元の質問の枠が出る
+      const ready = !!document.querySelector('#ans-head');
       return { len: lead.length + body.length, streaming, err, ready, lead };
     });
     const now = Date.now();
@@ -501,7 +502,7 @@ async function main() {
         await backToRoot(page);
         await page.click(topicItem('発注点の計算'));
         await page.click('.chat-item:has-text("[R1]")');
-        await page.waitForSelector('#ctx');
+        await page.waitForSelector('.crumbs .here');
         const tag = '[R3]';
         const t = Date.now();
         await ask(page, `${tag} この画面の元の答えの1行目（「結論：」で始まる行）を、一字一句そのまま書き写してください。ほかは書かないでください。`);
@@ -571,14 +572,14 @@ async function main() {
           const p = procWith(tag);
           return p && turnOf(p, tag).textDeltaEvents >= 2;
         }, 120_000, '届く途中の文字');
-        await page.waitForSelector('.md.streaming, #ctx .ans-lead', { timeout: 30_000 });
+        await page.waitForSelector('.md.streaming, .ans-lead', { timeout: 30_000 });
         const reloadAt = Date.now();
         await page.reload();
         await page.waitForSelector('#tc-title');
         const doneBefore = !!turnOf(procWith(tag)!, tag).result;
         // 読み込み直したら、開いていた答えの画面に戻るかどうかを見る。戻らなければ一覧から開く
         let w: Json;
-        if (await page.locator('#ctx').count()) {
+        if (await page.locator('.crumbs .here').count()) {
           w = await watchAnswerHere(page, reloadAt);
         } else {
           await page.click(topicItem('変えたこと'));
@@ -727,46 +728,6 @@ async function main() {
         const del = await page.$$eval('#dm-body .ln.del', (x) => x.map((e) => e.textContent));
         await page.keyboard.press('Escape');
         return { ok: add.some((s) => s?.includes('1.2')) && del.some((s) => s?.includes('1.1')), via, add, del };
-      },
-    });
-
-    steps.push({
-      id: 'x1',
-      title: '（追加）画面の結論を議論から下書きする（同じスレッドへの続き）',
-      run: async () => {
-        await backToRoot(page);
-        await page.click(topicItem('発注点の計算'));
-        await page.click('.chat-item:has-text("[R1]")');
-        await page.waitForSelector('#ctx');
-        const before = procs().map((p) => p.file);
-        const initial = await page.inputValue('#ctx-text');
-        const t = Date.now();
-        await page.click('.vd-head button:has-text("議論から下書き")');
-        // 下書きのターンが終わり、ボタンが元に戻るまで待つ
-        // 1問目のプロセスが止められていれば（本数の上限・5分）、--resume で起こし直したプロセスが受ける
-        await waitFor(() => {
-          const p = procWith('結論として1行');
-          return p && turnOf(p, '結論として1行').result;
-        }, 180_000, '下書きのターン');
-        await page.waitForSelector('.vd-head button:has-text("議論から下書き"):not([disabled])', { timeout: 30_000 });
-        const text = await page.inputValue('#ctx-text');
-        const p1 = procWith('[R1]')!;
-        const pc = procWith('結論として1行')!;
-        const r1Session = argOf(p1, '--session-id');
-        const newProcs = procs().filter((p) => !before.includes(p.file));
-        await backToRoot(page);
-        return {
-          ok: text.length > 0 && (pc === p1 || (argOf(pc, '--resume') === r1Session && !(pc.start.args as string[]).includes('--fork-session'))),
-          initial,
-          draft: text,
-          changed: text !== initial,
-          ms: Date.now() - t,
-          sameProcess: pc.file === p1.file,
-          resumedWithoutFork: pc !== p1 ? { resume: argOf(pc, '--resume'), r1Session } : null,
-          r1ProcExited: !!p1.lines.find((l) => l.kind === 'exit'),
-          newProcesses: newProcs.map((p) => p.file),
-          turn: turnOf(pc, '結論として1行'),
-        };
       },
     });
 
@@ -929,9 +890,9 @@ async function watchAnswerHere(page: Page, since: number, ms = 240_000): Promise
   const end = Date.now() + ms;
   for (;;) {
     const st = await page.evaluate(() => {
-      const lead = document.querySelector('#ctx .ans-lead')?.textContent ?? '';
+      const lead = document.querySelector('.ans-lead')?.textContent ?? '';
       const body = document.querySelector('.md.streaming')?.textContent ?? '';
-      return { len: lead.length + body.length, err: document.querySelector('.msg.error')?.textContent ?? '', ready: !!document.querySelector('.vd-head button:not([disabled])'), lead };
+      return { len: lead.length + body.length, err: document.querySelector('.msg.error')?.textContent ?? '', ready: !!document.querySelector('#ans-head'), lead };
     });
     const now = Date.now();
     if (!samples.length || samples[samples.length - 1][1] !== st.len) samples.push([now - since, st.len]);

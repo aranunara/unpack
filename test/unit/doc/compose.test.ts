@@ -45,3 +45,31 @@ test('composeReturn: 進行中のチャットと結論の無いチャットは�
   const cs = [chat(ts[0], { status: 'loading', verdict: 'ok' }), chat(ts[0], { verdict: null })];
   assert.equal(composeReturn(ts, cs, ''), '');
 });
+
+test('composeReturn: 答えの画面のトピックの結論があれば、トピックごとの行を足す', () => {
+  const ts = topics();
+  const cs = [
+    chat(ts[0], {
+      action: 'review',
+      quote: '最後に四捨五入する',
+      verdict: 'fix',
+      conclusion: '端数は切り捨て',
+      replies: [
+        { title: '端数の扱い', verdict: 'fix', conclusion: '端数は切り捨て' },
+        { title: '0円のとき', verdict: 'ok', conclusion: '' },
+      ],
+    }),
+    chat(ts[0], { action: 'detail', verdict: 'ask', conclusion: '比較が無い', replies: [{ title: '足りない比較', verdict: 'ask', conclusion: '比較が無い' }] }),
+    chat(ts[0], { action: 'gist', verdict: 'ok', conclusion: '要点は分かった', replies: [] }),
+  ];
+  const lines = composeReturn(ts, cs, '').split('\n');
+  const at = lines.findIndex((l) => l.includes('ここをレビューして'));
+  assert.match(lines[at], /→ 直してほしい（本筋の該当箇所：「最後に四捨五入する」）$/);
+  assert.equal(lines[at + 1], '     - 【端数の扱い】直してほしい：端数は切り捨て');
+  assert.equal(lines[at + 2], '     - 【0円のとき】分かった');
+  // 結論が1つでも、どのカードへの返事かを書く
+  assert.equal(lines[at + 3], '   - 「もっと詳しく」→ 問いが残る');
+  assert.equal(lines[at + 4], '     - 【足りない比較】問いが残る：比較が無い');
+  // 1枚だけの答え（replies が空）は、これまでどおりチャットの行に結論を書く
+  assert.equal(lines[at + 5], '   - 「要するに何？」→ 分かった：要点は分かった');
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { emptyState, reduce } from '../../../src/web/store/reduce.ts';
-import { pendingCount, topicState } from '../../../src/web/store/selectors.ts';
+import { pendingCount, screenConclusion, topicState } from '../../../src/web/store/selectors.ts';
 import type { State } from '../../../src/web/store/types.ts';
 import { FORK, answer, asked, deepFreeze, done, failed, opened, run, src, sse, started } from './fixture.ts';
 
@@ -211,19 +211,20 @@ describe('SSE', () => {
     assert.equal(st.chats.c5.unread, false);
   });
 
-  test('題の無い答えはチャットの名前を題にし、短い答えは結論の欄を埋める', () => {
-    const st = run(asked(), sse(done('J1'), answer({ lead: '要はこう', short: true })));
+  test('題の無い答えはチャットの名前を題にし、結論は付けない', () => {
+    const st = run(asked(), sse(done('J1'), answer({ lead: '要はこう' })));
     assert.equal(st.screens.s6.topics[0].title, '要するに何？');
-    assert.equal(st.screens.s6.quick, true);
     assert.equal(st.screens.s6.lead, '要はこう');
-    assert.equal(st.chats.c5.conclusion, '要はこう');
+    assert.equal(st.screens.s6.topics[0].verdict, null);
+    assert.equal(st.chats.c5.verdict, null);
+    assert.equal(st.chats.c5.conclusion, '');
   });
 
-  test('「本筋への影響」がある答えは「直してほしい」にしておき、すぐ戻るを出さない', () => {
-    const st = run(asked(), sse(done('J1'), answer({ impact: '前提が違う', short: true })));
-    assert.equal(st.chats.c5.verdict, 'fix');
-    assert.equal(st.chats.c5.conclusion, '前提が違う');
-    assert.equal(st.screens.s6.quick, false);
+  test('「本筋への影響」は画面に持つだけで、結論にも前提の変化にもしない', () => {
+    const st = run(asked(), sse(done('J1'), answer({ impact: '前提が違う' })));
+    assert.equal(st.screens.s6.impact, '前提が違う');
+    assert.equal(st.chats.c5.verdict, null);
+    assert.equal(st.screens.s1.topics.some((t) => t.stale || t.rework), false);
   });
 
   test('空の答えは知らせのカードを1枚出す', () => {
@@ -288,81 +289,109 @@ describe('聞き直しと中断', () => {
 });
 
 describe('結論', () => {
+  const on = (topic: string, screen = 's6') => ({ kind: 'topic', screen, topic }) as const;
+
   test('setVerdict は押し直すと外れる', () => {
-    const target = { kind: 'topic', screen: 's1', topic: 't2' } as const;
+    const target = on('t2', 's1');
     const st = run(started(), { type: 'setVerdict', target, verdict: 'ask' });
     assert.equal(st.screens.s1.topics[0].verdict, 'ask');
     assert.equal(run(st, { type: 'setVerdict', target, verdict: 'ask' }).screens.s1.topics[0].verdict, null);
   });
 
   test('setConclusion は同じ文なら同じ state を返す', () => {
-    const target = { kind: 'chat', chat: 'c5' } as const;
-    const st = run(opened(), { type: 'setConclusion', target, text: '分かった' });
-    assert.equal(st.chats.c5.conclusion, '分かった');
-    assert.equal(run(st, { type: 'setConclusion', target, text: '分かった' }), st);
+    const st = run(opened(), { type: 'setConclusion', target: on('t8'), text: '分かった' });
+    assert.equal(st.screens.s6.topics[0].conclusion, '分かった');
+    assert.equal(run(st, { type: 'setConclusion', target: on('t8'), text: '分かった' }), st);
   });
 
-  test('returnChat は結論が無ければ何もしない', () => {
-    const st = opened();
-    assert.equal(run(st, { type: 'returnChat' }), st);
+  test('答えの画面のトピックの結論から、チャットの結論を一番重い種類で導く', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'ok' }, { type: 'setConclusion', target: on('t8'), text: '納得' });
+    assert.equal(st.chats.c5.verdict, 'ok');
+    assert.equal(st.chats.c5.conclusion, '納得');
+    assert.equal(st.chats.c5.status, 'done');
+    st = run(st, { type: 'setVerdict', target: on('t9'), verdict: 'ask' }, { type: 'setConclusion', target: on('t9'), text: '残る' });
+    st = run(st, { type: 'setVerdict', target: on('t10'), verdict: 'ask' }, { type: 'setConclusion', target: on('t10'), text: 'もう一つ' });
+    assert.equal(st.chats.c5.verdict, 'ask');
+    assert.equal(st.chats.c5.conclusion, '残る / もう一つ');
   });
 
-  test('returnChat は「分かった」を既定にして1つ上へ戻る', () => {
-    const st = run(opened(), { type: 'setConclusion', target: { kind: 'chat', chat: 'c5' }, text: '納得' }, { type: 'returnChat' });
+  test('結論が1つも無くなると、見ている間は開いた状態、離れると保留になる', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'ok' }, { type: 'setVerdict', target: on('t8'), verdict: 'ok' });
+    assert.equal(st.chats.c5.verdict, null);
+    assert.equal(st.chats.c5.status, 'open');
+    st = run(st, { type: 'goScreen', screen: 's1' });
+    assert.equal(st.chats.c5.status, 'pending');
+  });
+
+  test('結論を付けたまま離れても保留にならない', () => {
+    const st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'ok' }, { type: 'goScreen', screen: 's1' });
     assert.equal(st.currentId, 's1');
     assert.equal(st.chats.c5.status, 'done');
-    assert.equal(st.chats.c5.verdict, 'ok');
-    assert.equal(st.lastReturned, 'c5');
     assert.equal(st.screens.s1.current, 't2');
-    assert.equal(st.screens.s1.topics[1].stale, undefined);
   });
 
-  test('「直してほしい」を返すと、後ろのカードに前提の変化の印を付ける', () => {
-    const st = run(opened(), { type: 'setVerdict', target: { kind: 'chat', chat: 'c5' }, verdict: 'fix' }, { type: 'returnChat' });
+  test('「直してほしい」になると後ろのカードに前提の変化の印を付け、外れると消す', () => {
+    const st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'fix' });
     const [a, b, c] = st.screens.s1.topics;
     assert.deepEqual(a.rework, { chat: 'c5', armed: null, error: '' });
     assert.deepEqual(b.stale, { chat: 'c5', from: 't2' });
     assert.deepEqual(c.stale, { chat: 'c5', from: 't2' });
+    const off = run(st, { type: 'setVerdict', target: on('t8'), verdict: 'fix' });
+    assert.equal(off.screens.s1.topics.some((t) => t.rework || t.stale), false);
   });
 
-  test('quickReturn は「分かった」と答えの1行で戻る', () => {
-    const st = run(asked(), sse(done('J1'), answer({ lead: '一言', short: true })), { type: 'openChat', chat: 'c5' }, { type: 'setConclusion', target: { kind: 'chat', chat: 'c5' }, text: '' }, { type: 'quickReturn' });
-    assert.equal(st.chats.c5.verdict, 'ok');
-    assert.equal(st.chats.c5.conclusion, '一言');
-    assert.equal(st.currentId, 's1');
+  test('「直してほしい」のまま結論の文を変えても、閉じた知らせは戻らない', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'fix' }, { type: 'dismissStale', screen: 's1', topic: 't3' });
+    st = run(st, { type: 'setConclusion', target: on('t8'), text: 'Aは誤り' }, { type: 'setVerdict', target: on('t9'), verdict: 'ok' });
+    assert.equal(st.screens.s1.topics[1].stale, undefined);
+    assert.ok(st.screens.s1.topics[2].stale);
+    assert.equal(st.chats.c5.conclusion, 'Aは誤り');
   });
 
-  test('draftTopicConclusion は返したチャットの結論を、一番重い種類で束ねる', () => {
-    let st = run(opened(), { type: 'setVerdict', target: { kind: 'chat', chat: 'c5' }, verdict: 'ask' }, { type: 'setConclusion', target: { kind: 'chat', chat: 'c5' }, text: '残る' }, { type: 'returnChat' });
+  test('作り直しを始めると、この画面の結論をチャットからも外す', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'fix' });
+    st = run(st, { type: 'regenerate', instruction: '' }, { type: 'regenerate', instruction: '' });
+    assert.equal(st.chats.c5.verdict, null);
+    assert.equal(st.chats.c5.status, 'open');
+    assert.equal(st.screens.s1.topics.some((t) => t.rework || t.stale), false);
+  });
+
+  test('draftTopicConclusion はチャットの結論を、一番重い種類で束ねる', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'ask' }, { type: 'setConclusion', target: on('t8'), text: '残る' }, { type: 'goScreen', screen: 's1' });
     st = run(st, { type: 'draftTopicConclusion' });
     assert.equal(st.screens.s1.topics[0].verdict, 'ask');
     assert.equal(st.screens.s1.topics[0].conclusion, '残る');
   });
 
-  test('draftScreenConclusion は同じスレッドに続け、届いた1行を結論にする', () => {
-    let st = run(opened(), { type: 'draftScreenConclusion' });
-    assert.equal(st.chats.c5.drafting, true);
+  test('答えの画面の答えの画面でも、結論は1つ上のチャットに届く', () => {
+    let st = run(opened(), { type: 'ask', action: 'gist', quote: null, question: '' });
     const j = Object.values(st.jobs)[0];
-    assert.equal(j.request?.api === 'turns' && j.request.threadId, 'T1');
-    assert.equal(run(st, { type: 'draftScreenConclusion' }), st);
-    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J9', at: 0 }, sse(done('J9', '「問いが残る：ここが曖昧」\n')));
-    assert.equal(st.chats.c5.drafting, false);
-    assert.equal(st.chats.c5.verdict, 'ask');
-    assert.equal(st.chats.c5.conclusion, 'ここが曖昧');
-    assert.equal(st.chats.c5.threadId, 'T1');
+    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J6', threadId: 'T6', at: 0 }, sse(done('J6'), answer()));
+    const c = j.chat!;
+    const child = st.chats[c].child;
+    st = run(st, { type: 'openChat', chat: c }, { type: 'setVerdict', target: on(st.screens[child].topics[0].id, child), verdict: 'fix' });
+    assert.equal(st.chats[c].verdict, 'fix');
+    assert.equal(st.chats.c5.verdict, null);
+    assert.deepEqual(st.screens.s6.topics[1].stale, { chat: c, from: 't8' });
+  });
+
+  test('保存した結論は、どのチャットでも答えの画面から導いた値と一致する', () => {
+    const st = run(
+      opened(),
+      { type: 'setVerdict', target: on('t8'), verdict: 'fix' },
+      { type: 'setConclusion', target: on('t8'), text: '直す' },
+      { type: 'setVerdict', target: on('t9'), verdict: 'ok' },
+      { type: 'goScreen', screen: 's1' },
+      { type: 'ask', action: 'detail', quote: null, question: '' },
+    );
+    for (const c of Object.values(st.chats)) {
+      if (c.status === 'loading') continue;
+      assert.deepEqual(screenConclusion(st.screens[c.child]), { verdict: c.verdict, conclusion: c.conclusion }, c.id);
+    }
   });
 });
 
 describe('続きの失敗', () => {
-  test('画面の結論の下書きが失敗したら、下書き中を外して理由を画面に出す', () => {
-    let st = run(opened(), { type: 'draftScreenConclusion' });
-    const j = Object.values(st.jobs)[0];
-    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J9', at: 0 }, sse(failed('J9', '下書きできません')));
-    assert.equal(st.chats.c5.drafting, false);
-    assert.equal(st.screens.s6.error, '下書きできません');
-    assert.equal(st.screens.s6.status, 'ready');
-  });
-
   test('作り直しが失敗したら、画面を失敗にして聞き直せるようにする', () => {
     let st = run(opened(), { type: 'regenerate', instruction: '' });
     const j = Object.values(st.jobs)[0];
@@ -423,7 +452,8 @@ describe('作り直し', () => {
 
 describe('後ろの書き直し', () => {
   function fixed(): State {
-    return run(opened(), { type: 'setVerdict', target: { kind: 'chat', chat: 'c5' }, verdict: 'fix' }, { type: 'setConclusion', target: { kind: 'chat', chat: 'c5' }, text: 'Aは誤り' }, { type: 'returnChat' });
+    const t8 = { kind: 'topic', screen: 's6', topic: 't8' } as const;
+    return run(opened(), { type: 'setVerdict', target: t8, verdict: 'fix' }, { type: 'setConclusion', target: t8, text: 'Aは誤り' }, { type: 'goScreen', screen: 's1' });
   }
 
   test('本筋では、消えるものが無ければ1回で、本筋から分岐して頼む', () => {
@@ -463,7 +493,9 @@ describe('後ろの書き直し', () => {
     assert.equal(ts[1].title, '書き直した話');
     assert.equal(ts[1].rewritten, 'Bが変わる');
     assert.equal(st.screens.s1.reworking, null);
-    st = run(st, { type: 'goScreen', screen: 's6' }, { type: 'returnChat' }, { type: 'rework', screen: 's1', topic: 't2' });
+    // 答えの画面で「直してほしい」を付け直すと、前提の変化の印がまた付く
+    const t8 = { kind: 'topic', screen: 's6', topic: 't8' } as const;
+    st = run(st, { type: 'goScreen', screen: 's6' }, { type: 'setVerdict', target: t8, verdict: 'fix' }, { type: 'setVerdict', target: t8, verdict: 'fix' }, { type: 'rework', screen: 's1', topic: 't2' });
     const again = Object.values(st.jobs)[0];
     assert.equal(again.request?.api === 'turns' && again.request.threadId, 'R1');
   });
@@ -490,7 +522,8 @@ describe('後ろの書き直し', () => {
     const j = Object.values(st.jobs)[0];
     st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J6', threadId: 'T6', at: 0 }, sse(done('J6'), answer()));
     const c = j.chat!;
-    st = run(st, { type: 'openChat', chat: c }, { type: 'setVerdict', target: { kind: 'chat', chat: c }, verdict: 'fix' }, { type: 'returnChat' }, { type: 'rework', screen: 's6', topic: 't8' });
+    const child = st.chats[c].child;
+    st = run(st, { type: 'openChat', chat: c }, { type: 'setVerdict', target: { kind: 'topic', screen: child, topic: st.screens[child].topics[0].id }, verdict: 'fix' }, { type: 'goScreen', screen: 's6' }, { type: 'rework', screen: 's6', topic: 't8' });
     const r = Object.values(st.jobs)[0].request;
     assert.ok(r?.api === 'turns');
     assert.equal(r.threadId, 'T1');

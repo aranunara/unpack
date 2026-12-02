@@ -24,7 +24,6 @@ test('どの文にも、偽の claude の判定語が入る', () => {
     assert.ok(text.includes(`${TARGET_LABEL}\nトピック「x」\n本文`), action);
     if (expect[action]) assert.ok(text.split(TARGET_LABEL)[0].includes(expect[action]), action);
   }
-  assert.ok(promptText({ kind: 'conclude', anchor: 'a' }).includes(MARKS.conclude));
   assert.ok(promptText({ kind: 'regen', instruction: '短く' }).includes(MARKS.regen));
   assert.ok(promptText(rework('root')).includes(MARKS.rework));
   assert.ok(promptText(rework('answer')).includes(MARKS.rework));

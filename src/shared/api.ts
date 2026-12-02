@@ -69,11 +69,6 @@ export interface AskPrompt {
   question?: string;
 }
 
-export interface ConcludePrompt {
-  kind: 'conclude';
-  anchor: string;
-}
-
 export interface RegenPrompt {
   kind: 'regen';
   instruction: string;
@@ -94,7 +89,7 @@ export interface ReworkPrompt {
   later: LaterTopic[];
 }
 
-export type Prompt = AskPrompt | ConcludePrompt | RegenPrompt | ReworkPrompt;
+export type Prompt = AskPrompt | RegenPrompt | ReworkPrompt;
 
 // ---------- 問い合わせ。答えは SSE で届く ----------
 

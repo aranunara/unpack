@@ -130,7 +130,7 @@ async function askAndOpen(page: Page, label: string) {
   await page.click(`#quick .chip:has-text("${label}")`);
   await page.waitForSelector(`.chat-row:nth-child(${n}) .chat-item.unread`, { timeout: 20_000 });
   await page.click(`.chat-row:nth-child(${n}) .chat-item`);
-  await page.waitForSelector('#ctx');
+  await page.waitForSelector('#ans-head');
 }
 
 const topicItem = (title: string) => `.topic-item:has(.ti-title:text-is("${title}"))`;
@@ -208,7 +208,7 @@ describe('画面', () => {
     await done(page);
   });
 
-  it('文を選んで聞き、届く途中の文字を見て、結論を返す。続けて聞いて止める', async () => {
+  it('文を選んで聞き、届く途中の文字を見て、答えの画面で結論を付けて戻る。続けて聞いて止める', async () => {
     const s = await serve({ delay: 400 });
     const page = await open(s);
     await selectText(page, 10);
@@ -216,9 +216,14 @@ describe('画面', () => {
     assert.equal(await page.textContent('.pending'), 'Claude が考えています');
     await page.click('.chat-item');
     await page.waitForSelector('.md.streaming');
+    // 届く途中の「結論：」の行は、本文の上に出す
+    await page.waitForSelector('.tc-wait .ans-lead');
     await page.waitForSelector('.topic-item', { timeout: 20_000 });
-    assert.match((await page.textContent('#ctx .ans-lead')) ?? '', /^結論：10月に売上が伸びたのは/);
-    await page.click('#ctx button:has-text("分かったので戻る")');
+    assert.match((await page.textContent('#ans-head .ans-lead')) ?? '', /^結論：10月に売上が伸びたのは/);
+    // 答えの画面に右の上のパネルは無く、結論はカードに付けてパンくずで戻る
+    assert.equal(await page.locator('#ctx').count(), 0);
+    await page.click('#card-verdict .vd-type.v-ok');
+    await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.equal(await page.textContent('mark.q'), '発注点は、1日の平均');
     assert.equal(await page.locator('.q-badge.v-ok').count(), 1);
@@ -245,7 +250,7 @@ describe('画面', () => {
 
     await page.click('.chat-item:has-text("図で")');
     await page.waitForSelector('.diagram-box svg', { timeout: 20_000 });
-    assert.match((await page.textContent('#ctx .ans-lead')) ?? '', /イベントで説明できるのは4分の1ほど/);
+    assert.match((await page.textContent('#ans-head .ans-lead')) ?? '', /イベントで説明できるのは4分の1ほど/);
     await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.equal(await page.textContent('.chat-item:has-text("図で") .ex-status'), '保留');
@@ -266,9 +271,44 @@ describe('画面', () => {
     await page.waitForSelector('.msg.error');
     assert.match((await page.textContent('.msg.error')) ?? '', /偽の claude のエラーです/);
     await page.click('button:has-text("もう一度聞く")');
-    await page.waitForSelector('#ctx .ans-lead', { timeout: 20_000 });
-    assert.match((await page.textContent('#ctx .ans-lead')) ?? '', /^結論：10月に売上が伸びたのは/);
+    await page.waitForSelector('#ans-head .ans-lead', { timeout: 20_000 });
+    assert.match((await page.textContent('#ans-head .ans-lead')) ?? '', /^結論：10月に売上が伸びたのは/);
     assert.equal(turns(s).filter((x) => x.prompt.includes(MARKS.gist)).length, 2);
+    await done(page);
+  });
+
+  it('答えの画面のカードに付けた結論が、本筋のチャットと親カードに届く。外すと知らせが消え、保留に戻る', async () => {
+    const page = await open(await serve());
+    await askAndOpen(page, '詳しく');
+    await page.click('#card-verdict .vd-type.v-fix');
+    await page.fill('#cv-text', '比較が足りない');
+    await page.click(topicItem('立ち寄りの説明'));
+    await page.click('#card-verdict .vd-type.v-ok');
+    assert.equal(await page.locator('#ans-head').count(), 0);
+    await page.click('.crumbs button:has-text("本筋")');
+    assert.equal(await page.textContent('.chat-item .ex-conclusion.v-fix'), '比較が足りない');
+    assert.equal(await page.textContent('.progress-text'), '結論 1 / 3');
+    assert.match((await page.textContent('#tc-flags')) ?? '', /この結論で、後ろの 2 枚の前提が変わります。/);
+    await page.click('#card-verdict button:has-text("チャットの結論から下書き")');
+    assert.equal(await page.inputValue('#cv-text'), '比較が足りない');
+    assert.equal(await page.getAttribute(topicItem('発注点の計算') + ' .state', 'data-state'), 'fix');
+    await page.click('#btn-submit');
+    await page.click('.sm-preview summary');
+    const preview = (await page.textContent('#sm-preview-text')) ?? '';
+    assert.match(preview, /「もっと詳しく」→ 直してほしい\n {5}- 【日別の推移】直してほしい：比較が足りない\n {5}- 【立ち寄りの説明】分かった/);
+    await page.click('#submit-modal button:has-text("戻る")');
+
+    // 答えの画面の結論をすべて外すと、知らせが消え、離れると保留になる
+    await page.click('.chat-item');
+    // 開き直すと、最後に見ていたカードに戻る
+    assert.equal(await page.textContent('#tc-title'), '立ち寄りの説明');
+    await page.click(topicItem('日別の推移'));
+    await page.click('#card-verdict .vd-type.v-fix');
+    await page.click(topicItem('立ち寄りの説明'));
+    await page.click('#card-verdict .vd-type.v-ok');
+    await page.click('.crumbs button:has-text("本筋")');
+    assert.equal(await page.locator('#tc-flags .tc-flag').count(), 0);
+    assert.equal(await page.textContent('.chat-item .ex-status'), '保留');
     await done(page);
   });
 
@@ -276,9 +316,11 @@ describe('画面', () => {
     const s = await serve();
     const page = await open(s);
     await askAndOpen(page, 'レビュー');
-    assert.match((await page.textContent('#ctx .impact-line')) ?? '', /本筋への影響：/);
-    assert.equal(await page.getAttribute('#ctx .vd-type.v-fix', 'aria-checked'), 'true');
-    await page.click('#ctx button:has-text("結論を返して戻る")');
+    assert.match((await page.textContent('#ans-head .impact-line')) ?? '', /本筋への影響：/);
+    // 影響は出すだけで、結論は付けない
+    assert.equal(await page.locator('#card-verdict .vd-type[aria-checked="true"]').count(), 0);
+    await page.click('#card-verdict .vd-type.v-fix');
+    await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.match((await page.textContent('#tc-flags')) ?? '', /この結論で、後ろの 2 枚の前提が変わります。/);
     await page.keyboard.press('j');
@@ -307,14 +349,14 @@ describe('画面', () => {
     assert.deepEqual(await titles(page), ['日別の推移', '立ち寄りの説明', '足りない比較']);
     await page.click('#card-verdict .vd-type.v-ok');
 
-    await page.click('.ctx-regen summary');
+    await page.click('.ah-regen summary');
     await page.fill('#regen-text', '短くしてほしい');
-    await page.click('.ctx-regen button:has-text("作り直す")');
-    assert.equal(await page.textContent('.ctx-regen button.btn-outline'), 'もう一度押すと作り直す');
+    await page.click('.ah-regen button:has-text("作り直す")');
+    assert.equal(await page.textContent('.ah-regen button.btn-outline'), 'もう一度押すと作り直す');
     assert.match((await page.textContent('.regen-note')) ?? '', /結論 1 件/);
     assert.equal(turns(s).filter((x) => x.prompt.includes(MARKS.regen)).length, 0);
-    await page.click('.ctx-regen button:has-text("もう一度押すと作り直す")');
-    await page.waitForFunction(() => document.querySelector('#ctx .ans-lead')?.textContent?.includes('12日・13日の売上の高さだけ'), null, { timeout: 20_000 });
+    await page.click('.ah-regen button:has-text("もう一度押すと作り直す")');
+    await page.waitForFunction(() => document.querySelector('#ans-head .ans-lead')?.textContent?.includes('12日・13日の売上の高さだけ'), null, { timeout: 20_000 });
     const regen = turns(s).find((x) => x.prompt.includes(MARKS.regen));
     assert.match(regen?.prompt ?? '', /指示：短くしてほしい/);
     assert.equal(await page.locator('#card-verdict .vd-type[aria-checked="true"]').count(), 0);
@@ -354,7 +396,7 @@ describe('画面', () => {
     await page.reload();
     await page.waitForSelector('#tc-title');
     await page.waitForSelector('.topic-item:has-text("日別の推移")', { timeout: 20_000 });
-    assert.match((await page.textContent('#ctx .ans-lead')) ?? '', /12日・13日だけが高いこと/);
+    assert.match((await page.textContent('#ans-head .ans-lead')) ?? '', /12日・13日だけが高いこと/);
     assert.equal(turns(s).filter((x) => x.prompt.includes(MARKS.detail)).length, 1);
     await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.locator('.ex-status:has-text("失敗")').count(), 0);

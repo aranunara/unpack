@@ -7,7 +7,7 @@ import { setApp } from './app.ts';
 import { App } from './components/App.tsx';
 import { shapeAnswer } from './doc/answer.ts';
 import { parseSource } from './doc/source.ts';
-import { SPLIT_VERSION, firstSentence, hashStr, overviewTopics, plain, splitTopics } from './doc/split.ts';
+import { SPLIT_VERSION, firstSentence, hashStr, overviewTopics, splitTopics } from './doc/split.ts';
 import { createStore, sessionStorageOrNull, type ParsedAnswer } from './store/index.ts';
 import './style.css';
 
@@ -20,7 +20,6 @@ export function parseAnswer(text: string): ParsedAnswer {
     summary: firstSentence(body, 80),
     impact: a.impact,
     topics: body ? splitTopics(body).topics : [],
-    short: plain(body).length <= 300,
   };
 }
 
