@@ -1554,6 +1554,15 @@ function projectsDir(env = process.env) {
   return path4.join(base, "projects");
 }
 var slugOf = (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-");
+function slugsOf(cwd) {
+  const out = [slugOf(cwd)];
+  try {
+    const real = slugOf(fs3.realpathSync(cwd));
+    if (real !== out[0]) out.push(real);
+  } catch {
+  }
+  return out;
+}
 function sessionFile(base, id) {
   if (!id || id.includes("/") || id.includes("\\") || id.includes("\0")) return null;
   let slugs;
@@ -1569,30 +1578,49 @@ function sessionFile(base, id) {
   return null;
 }
 function findLatestSession(base, cwd) {
-  try {
-    const dir = path4.join(base, slugOf(cwd));
-    const files = fs3.readdirSync(dir).filter((f) => f.endsWith(".jsonl")).map((f) => ({ f, t: fs3.statSync(path4.join(dir, f)).mtimeMs })).sort((a, b) => b.t - a.t);
-    return files.length ? files[0].f.replace(/\.jsonl$/, "") : null;
-  } catch {
-    return null;
+  const files = [];
+  for (const slug of slugsOf(cwd)) {
+    const dir = path4.join(base, slug);
+    try {
+      for (const f of fs3.readdirSync(dir)) if (f.endsWith(".jsonl")) files.push({ f, t: fs3.statSync(path4.join(dir, f)).mtimeMs });
+    } catch {
+    }
   }
+  files.sort((a, b) => b.t - a.t);
+  return files.length ? files[0].f.replace(/\.jsonl$/, "") : null;
 }
+var CWD_SCAN_MAX_BYTES = 16 * 1024 * 1024;
+var CWD_SCAN_CHUNK = 64 * 1024;
 function cwdOfSession(base, id) {
   const file = id ? sessionFile(base, id) : null;
   if (!file) return null;
+  let fd = null;
   try {
-    const fd = fs3.openSync(file, "r");
-    const buf = Buffer.alloc(8192);
-    const n = fs3.readSync(fd, buf, 0, buf.length, 0);
-    fs3.closeSync(fd);
-    for (const line of buf.subarray(0, n).toString("utf8").split("\n")) {
-      try {
-        const j = JSON.parse(line);
-        if (typeof j.cwd === "string" && j.cwd) return j.cwd;
-      } catch {
+    fd = fs3.openSync(file, "r");
+    const buf = Buffer.alloc(CWD_SCAN_CHUNK);
+    let rest = Buffer.alloc(0);
+    for (let pos = 0; pos < CWD_SCAN_MAX_BYTES; ) {
+      const n = fs3.readSync(fd, buf, 0, buf.length, pos);
+      if (n <= 0) break;
+      pos += n;
+      const data = Buffer.concat([rest, buf.subarray(0, n)]);
+      const last = data.lastIndexOf(10);
+      const whole = last < 0 ? Buffer.alloc(0) : data.subarray(0, last);
+      rest = last < 0 ? data : data.subarray(last + 1);
+      for (const line of whole.toString("utf8").split("\n")) {
+        if (!line.includes('"cwd"')) continue;
+        try {
+          const j2 = JSON.parse(line);
+          if (typeof j2.cwd === "string" && j2.cwd) return j2.cwd;
+        } catch {
+        }
       }
     }
+    const j = JSON.parse(rest.toString("utf8") || "null");
+    if (j && typeof j.cwd === "string" && j.cwd) return j.cwd;
   } catch {
+  } finally {
+    if (fd !== null) fs3.closeSync(fd);
   }
   return null;
 }
@@ -1658,7 +1686,7 @@ function readSessionsFile(workDir) {
 }
 function deleteRecord(base, id, spawnCwd) {
   const dirs = [];
-  if (spawnCwd) dirs.push(path4.join(base, slugOf(spawnCwd)));
+  if (spawnCwd) for (const slug of slugsOf(spawnCwd)) dirs.push(path4.join(base, slug));
   else {
     try {
       for (const slug of fs3.readdirSync(base)) dirs.push(path4.join(base, slug));

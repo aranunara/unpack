@@ -14,6 +14,19 @@ export function projectsDir(env: NodeJS.ProcessEnv = process.env): string {
 
 export const slugOf = (cwd: string): string => cwd.replace(/[^A-Za-z0-9]/g, '-');
 
+// claude は記録を cwd の実体のパスのスラッグに置く（macOS の一時フォルダは /var → /private/var のリンク。段8の実機の確認）。
+// 渡されたパスと実体のパスの両方のスラッグを、重ねずに返す
+export function slugsOf(cwd: string): string[] {
+  const out = [slugOf(cwd)];
+  try {
+    const real = slugOf(fs.realpathSync(cwd));
+    if (real !== out[0]) out.push(real);
+  } catch {
+    // 無いパスは、渡された形だけ
+  }
+  return out;
+}
+
 function sessionFile(base: string, id: string): string | null {
   if (!id || id.includes('/') || id.includes('\\') || id.includes('\0')) return null;
   let slugs: string[];
@@ -30,37 +43,57 @@ function sessionFile(base: string, id: string): string | null {
 }
 
 export function findLatestSession(base: string, cwd: string): string | null {
-  try {
-    const dir = path.join(base, slugOf(cwd));
-    const files = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith('.jsonl'))
-      .map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
-      .sort((a, b) => b.t - a.t);
-    return files.length ? files[0].f.replace(/\.jsonl$/, '') : null;
-  } catch {
-    return null;
+  const files: { f: string; t: number }[] = [];
+  for (const slug of slugsOf(cwd)) {
+    const dir = path.join(base, slug);
+    try {
+      for (const f of fs.readdirSync(dir)) if (f.endsWith('.jsonl')) files.push({ f, t: fs.statSync(path.join(dir, f)).mtimeMs });
+    } catch {
+      // 無いスラッグは飛ばす
+    }
   }
+  files.sort((a, b) => b.t - a.t);
+  return files.length ? files[0].f.replace(/\.jsonl$/, '') : null;
 }
+
+// 記録の先頭の行は大きいことがある（-p の最初の質問は1行に入る。段8の実機では cwd の最初の行が 13KB 先だった）。
+// 行の切れ目までを少しずつ読み、cwd のある最初の行を探す。上限を超えたら分からないとする
+const CWD_SCAN_MAX_BYTES = 16 * 1024 * 1024;
+const CWD_SCAN_CHUNK = 64 * 1024;
 
 export function cwdOfSession(base: string, id: string | null): string | null {
   const file = id ? sessionFile(base, id) : null;
   if (!file) return null;
+  let fd: number | null = null;
   try {
-    const fd = fs.openSync(file, 'r');
-    const buf = Buffer.alloc(8192);
-    const n = fs.readSync(fd, buf, 0, buf.length, 0);
-    fs.closeSync(fd);
-    for (const line of buf.subarray(0, n).toString('utf8').split('\n')) {
-      try {
-        const j = JSON.parse(line);
-        if (typeof j.cwd === 'string' && j.cwd) return j.cwd;
-      } catch {
-        // 途中で切れた行
+    fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(CWD_SCAN_CHUNK);
+    let rest = Buffer.alloc(0);
+    for (let pos = 0; pos < CWD_SCAN_MAX_BYTES; ) {
+      const n = fs.readSync(fd, buf, 0, buf.length, pos);
+      if (n <= 0) break;
+      pos += n;
+      const data = Buffer.concat([rest, buf.subarray(0, n)]);
+      const last = data.lastIndexOf(0x0a);
+      const whole = last < 0 ? Buffer.alloc(0) : data.subarray(0, last);
+      rest = last < 0 ? data : data.subarray(last + 1);
+      for (const line of whole.toString('utf8').split('\n')) {
+        if (!line.includes('"cwd"')) continue;
+        try {
+          const j = JSON.parse(line);
+          if (typeof j.cwd === 'string' && j.cwd) return j.cwd;
+        } catch {
+          // 壊れた行は飛ばす
+        }
       }
     }
+    // 改行で終わらない最後の行
+    const j = JSON.parse(rest.toString('utf8') || 'null');
+    if (j && typeof j.cwd === 'string' && j.cwd) return j.cwd;
   } catch {
     // 読めなければ分からない
+  } finally {
+    if (fd !== null) fs.closeSync(fd);
   }
   return null;
 }
@@ -148,7 +181,7 @@ export function readSessionsFile(workDir: string): string[] {
 // spawnCwd が分からない（--cleanup で自分で消す）ときは、すべてのプロジェクトから探す
 function deleteRecord(base: string, id: string, spawnCwd: string | null): boolean {
   const dirs: string[] = [];
-  if (spawnCwd) dirs.push(path.join(base, slugOf(spawnCwd)));
+  if (spawnCwd) for (const slug of slugsOf(spawnCwd)) dirs.push(path.join(base, slug));
   else {
     try {
       for (const slug of fs.readdirSync(base)) dirs.push(path.join(base, slug));
