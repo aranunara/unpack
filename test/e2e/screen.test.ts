@@ -577,4 +577,29 @@ describe('図', () => {
     await page.waitForFunction(() => document.querySelector('#quote-text')?.textContent === '図の「記録を読む」');
     await done(page);
   });
+
+  it('答えの図は、届く途中は閉じるまで描かず、届いたら描いて押せば聞ける', async () => {
+    const page = await open(await serve({ delay: 400 }));
+    // 届く途中の答えを、描き直されるたびに記録する（図の記述が見えているか、図の箱があるか）
+    await page.evaluate(() => {
+      const w = window as unknown as { seen: { code: boolean; box: boolean }[] };
+      w.seen = [];
+      new MutationObserver(() => {
+        const m = document.querySelector('.md.streaming');
+        if (m) w.seen.push({ code: (m.textContent ?? '').includes('A[9月'), box: !!m.querySelector('.diagram-box') });
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await page.click('#quick .chip:has-text("図で")');
+    await page.click('.chat-item');
+    await page.waitForSelector('.md.streaming');
+    await page.waitForSelector('.topic-item', { timeout: 20_000 });
+    const seen = await page.evaluate(() => (window as unknown as { seen: { code: boolean; box: boolean }[] }).seen);
+    assert.ok(seen.some((s) => s.code && !s.box), '閉じていない図は、記述のまま出す');
+
+    assert.deepEqual(await figOf(page), { kind: 'graph', reason: '' });
+    await page.locator('.fg-node:has-text("増加 430万円")').click();
+    await page.waitForSelector('#quote-chip');
+    assert.equal(await quote(page), '図の「増加 430万円」');
+    await done(page);
+  });
 });
