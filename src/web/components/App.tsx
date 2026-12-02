@@ -40,7 +40,9 @@ function onMouseUp(e: MouseEvent) {
       return;
     }
     const inCode = !!elOf(range.commonAncestorContainer)?.closest('pre') || !!elOf(range.startContainer)?.closest('pre');
-    const quote: Quote = { text: text.slice(0, inCode ? 3000 : 600), code: inCode, lines: inCode ? lineRangeOf(range) : '', from: host.dataset.source || 'topic' };
+    // 図のラベルを選んだときは、図のノードを押したときと同じ出どころにする
+    const inFigure = !!elOf(range.commonAncestorContainer)?.closest('.diagram-box');
+    const quote: Quote = { text: text.slice(0, inCode ? 3000 : 600), code: inCode, lines: inCode ? lineRangeOf(range) : '', from: inFigure ? 'figure' : 'topic' };
     const r = range.getBoundingClientRect();
     ui.xref.value = null;
     ui.menu.value = { left: r.left, top: r.top, bottom: r.bottom, quote };

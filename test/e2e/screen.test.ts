@@ -468,3 +468,113 @@ describe('画面', () => {
     await done(page);
   });
 });
+
+// 図（docs/rewrite/design.md の 5.3）。見本は dev/fixtures/sample-diagrams.md の5枚
+describe('図', () => {
+  const figMd = () => readFileSync(path.join(ROOT, 'dev/fixtures/sample-diagrams.md'), 'utf8');
+  // 今のカードの図が描き終わるのを待ち、描き方と、mermaid で描いた理由を返す
+  const figOf = async (page: Page) => {
+    const box = page.locator('#tc-body .diagram-box').first();
+    await page.waitForFunction(() => {
+      const b = document.querySelector<HTMLElement>('#tc-body .diagram-box');
+      return b && b.dataset.fig !== 'loading' && b.querySelector('.fig-stage');
+    }, null, { timeout: 20_000 });
+    return { kind: await box.getAttribute('data-fig'), reason: (await box.getAttribute('data-fig-reason')) ?? '' };
+  };
+  const next = async (page: Page, title: string) => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('j');
+    await page.waitForFunction((t) => document.querySelector('#tc-title')?.textContent === t, title);
+  };
+  // ラベルの画面上の文字の大きさ（CSS の大きさ × 枠の倍率）の最小
+  const minFontPx = (page: Page, sel: string) =>
+    page.$$eval(sel, (els) =>
+      Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / ((e as HTMLElement).offsetWidth || (e as unknown as SVGGraphicsElement).getBBox().width)))),
+    );
+  const quote = (page: Page) => page.textContent('#quote-text');
+
+  it('描ける flowchart は自前で描き、枠の操作・ノードを押して聞く・隣接の強調・たたむが動く', async () => {
+    const page = await open(await serve({ md: figMd() }));
+    assert.equal(await page.textContent('#tc-title'), '長い日本語のラベル');
+    assert.deepEqual(await figOf(page), { kind: 'graph', reason: '' });
+    assert.equal(await page.locator('.fg-node').count(), 7);
+    assert.ok((await minFontPx(page, '.fg-node-text')) >= 11.9, '読める下限（15px × 0.8）より大きい');
+    // 横長の図はカードに収まらないので、縦に並べ直す
+    assert.equal(await page.textContent('.fig-note'), '幅に合わせて縦に並べています');
+
+    // 枠：拡大・全体・全画面と Esc
+    const pct = () => page.textContent('.fig-pct');
+    const p0 = await pct();
+    await page.click('.fig-tools button[aria-label="拡大"]');
+    assert.notEqual(await pct(), p0);
+    await page.click('.fig-tools button:has-text("幅")');
+    assert.equal(await pct(), p0);
+    await page.click('.fig-tools .fig-full');
+    await page.waitForSelector('.fig-frame.full');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.fig-frame.full', { state: 'detached' });
+    assert.equal(await page.textContent('#tc-title'), '長い日本語のラベル');
+
+    // 乗せると隣接を強調し、押すと質問欄の引用になる
+    const node = page.locator('.fg-node:has-text("前月からの増加")');
+    await node.hover();
+    await page.waitForSelector('.fg.dim');
+    assert.equal(await page.locator('.fg-node.on').count(), 4);
+    await node.click();
+    await page.waitForSelector('#quote-chip');
+    assert.equal(await quote(page), '図の「前月からの増加 430万円」');
+    await page.fill('#ask-input', 'この内訳は？');
+    await page.click('#btn-ask');
+    await page.waitForSelector('.chat-item:has-text("この内訳は？")');
+
+    // ラベルの文字も選んで聞ける
+    await page.mouse.move(0, 0);
+    const label = page.locator('.fg-node-text:has-text("9月の売上")');
+    const b = (await label.boundingBox())!;
+    await page.mouse.move(b.x + 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForSelector('#sel-menu');
+
+    // 入れ子：グループをたたむと中が隠れ、ひらくと戻る
+    await page.keyboard.press('Escape');
+    await next(page, '分岐の多い流れ');
+    assert.equal((await figOf(page)).kind, 'graph');
+    await next(page, 'シーケンス');
+    await figOf(page);
+    await next(page, '入れ子のグループ');
+    assert.equal((await figOf(page)).kind, 'graph');
+    const n0 = await page.locator('.fg-node').count();
+    await page.click('.fg-group:has(.fg-group-title:text-is("画面 Preact")) .fg-fold');
+    await page.waitForSelector('.fg-node.s-folded');
+    assert.ok((await page.locator('.fg-node').count()) < n0);
+    await page.click('.fg-unfold');
+    await page.waitForFunction((n) => document.querySelectorAll('.fg-node').length === n, n0);
+    await done(page);
+  });
+
+  it('シーケンス図と、自前で描けない記法を含む図は mermaid で描き、押して聞ける', async () => {
+    const page = await open(await serve({ md: figMd() }));
+    for (const t of ['分岐の多い流れ', 'シーケンス']) await next(page, t);
+    assert.deepEqual(await figOf(page), { kind: 'mermaid', reason: 'flowchart ではない' });
+    assert.ok((await minFontPx(page, '#tc-body text.messageText')) >= 11.9, '読める下限（15px × 0.8）');
+    await page.locator('#tc-body text.actor', { hasText: 'ブラウザ' }).first().click();
+    await page.waitForSelector('#quote-chip');
+    assert.equal(await quote(page), '図の「ブラウザ」');
+
+    await next(page, '入れ子のグループ');
+    await next(page, '記法の幅');
+    const f = await figOf(page);
+    assert.equal(f.kind, 'mermaid');
+    assert.match(f.reason, /^形 /);
+    // 円柱・円などの形は mermaid のまま出る
+    assert.ok((await page.locator('#tc-body g.node').count()) >= 6);
+    const node = page.locator('#tc-body g.node:has-text("記録を読む")');
+    await node.hover();
+    await page.waitForSelector('#tc-body svg.fig-dim');
+    await node.click();
+    await page.waitForFunction(() => document.querySelector('#quote-text')?.textContent === '図の「記録を読む」');
+    await done(page);
+  });
+});

@@ -11,7 +11,7 @@ import { toBlocks, type Block } from './blocks.ts';
 import { Chart } from './Chart.tsx';
 import { CodeBlock, type LineMark } from './CodeBlock.tsx';
 import { highlightText, linkLineRefs, linkTerms, type XrefTarget } from './dom.ts';
-import { Mermaid } from './Mermaid.tsx';
+import { Diagram } from './figure/Diagram.tsx';
 import { ResultTable } from './ResultTable.tsx';
 import { sanitize } from './sanitize.ts';
 import { SqlBox } from './SqlBox.tsx';
@@ -165,7 +165,7 @@ function isPlainCode(b: Extract<Block, { kind: 'code' }>, topic: Topic | null): 
 
 function BlockView({ b, screen, topic, result, focus, quotes }: { b: Extract<Block, { kind: 'code' }>; screen: Screen; topic: Topic | null; result: ResultData | null; focus: LineMark | null; quotes: LineMark[] }) {
   if (!isPlainCode(b, topic)) {
-    if (b.lang === 'mermaid') return <Mermaid code={b.text} />;
+    if (b.lang === 'mermaid') return <Diagram code={b.text} />;
     if (b.lang === 'vega-lite' || b.lang === 'vegalite') {
       const pick = result
         ? (datum: Record<string, unknown>) => askAction('question', { text: `グラフの値：${JSON.stringify(datum)}`, code: false, lines: '', from: 'chart' })

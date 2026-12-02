@@ -351,7 +351,7 @@ function retry(st: State, chatId: string): State {
   if (!c || !child || !parent || child.status !== 'error') return st;
   const t = parent.topics.find((x) => x.id === c.topic);
   if (!t) return st;
-  const quote = c.quote ? { text: c.quote, code: c.code, lines: c.lines, from: c.from } : null;
+  const quote = c.quote ? { text: c.quote, code: c.code, lines: c.lines, from: c.from || 'topic' } : null;
   const nc: Chat = { ...c, status: 'loading', threadId: null, model: st.prefs.model, effort: st.prefs.effort };
   const next = putScreen(putChat(st, nc), { ...child, status: 'loading', error: '' });
   return addAskJob(next, nc, t, quote, chatOf(st, parent)?.threadId ?? null);

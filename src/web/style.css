@@ -241,10 +241,53 @@ pre.numbered .ln.q { background: var(--mark); }
 .code-file + pre { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
 
 /* 図・グラフ・SQL */
-.diagram-box { margin: 8px 0 16px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
-.diagram-box svg { max-width: 100%; height: auto; }
+.diagram-box { position: relative; margin: 8px 0 16px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .diagram-box, .diagram-box * { line-height: 1.3; }
 .diagram-box p { margin: 0; }
+.diagram-box > pre { overflow-x: auto; }
+
+/* 図の枠（md/figure/Frame.tsx）。中身は自然な大きさで描き、倍率と位置だけを変える */
+.fig-frame { position: relative; }
+.fig-frame.full { position: fixed; inset: 0; z-index: 1000; background: var(--surface); padding: 48px 16px 16px; }
+.fig-frame.full .fig-view { height: 100%; }
+.fig-view { position: relative; overflow: hidden; border-radius: 6px; touch-action: none; cursor: grab; }
+.fig-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.fig-tools { position: absolute; top: 0; right: 0; z-index: 5; display: flex; gap: 2px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px; font-family: var(--font); }
+.fig-frame.full .fig-tools { top: 10px; right: 16px; }
+.fig-tools button { border: 0; background: transparent; font-size: 12px; padding: 3px 8px; border-radius: 4px; color: var(--ink-2); }
+.fig-tools button:hover { background: var(--raised); color: var(--ink); }
+.fig-pct { font-size: 11px; color: var(--ink-3); min-width: 36px; text-align: center; }
+.fig-note { font-size: 11px; color: var(--ink-3); padding: 0 6px; }
+.fig-hint { margin: 6px 0 0; font-family: var(--font); font-size: 12px; color: var(--ink-3); }
+
+/* mermaid の描画（md/figure/MermaidView.tsx）。押せるノードと、乗せたときの隣接の強調 */
+.fig-mermaid .fig-pick { cursor: pointer; }
+.fig-mermaid .nodeLabel, .fig-mermaid .edgeLabel { user-select: text; }
+.fig-mermaid svg.fig-dim .node:not(.fig-on), .fig-mermaid svg.fig-dim path.flowchart-link:not(.fig-on), .fig-mermaid svg.fig-dim .edgeLabel { opacity: .25; }
+.fig-mermaid svg .node.fig-on :is(rect, polygon, path, circle, ellipse) { stroke: var(--ink) !important; stroke-width: 2px !important; }
+.fig-mermaid svg path.flowchart-link.fig-on { stroke: var(--ink) !important; stroke-width: 2px !important; }
+
+/* 自前の描画（md/figure/GraphView.tsx）。文字の大きさは layout.ts が同じ class で測る */
+.fg-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+.fg-node-text { display: block; max-width: 200px; font-family: var(--font); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; line-break: strict; text-align: center; }
+.fg-group-title { display: block; max-width: 320px; font-family: var(--font); font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink-2); white-space: pre-wrap; }
+.fg-edge-text { display: block; max-width: 160px; font-family: var(--font); font-size: 13px; line-height: 1.35; white-space: pre-wrap; text-align: center; }
+.fg { position: relative; }
+.fg-group { position: absolute; border: 1px dashed var(--line-strong); border-radius: 10px; background: rgba(244, 241, 234, .55); padding: 8px 12px 0 28px; }
+.fg-fold { position: absolute; left: 6px; top: 7px; border: 0; background: transparent; color: var(--ink-3); font-size: 12px; padding: 0 4px; }
+.fg-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.fg-edge { fill: none; stroke: #8a7f70; stroke-width: 1.5; transition: opacity 150ms var(--ease); }
+.fg-edge.dashed { stroke-dasharray: 5 4; }
+.fg-edges marker path { fill: #8a7f70; }
+.fg-elabel { position: absolute; background: var(--surface); color: var(--ink-2); border-radius: 4px; padding: 2px 4px; }
+.fg-node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 20px; background: var(--surface); border: 2px solid #8a7f70; border-radius: 4px; color: var(--ink); cursor: pointer; transition: opacity 150ms var(--ease), box-shadow 150ms var(--ease); }
+.fg-node:hover { box-shadow: var(--shadow-float); }
+.fg-node.s-round { border-radius: 14px; }
+.fg-node.s-decision { border-color: var(--ask); background: var(--ask-bg); border-radius: 22px; }
+.fg-node.s-folded { border-style: dashed; background: var(--raised); }
+.fg-unfold { font-size: 12px; background: transparent; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 12px; padding: 1px 8px; }
+.fg.dim .fg-node:not(.on), .fg.dim .fg-edge:not(.on), .fg.dim .fg-elabel:not(.on) { opacity: .22; }
+.fg.dim .fg-edge.on { stroke: var(--ink); stroke-width: 2.2; }
 .chart-box { width: 100%; margin: 8px 0; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .chart-box > .vega-embed { width: 100%; }
 .sql-box { margin: 8px 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
@@ -401,7 +444,8 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .sm-item .c { font-family: var(--serif); }
 .sm-item .sub { display: block; margin-top: 4px; padding-left: 12px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
 .sm-empty { margin: 0; font-size: 13px; color: var(--ink-3); }
-.label { display: block; margin: 4px 0 8px; font-size: 13px; font-weight: 500; }
+/* label 要素だけに当てる。.label だけにすると mermaid の g.label にも当たり、図の文字が 13px になった */
+label.label { display: block; margin: 4px 0 8px; font-size: 13px; font-weight: 500; }
 #sm-note { width: 100%; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 14px; background: var(--surface); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
 .sm-preview { margin: 16px 0 24px; }
 .sm-preview pre { margin: 8px 0 0; padding: 12px; max-height: 240px; overflow: auto; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; font-family: var(--mono); font-size: 12px; line-height: 20px; white-space: pre-wrap; }

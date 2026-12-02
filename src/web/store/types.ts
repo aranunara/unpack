@@ -106,11 +106,14 @@ export interface Screen {
 
 export type ChatStatus = 'loading' | 'open' | 'pending' | 'done' | 'error';
 
+// 引用の出どころ。topic は本文の文やコード、chart はグラフの値、figure は図のノード（docs/rewrite/design.md の 5.3）
+export type QuoteFrom = 'topic' | 'chart' | 'figure';
+
 export interface Quote {
   text: string;
   code: boolean;
   lines: string;
-  from: string;
+  from: QuoteFrom;
 }
 
 // verdict・conclusion・status の done は、答えの画面（child）のトピックの結論から reduce が導く（store/selectors.ts の screenConclusion）
@@ -121,7 +124,8 @@ export interface Chat {
   quote: string;
   code: boolean;
   lines: string;
-  from: string;
+  // 引用が無いときは ''
+  from: QuoteFrom | '';
   action: AskAction;
   question: string;
   threadId: string | null;
