@@ -232,7 +232,7 @@ test/
   e2e/                      playwright
 scripts/
   build.mjs                 esbuild の設定
-install.sh                  plugin/skills/unpack を ~/.claude/skills/unpack へ写す
+install.sh                  plugin/skills/unpack を ~/.claude/skills/unpack（CLAUDE_CONFIG_DIR があればその下）へ写す
 package.json / tsconfig*.json
 ```
 
@@ -259,9 +259,13 @@ package.json / tsconfig*.json
 - プラグインで入れると `/unpack:unpack` になる（依頼文が確認済みとした plugins/components「Skills」）。
   - `/unpack` で呼びたい人はコピーで入れる。
   - README の「インストール」に、両方を並べて書く。
-- `install.sh` は Node 18 以上の確認を残す（`install.sh:7-16`）。
+- `claude plugin validate .`（claude 2.1.334、2026-12-02）は、README に1行で入れるコマンド `/plugin install unpack --marketplace aranunara/unpack`（2.1.275 以上）を書くよう勧めた（確認）。
+- `install.sh` は Node 18 以上の確認を残す（`install.sh:10-18`）。
+  - `CLAUDE_CONFIG_DIR` があれば、その下の `skills/unpack` に入れる。`npm run link` も同じ。
   - コピー先を消すときは `trash` を使う（このリポジトリの決まり）。
     `trash` が無い環境のため、無ければ退避の名前を付けて `mv` する。
+    退避先は `skills/` の外（`<設定のフォルダ>/unpack.bak.<日時>`）にする。`skills/` の下に置くと、別のスキルとして読み込まれる（推測）。
+- `npm run link` は、既存がリンクなら張り替え、リンクでないフォルダなら止めて知らせる。退避のコピーは作らない。
 
 ### 2.3 モジュールの分け方
 

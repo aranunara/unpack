@@ -1,0 +1,14 @@
+{
+  "name": "unpack",
+  "description": "Claude Code の出力・PR・コードを、トピックのカードに分けて読み、結論を返す /unpack スキル",
+  "owner": {
+    "name": "aranunara"
+  },
+  "plugins": [
+    {
+      "name": "unpack",
+      "source": "./plugin",
+      "description": "Claude Code の出力・PR・コードを、トピックのカードに分けて読み、結論を返す /unpack スキル"
+    }
+  ]
+}

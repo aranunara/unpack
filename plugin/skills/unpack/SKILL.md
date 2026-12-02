@@ -96,13 +96,13 @@ disable-model-invocation: true
    - 印が無くても動く（アプリが見出し・太字だけの行・段落で分ける）。ただし分け方が粗くなる。
 
 5. `<DIR>/title.txt` に、内容を表す短い題名（20字程度）を書く。
-6. `-o` が付いていたら、`<DIR>/stickies.json` に全体像を書く（「3. 全体像のカード」を読む）。付いていなければ作らない。
+6. `-o` が付いていたら、`<DIR>/overview.json` に全体像を書く（「3. 全体像のカード」を読む）。付いていなければ作らない。
 7. サーバーを起動し、URLを確認する。
    - サーバーは、Bash ツールの **`run_in_background: true`** で起動する（`&` や `nohup` は付けない）。
      ユーザーがアプリで結論を送るとサーバーが終わり、その知らせがこのセッションに届く。それが「4. 結論が届いたら」の合図になる。
 
      ```bash
-     node "${CLAUDE_SKILL_DIR}/app/server.js" --dir "<DIR>" --session "${CLAUDE_SESSION_ID}" --cwd "$(pwd)" > "<DIR>/server.log" 2>&1
+     node "${CLAUDE_SKILL_DIR}/dist/server.mjs" --dir "<DIR>" --session "${CLAUDE_SESSION_ID}" --cwd "$(pwd)" > "<DIR>/server.log" 2>&1
      ```
 
    - 続けて、別の Bash で `cat "<DIR>/url.txt"` を読む。まだ無ければ、もう一度だけ読む。それでも無ければ `<DIR>/server.log` を読んで原因を伝える（多くは Node が入っていない）。
@@ -157,7 +157,7 @@ disable-model-invocation: true
 本筋の先頭に、「全体像」のカードを置く。
 本筋は細かくて頭に入りにくい。その前に読む**地図**を1枚だけ用意する、というもの。
 
-`<DIR>/stickies.json` に、次の形で書く。
+`<DIR>/overview.json` に、次の形で書く。
 
 ```json
 [{"title": "売上が伸びた理由の見取り図", "text": "…マークダウン…"}]
@@ -195,11 +195,15 @@ disable-model-invocation: true
    - 「分かったこと」：一言受け止めるだけでよい。
    - ただし、指摘をうのみにしない。ユーザーの理解が誤っていると考える場合は、直さずに根拠を示して説明する。
    - 「本筋に返すことはありません」なら、一言受け止めるだけでよい。
-3. 片付ける。サーバーは「Claude に送る」で自動終了している。まだ動いていれば止める。
+3. 片付ける。サーバーは「Claude に送る」で自動終了している。
+   片付けのコマンドは、まだ動いていればサーバーを止め、分岐セッションの記録を消す。そのあと作業フォルダを消す。
 
    ```bash
-   kill "$(cat "<DIR>/server.pid")" 2>/dev/null; trash "<DIR>"
+   node "${CLAUDE_SKILL_DIR}/dist/server.mjs" --cleanup "<DIR>"
+   if command -v trash >/dev/null 2>&1; then trash "<DIR>"; else rm -rf "<DIR>"; fi
    ```
+
+   - `trash` が無い環境では `rm -rf` で消す。`<DIR>` は手順1の `mktemp` で作ったフォルダに限り、ほかのパスに置き換えない。
 
    寄り道の会話は残さない（ユーザーの方針：理解したらログは捨てる）。
 
