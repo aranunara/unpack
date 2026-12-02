@@ -36,10 +36,10 @@ export function answer(p: Partial<ParsedAnswer> & { bodies?: string[] } = {}): P
 }
 
 export const sse = (message: SseMessage, ans?: ParsedAnswer): Action => ({ type: 'sse', message, answer: ans, at: 1000 });
-export const done = (jobId: string, text = '答え', costUsd: number | null = 0.1): SseMessage => ({
+export const done = (jobId: string, text = '答え', costUsd: number | null = 0.1, totalCostUsd: number | null = null): SseMessage => ({
   id: 1,
   event: 'done',
-  data: { jobId, text, costUsd, totalCostUsd: null, model: 'opus', effort: 'high' },
+  data: { jobId, text, costUsd, totalCostUsd, model: 'opus', effort: 'high' },
 });
 export const failed = (jobId: string, message = 'だめでした'): SseMessage => ({ id: 2, event: 'failed', data: { jobId, reason: 'claude', message } });
 

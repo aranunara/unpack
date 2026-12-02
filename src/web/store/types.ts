@@ -200,7 +200,10 @@ export interface State {
   acks: string[];
   cancels: string[];
   bootId: string | null;
+  // 画面が受け取った答えの費用の和（捨てたチャットの分も含む）
   costTotalUsd: number | null;
+  // 最後に届いた DoneEvent.totalCostUsd。意味は api.ts で決まっていない
+  serverTotalUsd: number | null;
   lastReturned: string | null;
   early: Record<string, Early>;
 }

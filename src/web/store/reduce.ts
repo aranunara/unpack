@@ -54,6 +54,7 @@ export function emptyState(): State {
     cancels: [],
     bootId: null,
     costTotalUsd: null,
+    serverTotalUsd: null,
     lastReturned: null,
     early: {},
   };
@@ -588,14 +589,15 @@ function hello(st: State, bootId: string, list: { jobId: string; status: string 
 function settle(st: State, j: Job, ev: Settled, at: number, ack: boolean): State {
   let next: State = { ...st, jobs: without(st.jobs, j.id) };
   if (ack && j.jobId && !next.acks.includes(j.jobId)) next = { ...next, acks: [...next.acks, j.jobId] };
+  if (ev.event === 'done') {
+    const { costUsd, totalCostUsd } = ev.data;
+    if (costUsd !== null) next = { ...next, costTotalUsd: (next.costTotalUsd ?? 0) + costUsd };
+    if (totalCostUsd !== null) next = { ...next, serverTotalUsd: totalCostUsd };
+    const c = j.chat && !j.orphan ? next.chats[j.chat] : undefined;
+    if (c && costUsd !== null) next = putChat(next, { ...c, costUsd: (c.costUsd ?? 0) + costUsd });
+  }
   if (j.orphan) return next;
   if (ev.event === 'failed') return applyFailed(next, j, ev.data.message, at);
-  const cost = ev.data.costUsd;
-  if (cost !== null) {
-    next = { ...next, costTotalUsd: (next.costTotalUsd ?? 0) + cost };
-    const c = j.chat ? next.chats[j.chat] : undefined;
-    if (c) next = putChat(next, { ...c, costUsd: (c.costUsd ?? 0) + cost });
-  }
   return applyDone(next, j, ev.data.text, ev.answer ?? fallbackAnswer(ev.data.text), ev.data, at);
 }
 

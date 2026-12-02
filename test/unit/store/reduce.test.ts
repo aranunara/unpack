@@ -342,6 +342,26 @@ describe('結論', () => {
   });
 });
 
+describe('続きの失敗', () => {
+  test('画面の結論の下書きが失敗したら、下書き中を外して理由を画面に出す', () => {
+    let st = run(opened(), { type: 'draftScreenConclusion' });
+    const j = Object.values(st.jobs)[0];
+    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J9', at: 0 }, sse(failed('J9', '下書きできません')));
+    assert.equal(st.chats.c5.drafting, false);
+    assert.equal(st.screens.s6.error, '下書きできません');
+    assert.equal(st.screens.s6.status, 'ready');
+  });
+
+  test('作り直しが失敗したら、画面を失敗にして聞き直せるようにする', () => {
+    let st = run(opened(), { type: 'regenerate', instruction: '' });
+    const j = Object.values(st.jobs)[0];
+    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J3', at: 0 }, sse(failed('J3', '時間切れ')));
+    assert.equal(st.screens.s6.status, 'error');
+    assert.equal(st.screens.s6.error, '時間切れ');
+    assert.equal(run(st, { type: 'retry', chat: 'c5' }).screens.s6.status, 'loading');
+  });
+});
+
 describe('作り直し', () => {
   test('消える結論とチャットがあれば、1回目は件数を出すだけ', () => {
     const st = run(opened(), { type: 'setVerdict', target: { kind: 'topic', screen: 's6', topic: 't8' }, verdict: 'ok' });
@@ -364,7 +384,7 @@ describe('作り直し', () => {
     assert.equal(Object.values(st.jobs).some((x) => x.kind === 'ask'), false);
   });
 
-  test('捨てたチャットの送り済みのジョブは cancel に積み、届いた答えは捨てる', () => {
+  test('捨てたチャットの送り済みのジョブは cancel に積み、届いた答えは費用だけ数えて捨てる', () => {
     let st = run(opened(), { type: 'ask', action: 'gist', quote: null, question: '' });
     const askJob = Object.values(st.jobs)[0];
     st = run(st, { type: 'requestSent', job: askJob.id }, { type: 'requestAccepted', job: askJob.id, jobId: 'J5', threadId: 'T5', at: 0 });
@@ -372,7 +392,9 @@ describe('作り直し', () => {
     assert.equal(st.jobs[askJob.id].orphan, true);
     assert.deepEqual(st.cancels, ['J5']);
     assert.equal(pendingCount(st), 1);
-    const after = run(st, sse(done('J5'), answer()));
+    const after = run(st, sse(done('J5', '答え', 0.5, 2), answer()));
+    assert.equal(after.costTotalUsd, 0.6);
+    assert.equal(after.serverTotalUsd, 2);
     assert.equal(after.jobs[askJob.id], undefined);
     assert.equal(after.screens.s6, st.screens.s6);
     assert.deepEqual(after.acks, ['J1', 'J5']);
