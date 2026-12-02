@@ -5,3 +5,4 @@ dev/.mock-url
 test-results/
 playwright-report/
 *.tsbuildinfo
+test/real/out/

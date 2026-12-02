@@ -1,0 +1,277 @@
+{
+  "run": "2026-12-02T09-36-59-418Z",
+  "fake": false,
+  "startedAt": "2026-12-02T09:36:59.418Z",
+  "items": {
+    "1": {
+      "title": "答えが流れて届く（届く途中の文字が出る）。メインからの最初の分岐のキャッシュも見る",
+      "ok": true,
+      "ui": {
+        "firstCharMs": 1909,
+        "samples": 24,
+        "lead": "結論：1.2 は、出荷が平均より多い日や仕入れが遅れる日にも欠品しないように、平均から出した量に2割の余裕を足す倍率です。"
+      },
+      "turn": {
+        "proc": "proc-1796204224550-90518.jsonl",
+        "pid": 90545,
+        "spawnedAt": 1796204224551,
+        "markerAt": 1796204225424,
+        "sentAt": 1796204237370,
+        "spawnToSendMs": 12819,
+        "firstDeltaMs": 1752,
+        "textDeltaEvents": 44,
+        "resultMs": 4109,
+        "requests": [
+          {
+            "at": 1796204238538,
+            "input": 2,
+            "cache_read": 20854,
+            "cache_creation": 18101,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 18101
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.33201420000000004,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 292,
+              "cacheReadInputTokens": 20854,
+              "cacheCreationInputTokens": 18101,
+              "webSearchRequests": 0,
+              "costUSD": 0.1548268,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 57,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 18101,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 18101,
+            "cache_read_input_tokens": 20854,
+            "output_tokens": 292,
+            "output_tokens_details": {
+              "thinking_tokens": 57
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 18101,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 292,
+                "cache_read_input_tokens": 20854,
+                "cache_creation_input_tokens": 18101,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 18101
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "sessionId": "2c8742de-c879-4dc6-8340-205fc5623f57",
+      "resume": "632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+      "ms": 4170,
+      "ledgerTotalDelta": 0.3320141999999997,
+      "ledgerMarginalDelta": 0.15482679999999993
+    },
+    "8": {
+      "title": "費用の表示（答えごとと合計を、記録の costUSD と比べる）",
+      "ok": true,
+      "topBar": "費用の目安 $0.15",
+      "topBarUsd": 0.15,
+      "logMarginalUsd": 0.1548268,
+      "diffUsd": -0.004826799999999992,
+      "chats": [
+        {
+          "label": "[R1] 発注点の計算で 1.2 を掛けるのはなぜですか。3行以内で答えてくださ…",
+          "cost": "費用の目安 $0.15"
+        }
+      ],
+      "perProc": [
+        {
+          "proc": "proc-1796204224550-90518.jsonl",
+          "subtype": "success",
+          "costUSD": 0.1548268,
+          "total_cost_usd": 0.33201420000000004
+        }
+      ],
+      "ms": 32,
+      "ledgerTotalDelta": 0,
+      "ledgerMarginalDelta": 0
+    },
+    "9": {
+      "title": "片付け（結論を送ると分岐セッションの記録が消える。/var と /private/var）",
+      "ok": true,
+      "sessionsTxt": 2,
+      "recordsBefore": {
+        "2c8742de-c879-4dc6-8340-205fc5623f57": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-Ziktiy-repo/2c8742de-c879-4dc6-8340-205fc5623f57.jsonl"
+        ],
+        "eb835774-196a-4be1-b514-b2fe67f12fc0": []
+      },
+      "leftAfter": [],
+      "mainRecord": [
+        "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-Ziktiy-repo/632aafdf-eeb8-4f7f-8455-fca94c7935c6.jsonl"
+      ],
+      "exitCode": 0,
+      "returnMd": "unpack で、本筋をトピックごとに確かめた結論です。\n\n## 分かったこと\n- 【発注点の計算】確認のため送ります\n   - トピックの冒頭：「発注点は、1日の平均の出荷に、仕入れにかかる日数を掛けて出します。」\n",
+      "processesNotExited": [],
+      "serverLogTail": [
+        "unpack: http://127.0.0.1:50090/?t=0cc22370942430cead1f0d2cad7766d5",
+        "作業フォルダ: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/work",
+        "メインのセッション: 632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+        "分身を動かす場所: /private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo",
+        "メインの権限モード: default",
+        ""
+      ],
+      "ms": 1215,
+      "ledgerTotalDelta": 0,
+      "ledgerMarginalDelta": 0
+    }
+  },
+  "notes": [
+    "メインの記録の置き場: -private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-Ziktiy-repo（--cwd のスラッグは -var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-Ziktiy-repo）"
+  ],
+  "paths": {
+    "base": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy",
+    "repo": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo",
+    "work": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/work",
+    "out": "~/Project/unpack-8/test/real/out/2026-12-02T09-36-59-418Z",
+    "configDir": "~/.claude-gen",
+    "realpathRepo": "/private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo"
+  },
+  "ledgerAtStart": {
+    "total": 5.430619200000001,
+    "marginal": 2.1772942
+  },
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "mainId": "632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+  "main": {
+    "proc": "proc-1796204220458-90410.jsonl",
+    "pid": 90411,
+    "spawnedAt": 1796204220459,
+    "markerAt": null,
+    "sentAt": 1796204220459,
+    "spawnToSendMs": 0,
+    "firstDeltaMs": null,
+    "textDeltaEvents": 0,
+    "resultMs": 2886,
+    "requests": [],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "total_cost_usd": 0.17718740000000002,
+      "model_usage_since_last_result": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 4,
+          "cacheReadInputTokens": 10377,
+          "cacheCreationInputTokens": 21878,
+          "webSearchRequests": 0,
+          "costUSD": 0.17718740000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21878,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 21878,
+        "cache_read_input_tokens": 10377,
+        "output_tokens": 4,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 21878,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 4,
+            "cache_read_input_tokens": 10377,
+            "cache_creation_input_tokens": 21878,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 21878
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      }
+    }
+  },
+  "mainRecordSlugs": [
+    "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-Ziktiy-repo"
+  ],
+  "serverLogHead": [
+    "unpack: http://127.0.0.1:50090/?t=0cc22370942430cead1f0d2cad7766d5",
+    "作業フォルダ: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/work",
+    "メインのセッション: 632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+    "分身を動かす場所: /private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo",
+    "メインの権限モード: default",
+    ""
+  ],
+  "pageErrors": [],
+  "freeChecks": {
+    "noSession_var": {
+      "cwd": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo",
+      "mainLine": "メインのセッション: 632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+      "found": true
+    },
+    "noSession_private": {
+      "cwd": "/private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-Ziktiy/repo",
+      "mainLine": "メインのセッション: 632aafdf-eeb8-4f7f-8455-fca94c7935c6",
+      "found": true
+    },
+    "cleanupDeadServer": {
+      "message": "片付けました（消した分岐セッション 1 件）",
+      "removed": true,
+      "mainKept": true
+    }
+  },
+  "ledgerAtEnd": {
+    "total": 5.939820800000001,
+    "marginal": 2.5093084
+  },
+  "finishedAt": "2026-12-02T09:37:23.894Z"
+}

@@ -1,0 +1,643 @@
+{
+  "mainId": "56ce46fc-36f6-4bc1-af48-b8bff7ec3938",
+  "main": [
+    {
+      "at": "2026-12-02T09:28:11.543Z",
+      "querySource": "sdk",
+      "thread": "create",
+      "messages": 2,
+      "blocksPerMessage": [
+        4,
+        5
+      ],
+      "roles": "us",
+      "breakpoints": [
+        {
+          "msg": 1,
+          "block": 4
+        }
+      ],
+      "effort": "high",
+      "thinking": {
+        "type": "adaptive",
+        "display": "updates"
+      },
+      "context_management": {
+        "edits": [
+          {
+            "type": "clear_thinking_20251015",
+            "keep": "all"
+          }
+        ]
+      },
+      "betas": 18,
+      "shapeHash": "0a7e0e7395a3",
+      "usage": {
+        "cache_read": 10377,
+        "cache_creation": 27371,
+        "input": 2,
+        "ttl": {
+          "ephemeral_1h_input_tokens": 27371,
+          "ephemeral_5m_input_tokens": 0
+        }
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+      "first": {
+        "at": "2026-12-02T09:28:27.934Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          1
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 0
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 17972,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 17972,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 2,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 0
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "9f6c8106-ddae-46c5-988b-c8cfc5a0bee7",
+      "first": {
+        "at": "2026-12-02T09:28:44.446Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          1
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 0
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 17964,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 17964,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 1,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 0
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c0355b9d-eed2-41c5-9531-84c874982257",
+      "first": {
+        "at": "2026-12-02T09:28:47.354Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 19917,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 19917,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 1,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "f832ccbf-e561-47bf-9f81-7cdaa4988c44",
+      "first": {
+        "at": "2026-12-02T09:28:50.384Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 8,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          1,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s??s",
+        "breakpoints": [
+          {
+            "msg": 7,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 38833,
+          "cache_creation": 2475,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 2475,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 1,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 7,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1790acfb-bf02-4a2c-90f1-14fc471ca4e0",
+      "first": {
+        "at": "2026-12-02T09:28:52.983Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 19939,
+          "input": 2,
+          "ttl": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 19939
+          }
+        }
+      },
+      "requests": 1,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0255a56b-6d15-4d23-a67a-72488782d53c",
+      "first": {
+        "at": "2026-12-02T09:28:55.726Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 19895,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 19895,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 1,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ea3fc824-65a7-459b-8f42-a4287fc902a9",
+      "first": {
+        "at": "2026-12-02T09:29:05.007Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 19993,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 19993,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 3,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "bf3a3bc0-9ce7-40e2-be97-a39971733ffa",
+      "first": {
+        "at": "2026-12-02T09:29:15.239Z",
+        "querySource": "sdk",
+        "thread": "create",
+        "messages": 5,
+        "blocksPerMessage": [
+          4,
+          5,
+          null,
+          null,
+          4
+        ],
+        "roles": "us??s",
+        "breakpoints": [
+          {
+            "msg": 4,
+            "block": 3
+          }
+        ],
+        "effort": "low",
+        "thinking": {
+          "type": "adaptive",
+          "display": "updates"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": 18,
+        "shapeHash": "0a7e0e7395a3",
+        "usage": {
+          "cache_read": 20861,
+          "cache_creation": 19782,
+          "input": 2,
+          "ttl": {
+            "ephemeral_1h_input_tokens": 19782,
+            "ephemeral_5m_input_tokens": 0
+          }
+        }
+      },
+      "requests": 3,
+      "vsMain": {
+        "commonPrefixMessages": 2,
+        "mainMessages": 2,
+        "mainBreakpoint": {
+          "msg": 1,
+          "block": 4
+        },
+        "forkBreakpoint": {
+          "msg": 4,
+          "block": 3
+        },
+        "blocksFromMainBreakpointToForkBreakpoint": null,
+        "sameShape": true,
+        "sameParams": false,
+        "sameBetas": true,
+        "paramsDiff": {
+          "output_config": {
+            "main": {
+              "effort": "high"
+            },
+            "fork": {
+              "effort": "low"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

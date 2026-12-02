@@ -1,0 +1,14 @@
+{
+  "note": "段8のキャッシュの追加の確かめ（2026-12-02、claude 2.1.334、claude-opus-5-5）。数字は各プロセスの最初のリクエストの message_start の usage。生の記録は test/real/out/2026-12-02T09-28-08-064Z/probe/（git に入れない）。",
+  "main1": { "id": "56ce46fc-36f6-4bc1-af48-b8bff7ec3938", "how": "-p の1ターン（思考量の指定なし＝high）", "read": 10377, "write": 27371, "costUSD": 0.2211 },
+  "forksFromMain1": [
+    { "how": "--fork-session --effort low（画面からの質問、7本）", "read": 20861, "write": "17964〜19993" },
+    { "how": "--fork-session --effort high", "read": 20861, "write": 17011, "costUSD": 0.1405 },
+    { "how": "--fork-session --effort low（同じ問いの形）", "read": 20861, "write": 17011, "costUSD": 0.1405 }
+  ],
+  "main2": [
+    { "how": "-p の1ターン（main1 と合言葉だけ違う同じ文）", "read": 10377, "write": 21905, "costUSD": 0.1774 },
+    { "how": "同じセッションを --resume（分岐なし）で2ターン目", "read": 20822, "write": 17106, "costUSD": 0.1427 },
+    { "how": "2ターン目のあとに --fork-session --effort low", "read": 37928, "write": 145, "costUSD": 0.009 }
+  ]
+}

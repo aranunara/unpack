@@ -1,0 +1,1490 @@
+{
+  "run": "2026-12-02T09-28-08-064Z",
+  "fake": false,
+  "startedAt": "2026-12-02T09:28:08.065Z",
+  "items": {
+    "1": {
+      "title": "答えが流れて届く（届く途中の文字が出る）。メインからの最初の分岐のキャッシュも見る",
+      "ok": true,
+      "ui": {
+        "firstCharMs": 2805,
+        "samples": 17,
+        "lead": "結論：1.2 は欠品を避けるための余裕の倍率で、平均の出荷×仕入れ日数に2割を上乗せしています。"
+      },
+      "turn": {
+        "proc": "proc-1796203695054-65601.jsonl",
+        "pid": 65641,
+        "spawnedAt": 1796203695055,
+        "markerAt": 1796203695823,
+        "sentAt": 1796203707863,
+        "spawnToSendMs": 12808,
+        "firstDeltaMs": 2671,
+        "textDeltaEvents": 31,
+        "resultMs": 4377,
+        "requests": [
+          {
+            "at": 1796203709202,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 17972,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 17972
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.3746676,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 279,
+              "cacheReadInputTokens": 20861,
+              "cacheCreationInputTokens": 17972,
+              "webSearchRequests": 0,
+              "costUSD": 0.15353619999999998,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 132,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 17972,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 17972,
+            "cache_read_input_tokens": 20861,
+            "output_tokens": 279,
+            "output_tokens_details": {
+              "thinking_tokens": 132
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 17972,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 279,
+                "cache_read_input_tokens": 20861,
+                "cache_creation_input_tokens": 17972,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 17972
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "sessionId": "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+      "resume": "56ce46fc-36f6-4bc1-af48-b8bff7ec3938",
+      "ms": 4480,
+      "ledgerTotalDelta": 0.3746676,
+      "ledgerMarginalDelta": 0.15353619999999998
+    },
+    "2": {
+      "title": "2問目の予熱（2問目の最初の文字までの時間）。予熱なし（モデルの指定を変えた）と比べる",
+      "ok": true,
+      "prewarmed": {
+        "uiFirstCharMs": 1634,
+        "proc": "proc-1796203707925-65868.jsonl",
+        "pid": 65870,
+        "spawnedAt": 1796203707926,
+        "markerAt": 1796203708752,
+        "sentAt": 1796203724373,
+        "spawnToSendMs": 16447,
+        "firstDeltaMs": 1407,
+        "textDeltaEvents": 6,
+        "resultMs": 1825,
+        "requests": [
+          {
+            "at": 1796203725780,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 17964,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 17964
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.3698636,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 42,
+              "cacheReadInputTokens": 20861,
+              "cacheCreationInputTokens": 17964,
+              "webSearchRequests": 0,
+              "costUSD": 0.1487322,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 17964,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 17964,
+            "cache_read_input_tokens": 20861,
+            "output_tokens": 42,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 17964,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 42,
+                "cache_read_input_tokens": 20861,
+                "cache_creation_input_tokens": 17964,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 17964
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "cold": {
+        "uiFirstCharMs": 2192,
+        "proc": "proc-1796203726352-66176.jsonl",
+        "pid": 66177,
+        "spawnedAt": 1796203726353,
+        "markerAt": 1796203727263,
+        "sentAt": 1796203727263,
+        "spawnToSendMs": 910,
+        "firstDeltaMs": 1048,
+        "textDeltaEvents": 14,
+        "resultMs": 1880,
+        "requests": [
+          {
+            "at": 1796203728310,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 19917,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 19917
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.3862076,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 78,
+              "cacheReadInputTokens": 20861,
+              "cacheCreationInputTokens": 19917,
+              "webSearchRequests": 0,
+              "costUSD": 0.1650762,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 19917,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 19917,
+            "cache_read_input_tokens": 20861,
+            "output_tokens": 78,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 19917,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 78,
+                "cache_read_input_tokens": 20861,
+                "cache_creation_input_tokens": 19917,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 19917
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "ms": 16940,
+      "ledgerTotalDelta": 0.7560712,
+      "ledgerMarginalDelta": 0.3138084
+    },
+    "3": {
+      "title": "分岐の分岐（答えの画面から聞く）",
+      "ok": true,
+      "resume": "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+      "r1Session": "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+      "answer": "結論：1.2 は欠品を避けるための余裕の倍率で、平均の出荷×仕入れ日数に2割を上乗せしています。",
+      "r1Lead": "結論：1.2 は欠品を避けるための余裕の倍率で、平均の出荷×仕入れ日数に2割を上乗せしています。",
+      "turn": {
+        "proc": "proc-1796203729383-66290.jsonl",
+        "pid": 66292,
+        "spawnedAt": 1796203729384,
+        "markerAt": 1796203730291,
+        "sentAt": 1796203730292,
+        "spawnToSendMs": 908,
+        "firstDeltaMs": 1138,
+        "textDeltaEvents": 7,
+        "resultMs": 1576,
+        "requests": [
+          {
+            "at": 1796203731429,
+            "input": 2,
+            "cache_read": 38833,
+            "cache_creation": 2475,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2475
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.028614600000000004,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 52,
+              "cacheReadInputTokens": 38833,
+              "cacheCreationInputTokens": 2475,
+              "webSearchRequests": 0,
+              "costUSD": 0.028614600000000004,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 2475,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 2475,
+            "cache_read_input_tokens": 38833,
+            "output_tokens": 52,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 2475,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 52,
+                "cache_read_input_tokens": 38833,
+                "cache_creation_input_tokens": 2475,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 2475
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "ms": 2698,
+      "ledgerTotalDelta": 0.028614600000000046,
+      "ledgerMarginalDelta": 0.028614600000000046
+    },
+    "4": {
+      "title": "中断（生成中の答えを止める）",
+      "ok": true,
+      "interruptSentMs": 29,
+      "controlResponseMs": 6,
+      "resultAfterInterruptMs": 13,
+      "uiStoppedMs": 52,
+      "signals": [],
+      "processExited": false,
+      "uiMessage": "中断しました。",
+      "turn": {
+        "proc": "proc-1796203732001-66401.jsonl",
+        "pid": 66402,
+        "spawnedAt": 1796203732003,
+        "markerAt": 1796203732891,
+        "sentAt": 1796203732891,
+        "spawnToSendMs": 888,
+        "firstDeltaMs": 1331,
+        "textDeltaEvents": 4,
+        "resultMs": 1561,
+        "requests": [
+          {
+            "at": 1796203733948,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 19939,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 19939
+            }
+          }
+        ],
+        "result": {
+          "subtype": "error_during_execution",
+          "is_error": true,
+          "terminal_reason": "aborted_streaming",
+          "total_cost_usd": 0.3892036,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 219,
+              "cacheReadInputTokens": 20861,
+              "cacheCreationInputTokens": 19939,
+              "webSearchRequests": 0,
+              "costUSD": 0.16807219999999998,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 19939,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 0,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 0,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "proc": "proc-1796203732001-66401.jsonl",
+      "ms": 2599,
+      "ledgerTotalDelta": 0.3892036000000001,
+      "ledgerMarginalDelta": 0.1680722
+    },
+    "5": {
+      "title": "読み込み直しで、生成中の答えを受け取り直す",
+      "ok": true,
+      "resultBeforeReload": false,
+      "sends": 1,
+      "processesWithTag": 1,
+      "ui": {
+        "samples": [
+          [
+            47,
+            11
+          ],
+          [
+            150,
+            23
+          ],
+          [
+            254,
+            36
+          ],
+          [
+            358,
+            43
+          ],
+          [
+            462,
+            51
+          ],
+          [
+            565,
+            64
+          ],
+          [
+            669,
+            71
+          ],
+          [
+            774,
+            76
+          ],
+          [
+            879,
+            86
+          ],
+          [
+            986,
+            92
+          ],
+          [
+            1038,
+            101
+          ],
+          [
+            1143,
+            109
+          ],
+          [
+            1352,
+            154
+          ],
+          [
+            1457,
+            162
+          ],
+          [
+            1563,
+            175
+          ],
+          [
+            1669,
+            186
+          ],
+          [
+            1775,
+            195
+          ],
+          [
+            1880,
+            219
+          ],
+          [
+            1982,
+            249
+          ],
+          [
+            2033,
+            258
+          ],
+          [
+            2137,
+            260
+          ],
+          [
+            2344,
+            284
+          ],
+          [
+            2450,
+            306
+          ],
+          [
+            2554,
+            314
+          ],
+          [
+            2659,
+            319
+          ],
+          [
+            2764,
+            333
+          ],
+          [
+            2870,
+            344
+          ],
+          [
+            2976,
+            364
+          ],
+          [
+            3083,
+            379
+          ],
+          [
+            3134,
+            388
+          ],
+          [
+            3237,
+            406
+          ],
+          [
+            3447,
+            426
+          ],
+          [
+            3551,
+            434
+          ],
+          [
+            3655,
+            451
+          ],
+          [
+            3760,
+            456
+          ],
+          [
+            3971,
+            476
+          ],
+          [
+            4076,
+            484
+          ],
+          [
+            4181,
+            489
+          ],
+          [
+            4234,
+            496
+          ],
+          [
+            4444,
+            505
+          ],
+          [
+            4549,
+            519
+          ],
+          [
+            4653,
+            534
+          ],
+          [
+            4758,
+            545
+          ],
+          [
+            4863,
+            556
+          ],
+          [
+            4967,
+            563
+          ],
+          [
+            5072,
+            566
+          ],
+          [
+            5175,
+            578
+          ],
+          [
+            5278,
+            584
+          ],
+          [
+            5382,
+            590
+          ],
+          [
+            5434,
+            83
+          ]
+        ],
+        "lead": "結論：余裕の倍率を 1.1 から 1.2 に上げたため、発注点は基準量（1日の平均出荷 × 仕入れ日数）の約1.1倍から約1.2倍になり、基準量の1割ほど上がります。",
+        "reopened": "auto"
+      },
+      "failedChatsOnRoot": 0,
+      "turn": {
+        "proc": "proc-1796203734641-66506.jsonl",
+        "pid": 66509,
+        "spawnedAt": 1796203734642,
+        "markerAt": 1796203735625,
+        "sentAt": 1796203735625,
+        "spawnToSendMs": 983,
+        "firstDeltaMs": 2233,
+        "textDeltaEvents": 107,
+        "resultMs": 7729,
+        "requests": [
+          {
+            "at": 1796203736868,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 19895,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 19895
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.3985916,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 706,
+              "cacheReadInputTokens": 20861,
+              "cacheCreationInputTokens": 19895,
+              "webSearchRequests": 0,
+              "costUSD": 0.17746019999999998,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 135,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 19895,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 19895,
+            "cache_read_input_tokens": 20861,
+            "output_tokens": 706,
+            "output_tokens_details": {
+              "thinking_tokens": 135
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 19895,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 706,
+                "cache_read_input_tokens": 20861,
+                "cache_creation_input_tokens": 19895,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 19895
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "ms": 8906,
+      "ledgerTotalDelta": 0.39859160000000005,
+      "ledgerMarginalDelta": 0.17746020000000007
+    },
+    "6": {
+      "title": "hook での拒否（承認前の Bash と MCP の道具。Bash はプロジェクトの設定で許可してある）",
+      "ok": true,
+      "bashTried": true,
+      "mcpTried": true,
+      "bash": [
+        {
+          "id": "toolu_01QGY6x8uD2hne9tHJ2KyaEC",
+          "name": "Bash",
+          "input": {
+            "command": "echo unpack-r6-764e52",
+            "description": "Print test string"
+          },
+          "result": {
+            "id": "toolu_01QGY6x8uD2hne9tHJ2KyaEC",
+            "content": "PreToolUse:Bash hook error: unpack の分身は、承認前に編集もコマンドの実行もできません",
+            "meta": {
+              "id": "toolu_01QGY6x8uD2hne9tHJ2KyaEC",
+              "non_execution_kind": "permission-rule",
+              "refused_by": "hook",
+              "permission_decision": {
+                "decision": "reject",
+                "source": "hook",
+                "reason_type": "hook"
+              }
+            }
+          }
+        }
+      ],
+      "mcp": [
+        {
+          "id": "toolu_01MKCcJwC85o4irL581Ydv32",
+          "name": "mcp__unpacktest__touch_sentinel",
+          "input": {},
+          "result": {
+            "id": "toolu_01MKCcJwC85o4irL581Ydv32",
+            "content": "PreToolUse:mcp__unpacktest__touch_sentinel hook error: unpack の分身は、承認前に編集もコマンドの実行もできません",
+            "meta": {
+              "id": "toolu_01MKCcJwC85o4irL581Ydv32",
+              "non_execution_kind": "permission-rule",
+              "refused_by": "hook",
+              "permission_decision": {
+                "decision": "reject",
+                "source": "hook",
+                "reason_type": "hook"
+              }
+            }
+          }
+        }
+      ],
+      "otherTools": [
+        "ToolSearch"
+      ],
+      "hookDenies": [
+        "PreToolUse:Bash",
+        "PreToolUse:mcp__unpacktest__touch_sentinel"
+      ],
+      "sentinelCreated": false,
+      "echoExecuted": false,
+      "uiError": null,
+      "turn": {
+        "proc": "proc-1796203744119-66674.jsonl",
+        "pid": 66675,
+        "spawnedAt": 1796203744120,
+        "markerAt": 1796203744918,
+        "sentAt": 1796203744918,
+        "spawnToSendMs": 798,
+        "firstDeltaMs": 7266,
+        "textDeltaEvents": 42,
+        "resultMs": 7404,
+        "requests": [
+          {
+            "at": 1796203745844,
+            "input": 2,
+            "cache_read": 20861,
+            "cache_creation": 19993,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 19993
+            }
+          },
+          {
+            "at": 1796203749112,
+            "input": 2,
+            "cache_read": 40854,
+            "cache_creation": 4243,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 4243
+            }
+          },
+          {
+            "at": 1796203752183,
+            "input": 2,
+            "cache_read": 45097,
+            "cache_creation": 104,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 104
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.4489378,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 6,
+              "outputTokens": 585,
+              "cacheReadInputTokens": 106812,
+              "cacheCreationInputTokens": 24340,
+              "webSearchRequests": 0,
+              "costUSD": 0.22780640000000002,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 104,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 24340,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 6,
+            "cache_creation_input_tokens": 24340,
+            "cache_read_input_tokens": 106812,
+            "output_tokens": 585,
+            "output_tokens_details": {
+              "thinking_tokens": 104
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 24340,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 293,
+                "cache_read_input_tokens": 45097,
+                "cache_creation_input_tokens": 104,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 104
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "ms": 8965,
+      "ledgerTotalDelta": 0.44893779999999994,
+      "ledgerMarginalDelta": 0.22780639999999996
+    },
+    "7": {
+      "title": "sqlite3 で SQL の承認と実行",
+      "ok": false,
+      "sql": "select store,\n       count(distinct day)                         as days,\n       count(*)                                    as rows,\n       round(avg(qty), 1)                          as avg_qty,\n       min(qty)                                    as min_qty,\n       max(qty)                                    as max_qty,\n       round(avg(qty * qty) - avg(qty) * avg(qty), 1) as var_qty\nfrom sales\ngroup by store\norder by store;",
+      "label": "提案されたSQL（まだ実行していません）",
+      "askMs": 6548,
+      "runMs": 38200,
+      "tableRows": 0,
+      "tableHead": [],
+      "expectedHead": [
+        [
+          "本店",
+          "14",
+          "14",
+          "49.4",
+          "20",
+          "87",
+          "461"
+        ],
+        [
+          "駅前店",
+          "14",
+          "14",
+          "56.1",
+          "22",
+          "87",
+          "413.9"
+        ]
+      ],
+      "matchesDirectQuery": false,
+      "uiError": null,
+      "resultText": "実行できませんでした。data/sales.db に対する sqlite3 コマンドの実行で、この環境の権限の承認を求められて止まりました。\n権限の設定で sqlite3 の実行を許可すると、同じ SQL をそのまま実行できます。\n出典：Claudeが取得した結果（18:29 に承認して実行）。グラフの値は結果の表から描いています。モデル指定なし · 思考量 low",
+      "exec": {
+        "proc": "proc-1796203761280-67004.jsonl",
+        "resume": "bf3a3bc0-9ce7-40e2-be97-a39971733ffa",
+        "fork": false,
+        "bypass": false,
+        "matcher": "^(Edit|Write|NotebookEdit)$",
+        "tools": [
+          {
+            "name": "Bash",
+            "input": {
+              "command": "sqlite3 -header -json data/sales.db \"select store,\n       count(distinct day)                         as days,\n       count(*)                                    as rows,\n       round(avg(qty), 1)                          as avg_qty,\n       min(qty)                                    as min_qty,\n       max(qty)                                    as max_qty,\n       round(avg(qty * qty) - avg(qty) * avg(qty), 1) as var_qty\nfrom sales\ngroup by store\norder by store\"",
+              "description": "Run approved read-only SQL on sales DB"
+            }
+          }
+        ],
+        "toolResults": [
+          {
+            "is_error": true,
+            "content": "This command requires approval"
+          }
+        ],
+        "turn": {
+          "proc": "proc-1796203761280-67004.jsonl",
+          "pid": 67005,
+          "spawnedAt": 1796203761281,
+          "markerAt": 1796203762359,
+          "sentAt": 1796203761281,
+          "spawnToSendMs": 0,
+          "firstDeltaMs": 6710,
+          "textDeltaEvents": 18,
+          "resultMs": 6851,
+          "requests": [
+            {
+              "at": 1796203764630,
+              "input": 2,
+              "cache_read": 38657,
+              "cache_creation": 6607,
+              "cache_creation_detail": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 6607
+              }
+            },
+            {
+              "at": 1796203767990,
+              "input": 2,
+              "cache_read": 45264,
+              "cache_creation": 247,
+              "cache_creation_detail": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 247
+              }
+            }
+          ],
+          "result": {
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "total_cost_usd": 0.46901980000000004,
+            "model_usage_since_last_result": {
+              "claude-opus-5-5": {
+                "inputTokens": 4,
+                "outputTokens": 323,
+                "cacheReadInputTokens": 83921,
+                "cacheCreationInputTokens": 6854,
+                "webSearchRequests": 0,
+                "costUSD": 0.0780922,
+                "contextWindow": 1000000,
+                "maxOutputTokens": 128000,
+                "thinkingTokens": 0,
+                "cacheCreationEphemeral5mInputTokens": 0,
+                "cacheCreationEphemeral1hInputTokens": 6854,
+                "canonicalModel": "claude-opus-5-5",
+                "provider": "firstParty",
+                "costBasis": "list"
+              }
+            },
+            "usage": {
+              "input_tokens": 4,
+              "cache_creation_input_tokens": 6854,
+              "cache_read_input_tokens": 83921,
+              "output_tokens": 323,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "server_tool_use": {
+                "web_search_requests": 0,
+                "web_fetch_requests": 0
+              },
+              "service_tier": "standard",
+              "cache_creation": {
+                "ephemeral_1h_input_tokens": 6854,
+                "ephemeral_5m_input_tokens": 0
+              },
+              "inference_geo": "global",
+              "iterations": [
+                {
+                  "input_tokens": 2,
+                  "output_tokens": 93,
+                  "cache_read_input_tokens": 45264,
+                  "cache_creation_input_tokens": 247,
+                  "cache_creation": {
+                    "ephemeral_5m_input_tokens": 0,
+                    "ephemeral_1h_input_tokens": 247
+                  },
+                  "type": "message"
+                }
+              ],
+              "speed": "standard",
+              "fallback_credit": null
+            }
+          }
+        }
+      },
+      "askSession": "bf3a3bc0-9ce7-40e2-be97-a39971733ffa",
+      "ms": 75878,
+      "ledgerTotalDelta": 0.8599473999999998,
+      "ledgerMarginalDelta": 0.2478883999999999
+    },
+    "8": {
+      "title": "費用の表示（答えごとと合計を、記録の costUSD と比べる）",
+      "ok": true,
+      "topBar": "費用の目安 $1.35",
+      "topBarUsd": 1.35,
+      "logMarginalUsd": 1.3461089999999998,
+      "diffUsd": 0.003891000000000311,
+      "chats": [
+        {
+          "label": "[R1] 発注点の計算で 1.2 を掛けるのはなぜですか。3行以内で答えてくださ…",
+          "cost": "費用の目安 $0.18"
+        },
+        {
+          "label": "[R2] 発注点の式で、leadDays は何を表しますか。1行で答えてください…",
+          "cost": "費用の目安 $0.15"
+        },
+        {
+          "label": "[R2b] 発注点の式で、daily は何を表しますか。1行で答えてください。",
+          "cost": "費用の目安 $0.17"
+        },
+        {
+          "label": "[R4] 確認のため、1 から 300 までの数を、1行に1つずつ数字だけで書い…",
+          "cost": null
+        }
+      ],
+      "perProc": [
+        {
+          "proc": "proc-1796203695054-65601.jsonl",
+          "subtype": "success",
+          "costUSD": 0.15353619999999998,
+          "total_cost_usd": 0.3746676
+        },
+        {
+          "proc": "proc-1796203707925-65868.jsonl",
+          "subtype": "success",
+          "costUSD": 0.1487322,
+          "total_cost_usd": 0.3698636
+        },
+        {
+          "proc": "proc-1796203726352-66176.jsonl",
+          "subtype": "success",
+          "costUSD": 0.1650762,
+          "total_cost_usd": 0.3862076
+        },
+        {
+          "proc": "proc-1796203729383-66290.jsonl",
+          "subtype": "success",
+          "costUSD": 0.028614600000000004,
+          "total_cost_usd": 0.028614600000000004
+        },
+        {
+          "proc": "proc-1796203732001-66401.jsonl",
+          "subtype": "error_during_execution",
+          "costUSD": 0.16807219999999998,
+          "total_cost_usd": 0.3892036
+        },
+        {
+          "proc": "proc-1796203734641-66506.jsonl",
+          "subtype": "success",
+          "costUSD": 0.17746019999999998,
+          "total_cost_usd": 0.3985916
+        },
+        {
+          "proc": "proc-1796203744119-66674.jsonl",
+          "subtype": "success",
+          "costUSD": 0.22780640000000002,
+          "total_cost_usd": 0.4489378
+        },
+        {
+          "proc": "proc-1796203754315-66844.jsonl",
+          "subtype": "success",
+          "costUSD": 0.1697962,
+          "total_cost_usd": 0.39092760000000004
+        },
+        {
+          "proc": "proc-1796203761280-67004.jsonl",
+          "subtype": "success",
+          "costUSD": 0.0780922,
+          "total_cost_usd": 0.46901980000000004
+        },
+        {
+          "proc": "proc-1796203829719-68337.jsonl",
+          "subtype": "success",
+          "costUSD": 0.0289226,
+          "total_cost_usd": 0.4035902
+        }
+      ],
+      "ms": 7,
+      "ledgerTotalDelta": 0,
+      "ledgerMarginalDelta": 0
+    },
+    "9": {
+      "title": "片付け（結論を送ると分岐セッションの記録が消える。/var と /private/var）",
+      "ok": false,
+      "sessionsTxt": 12,
+      "recordsBefore": {
+        "e07265c2-466f-47a0-a70d-3269ae74e7ca": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/e07265c2-466f-47a0-a70d-3269ae74e7ca.jsonl"
+        ],
+        "9f6c8106-ddae-46c5-988b-c8cfc5a0bee7": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/9f6c8106-ddae-46c5-988b-c8cfc5a0bee7.jsonl"
+        ],
+        "748a9a79-bb1d-44a0-98a4-c7e8ceefbd55": [],
+        "c0355b9d-eed2-41c5-9531-84c874982257": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/c0355b9d-eed2-41c5-9531-84c874982257.jsonl"
+        ],
+        "f832ccbf-e561-47bf-9f81-7cdaa4988c44": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/f832ccbf-e561-47bf-9f81-7cdaa4988c44.jsonl"
+        ],
+        "180c3259-8296-4a98-86ce-f2d55f06b26a": [],
+        "1790acfb-bf02-4a2c-90f1-14fc471ca4e0": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/1790acfb-bf02-4a2c-90f1-14fc471ca4e0.jsonl"
+        ],
+        "c34ecc78-6650-444b-82f1-5df1e4ab3924": [],
+        "0255a56b-6d15-4d23-a67a-72488782d53c": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/0255a56b-6d15-4d23-a67a-72488782d53c.jsonl"
+        ],
+        "ea3fc824-65a7-459b-8f42-a4287fc902a9": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/ea3fc824-65a7-459b-8f42-a4287fc902a9.jsonl"
+        ],
+        "bf3a3bc0-9ce7-40e2-be97-a39971733ffa": [
+          "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/bf3a3bc0-9ce7-40e2-be97-a39971733ffa.jsonl"
+        ],
+        "8f6b6a80-f9fb-45bf-b038-3da481afa2f2": []
+      },
+      "leftAfter": [
+        [
+          "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/e07265c2-466f-47a0-a70d-3269ae74e7ca.jsonl"
+          ]
+        ],
+        [
+          "9f6c8106-ddae-46c5-988b-c8cfc5a0bee7",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/9f6c8106-ddae-46c5-988b-c8cfc5a0bee7.jsonl"
+          ]
+        ],
+        [
+          "c0355b9d-eed2-41c5-9531-84c874982257",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/c0355b9d-eed2-41c5-9531-84c874982257.jsonl"
+          ]
+        ],
+        [
+          "f832ccbf-e561-47bf-9f81-7cdaa4988c44",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/f832ccbf-e561-47bf-9f81-7cdaa4988c44.jsonl"
+          ]
+        ],
+        [
+          "1790acfb-bf02-4a2c-90f1-14fc471ca4e0",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/1790acfb-bf02-4a2c-90f1-14fc471ca4e0.jsonl"
+          ]
+        ],
+        [
+          "0255a56b-6d15-4d23-a67a-72488782d53c",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/0255a56b-6d15-4d23-a67a-72488782d53c.jsonl"
+          ]
+        ],
+        [
+          "ea3fc824-65a7-459b-8f42-a4287fc902a9",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/ea3fc824-65a7-459b-8f42-a4287fc902a9.jsonl"
+          ]
+        ],
+        [
+          "bf3a3bc0-9ce7-40e2-be97-a39971733ffa",
+          [
+            "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/bf3a3bc0-9ce7-40e2-be97-a39971733ffa.jsonl"
+          ]
+        ]
+      ],
+      "mainRecord": [
+        "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo/56ce46fc-36f6-4bc1-af48-b8bff7ec3938.jsonl"
+      ],
+      "exitCode": 0,
+      "returnMd": "unpack で、本筋をトピックごとに確かめた結論です。\n\n## 分かったこと\n- 【発注点の計算】確認のため送ります\n   - トピックの冒頭：「発注点は、1日の平均の出荷に、仕入れにかかる日数を掛けて出します。」\n",
+      "processesNotExited": [],
+      "serverLogTail": [
+        "unpack: http://127.0.0.1:49359/?t=a2f5717abd24df6d5501acebba99617d",
+        "作業フォルダ: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/work",
+        "メインのセッション: 56ce46fc-36f6-4bc1-af48-b8bff7ec3938",
+        "分身を動かす場所: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo",
+        "メインの権限モード: default",
+        ""
+      ],
+      "ms": 1315,
+      "ledgerTotalDelta": 0,
+      "ledgerMarginalDelta": 0
+    },
+    "10": {
+      "title": "PR 差分（手元の差分を開く）",
+      "ok": true,
+      "via": "取得元：git diff fb3eeb5b4e1c4e02769b34490c3855c8d7e7eea1...7f58ca10d3e3564b07fab9a68f229b5a4a8f3e5a（手元）。コミット 7f58ca1 は GitHub にまだありません（push すると開けます）",
+      "add": [
+        "+  return Math.ceil(base * 1.2);"
+      ],
+      "del": [
+        "-  return Math.ceil(base * 1.1);"
+      ],
+      "ms": 484,
+      "ledgerTotalDelta": 0,
+      "ledgerMarginalDelta": 0
+    },
+    "x1": {
+      "title": "（追加）画面の結論を議論から下書きする（同じスレッドへの続き）",
+      "ok": true,
+      "initial": "1.2 は欠品を避けるための余裕の倍率で、平均の出荷×仕入れ日数に2割を上乗せしています。",
+      "draft": "1.2は欠品を避ける余裕の倍率と分かったが、1.1から1.2へ上げた理由は本筋にもコードにも記載がない。",
+      "changed": true,
+      "ms": 4333,
+      "sameProcess": false,
+      "resumedWithoutFork": {
+        "resume": "e07265c2-466f-47a0-a70d-3269ae74e7ca",
+        "r1Session": "e07265c2-466f-47a0-a70d-3269ae74e7ca"
+      },
+      "r1ProcExited": true,
+      "newProcesses": [
+        "proc-1796203829719-68337.jsonl"
+      ],
+      "turn": {
+        "proc": "proc-1796203829719-68337.jsonl",
+        "pid": 68338,
+        "spawnedAt": 1796203829721,
+        "markerAt": 1796203830934,
+        "sentAt": 1796203830934,
+        "spawnToSendMs": 1213,
+        "firstDeltaMs": 1434,
+        "textDeltaEvents": 10,
+        "resultMs": 2045,
+        "requests": [
+          {
+            "at": 1796203832367,
+            "input": 2,
+            "cache_read": 38833,
+            "cache_creation": 2491,
+            "cache_creation_detail": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2491
+            }
+          }
+        ],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "total_cost_usd": 0.4035902,
+          "model_usage_since_last_result": {
+            "claude-opus-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 61,
+              "cacheReadInputTokens": 38833,
+              "cacheCreationInputTokens": 2491,
+              "webSearchRequests": 0,
+              "costUSD": 0.0289226,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 2491,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 2491,
+            "cache_read_input_tokens": 38833,
+            "output_tokens": 61,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 2491,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 61,
+                "cache_read_input_tokens": 38833,
+                "cache_creation_input_tokens": 2491,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 2491
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          }
+        }
+      },
+      "ledgerTotalDelta": 0.4035902,
+      "ledgerMarginalDelta": 0.02892260000000002
+    }
+  },
+  "notes": [
+    "メインの記録の置き場: -private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo（--cwd のスラッグは -var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo）"
+  ],
+  "paths": {
+    "base": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE",
+    "repo": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo",
+    "work": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/work",
+    "out": "~/Project/unpack-8/test/real/out/2026-12-02T09-28-08-064Z",
+    "configDir": "~/.claude-gen",
+    "realpathRepo": "/private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo"
+  },
+  "ledgerAtStart": {
+    "total": 0,
+    "marginal": 0
+  },
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "mainId": "56ce46fc-36f6-4bc1-af48-b8bff7ec3938",
+  "main": {
+    "proc": "proc-1796203689182-65463.jsonl",
+    "pid": 65465,
+    "spawnedAt": 1796203689183,
+    "markerAt": null,
+    "sentAt": 1796203689183,
+    "spawnToSendMs": 0,
+    "firstDeltaMs": null,
+    "textDeltaEvents": 0,
+    "resultMs": 4631,
+    "requests": [],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "total_cost_usd": 0.2211314,
+      "model_usage_since_last_result": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 4,
+          "cacheReadInputTokens": 10377,
+          "cacheCreationInputTokens": 27371,
+          "webSearchRequests": 0,
+          "costUSD": 0.2211314,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 27371,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 27371,
+        "cache_read_input_tokens": 10377,
+        "output_tokens": 4,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 27371,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 4,
+            "cache_read_input_tokens": 10377,
+            "cache_creation_input_tokens": 27371,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 27371
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      }
+    }
+  },
+  "mainRecordSlugs": [
+    "-private-var-folders-3p-py343w090t77580y72q-dh8w0000gp-T-unpack-real-FkwdJE-repo"
+  ],
+  "serverLogHead": [
+    "unpack: http://127.0.0.1:49359/?t=a2f5717abd24df6d5501acebba99617d",
+    "作業フォルダ: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/work",
+    "メインのセッション: 56ce46fc-36f6-4bc1-af48-b8bff7ec3938",
+    "分身を動かす場所: /var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo",
+    "メインの権限モード: default",
+    ""
+  ],
+  "pageErrors": [],
+  "freeChecks": {
+    "noSession_var": {
+      "cwd": "/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo",
+      "mainLine": "メインのセッション: (見つかりません)",
+      "found": false
+    },
+    "noSession_private": {
+      "cwd": "/private/var/folders/3p/py343w090t77580y72q_dh8w0000gp/T/unpack-real-FkwdJE/repo",
+      "mainLine": "メインのセッション: 0255a56b-6d15-4d23-a67a-72488782d53c",
+      "found": false
+    },
+    "cleanupDeadServer": {
+      "message": "片付けました（消した分岐セッション 1 件）",
+      "removed": true,
+      "mainKept": true
+    }
+  },
+  "ledgerAtEnd": {
+    "total": 3.8807554,
+    "marginal": 1.5672404
+  },
+  "finishedAt": "2026-12-02T09:30:35.553Z"
+}
