@@ -2,8 +2,22 @@
   "name": "unpack",
   "version": "0.3.0",
   "private": true,
+  "type": "module",
   "description": "Claude Code の出力・PR・コードを、トピックのカードに分けて読み、結論を返す /unpack スキル",
+  "engines": {
+    "node": ">=18"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "error"
+    }
+  },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
+    "test": "node --test \"test/unit/**/*.test.ts\"",
     "mock": "bash dev/run-mock.sh",
     "test:e2e": "node dev/e2e.js",
     "test:sql": "node dev/test-sql.js",
@@ -13,6 +27,17 @@
     "test:overview": "node dev/test-overview.js"
   },
   "devDependencies": {
-    "playwright": "^1.48.0"
+    "@preact/signals": "^2.11.4",
+    "@types/node": "^26.6.11",
+    "dompurify": "^3.5.0",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.0",
+    "mermaid": "^12.4.1",
+    "playwright": "^1.65.2",
+    "preact": "^11.2.0",
+    "typescript": "^7.0.2",
+    "vega": "^6.4.0",
+    "vega-embed": "^7.4.0",
+    "vega-lite": "^6.5.0"
   }
 }
