@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# understand-mode（/understand スキル）を Claude Code にインストールする
+# unpack（/unpack スキル）を Claude Code にインストールする
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEST="${HOME}/.claude/skills/understand"
+DEST="${HOME}/.claude/skills/unpack"
 
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js が見つかりません。Node 18 以上を入れてから、もう一度実行してください。" >&2
@@ -17,7 +17,7 @@ fi
 
 mkdir -p "${HOME}/.claude/skills"
 rm -rf "${DEST}"
-cp -R "${HERE}/skill/understand" "${DEST}"
+cp -R "${HERE}/skill/unpack" "${DEST}"
 
 echo "インストールしました：${DEST}"
-echo "Claude Code を開き直すと /understand が使えます。"
+echo "Claude Code を開き直すと /unpack が使えます。"

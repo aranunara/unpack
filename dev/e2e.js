@@ -148,7 +148,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector('#pendi
     await page.mouse.up();
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => document.querySelector('[data-resize-target]').offsetWidth);
-    const saved = await page.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('understand-state') || '{}').stickies || {}).filter((s) => s.w && s.h).length);
+    const saved = await page.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('unpack-state') || '{}').stickies || {}).filter((s) => s.w && s.h).length);
     if (after <= pick.width || !saved) errors.push(`大きさが変えられない: ${pick.width} → ${after} / 幅と高さの保存=${saved}`);
 
     // 右の辺は横だけ、下の辺は縦だけ動くこと

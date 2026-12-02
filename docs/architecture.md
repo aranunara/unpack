@@ -10,7 +10,7 @@ sequenceDiagram
     participant B as ブラウザ（app.js）
     participant F as 分身のClaude（claude -p）
 
-    U->>M: /understand [依頼文 | ファイル | diff]
+    U->>M: /unpack [依頼文 | ファイル | diff]
     M->>M: SKILL.md の手順で <DIR>/main.md を作る
     M->>S: nohup node server.js --dir --session --cwd &
     S->>B: ブラウザを開く
@@ -31,11 +31,11 @@ sequenceDiagram
 
 | パス | 役割 |
 | --- | --- |
-| `skill/understand/SKILL.md` | Claude Code のスキル本体。起動・図のモード（`-1`/`-2`）・「終わった」後の手順。`${CLAUDE_SKILL_DIR}` と `${CLAUDE_SESSION_ID}` を使う |
-| `skill/understand/pr-guide.md` | 依頼文がPR・ブランチのときの、説明文書の作り方 |
-| `skill/understand/app/server.js` | ローカルサーバー。依存パッケージなし（Node 18+ 標準のみ）。設定ファイルを持たない |
-| `skill/understand/app/public/` | 画面（素の JS。ビルドなし）。`favicon.svg` は方眼の上の虫めがね（紙・方眼・付箋の黄とインクの紺で、アプリと同じ色）。見た目は方眼ノート風 |
-| `skill/understand/app/public/vendor/` | marked 12.0.2 / DOMPurify 3.4.17 / mermaid 12.3.0 / vega 6.4.0 / vega-lite 6.5.0 / vega-embed 7.3.0（オフラインで動くよう同梱。ライセンス同梱） |
+| `skill/unpack/SKILL.md` | Claude Code のスキル本体。起動・図のモード（`-1`/`-2`）・「終わった」後の手順。`${CLAUDE_SKILL_DIR}` と `${CLAUDE_SESSION_ID}` を使う |
+| `skill/unpack/pr-guide.md` | 依頼文がPR・ブランチのときの、説明文書の作り方 |
+| `skill/unpack/app/server.js` | ローカルサーバー。依存パッケージなし（Node 18+ 標準のみ）。設定ファイルを持たない |
+| `skill/unpack/app/public/` | 画面（素の JS。ビルドなし）。`favicon.svg` は方眼の上の虫めがね（紙・方眼・付箋の黄とインクの紺で、アプリと同じ色）。見た目は方眼ノート風 |
+| `skill/unpack/app/public/vendor/` | marked 12.0.2 / DOMPurify 3.4.17 / mermaid 12.3.0 / vega 6.4.0 / vega-lite 6.5.0 / vega-embed 7.3.0（オフラインで動くよう同梱。ライセンス同梱） |
 | `dev/` | 開発用（モック、e2e、SQL実行のテスト、サンプルPR作成、スキルのリンク）。デモの題材は作り話です |
 
 ## 作業フォルダ `<DIR>`
@@ -54,7 +54,7 @@ sequenceDiagram
 
 | API | 内容 |
 | --- | --- |
-| （全API共通） | 起動ごとに作る合言葉を照合する。`Host` と `Origin` も見て、別のページ・別のプロセスからの操作を断る（`denyReason()`）。合言葉はURLの `?t=` でブラウザに渡し、画面は `X-Understand-Token` ヘッダで返す |
+| （全API共通） | 起動ごとに作る合言葉を照合する。`Host` と `Origin` も見て、別のページ・別のプロセスからの操作を断る（`denyReason()`）。合言葉はURLの `?t=` でブラウザに渡し、画面は `X-Unpack-Token` ヘッダで返す |
 | `GET /api/init` | `main.md`・題名・プロジェクト名・セッションの有無・`stickies.json`（最大5件。`text` が文字列のものだけ） |
 | `POST /api/ask` | 付箋の質問。初回は `{action, anchor, question, sessionId(親), continueSession:false}` で親から**分岐**。続きは `{followUp, sessionId(この付箋), continueSession:true}` で同じセッションに積む |
 | `POST /api/runsql` | SQLの実行。参照だけのSQLか検査し、「いつものやり方で実行して」と頼む。**どの道具を使うかは指定しない**（`--allowedTools` を渡さないので、その人が普段 Claude Code に与えている許可がそのまま使われる）。メインが `bypassPermissions` ならそれも分身に渡す。` ```json {columns, rows}` と ` ```vega-lite`（data は書かせない）を返させる |
@@ -190,7 +190,7 @@ vega-lite のメジャーを上げたら、`app.js` の `$schema` の既定値�
 | 本筋の図とグラフを確認 | `npm run mock -- 4502 dev/fixtures/sample-figures.md` を動かしたまま `npm run test:figures` |
 | 全体像の付箋を確認 | `npm run mock -- 4503 dev/fixtures/sample-main.md dev/fixtures/sample-stickies.json` を動かしたまま `npm run test:overview` |
 | SQL実行まわりを確認 | `npm run test:sql`（Claudeもデータベースも使わない。道具を指定していないこと、承認前は実行させないこと、参照以外のSQLを弾くことを見る） |
-| 本物の Claude Code で試す | `npm run link` で `~/.claude/skills/understand` にリンクし、Claude Code を開き直す |
-| PRモードを試す | `npm run pr-demo` でサンプルリポジトリを作り、そこで `/understand このPRを理解したい` |
+| 本物の Claude Code で試す | `npm run link` で `~/.claude/skills/unpack` にリンクし、Claude Code を開き直す |
+| PRモードを試す | `npm run pr-demo` でサンプルリポジトリを作り、そこで `/unpack このPRを理解したい` |
 
 偽の claude（`dev/mock-claude.js`）は、指示文に含まれる言葉（「図で説明」「データで確かめたい」「実行を承認しました」など）で決まった応答を返す。指示文を変えたら、ここも合わせる。

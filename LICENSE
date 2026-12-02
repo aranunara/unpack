@@ -23,6 +23,6 @@ SOFTWARE.
 
 ---
 
-skill/understand/app/public/vendor/ に同梱しているライブラリは、それぞれの
+skill/unpack/app/public/vendor/ に同梱しているライブラリは、それぞれの
 作者が配布しているものです。ライセンスは同じフォルダの LICENSE-* を参照して
 ください（marked / DOMPurify / mermaid / vega / vega-lite / vega-embed）。

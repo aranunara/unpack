@@ -41,7 +41,7 @@ if (process.env.FAKE_CLAUDE_DUMP) {
 
 // ---------- 確認を回すモード ----------
 const ROOT = path.join(__dirname, '..');
-const SERVER = path.join(ROOT, 'skill', 'understand', 'app', 'server.js');
+const SERVER = path.join(ROOT, 'skill', 'unpack', 'app', 'server.js');
 
 let failed = 0;
 function ok(name, cond, detail) {
@@ -54,19 +54,19 @@ function fakeSession(mode) {
   const slug = ROOT.replace(/[^A-Za-z0-9]/g, '-');
   const dir = path.join(os.homedir(), '.claude', 'projects', slug);
   fs.mkdirSync(dir, { recursive: true });
-  const id = 'understand-test-' + mode;
+  const id = 'unpack-test-' + mode;
   const file = path.join(dir, id + '.jsonl');
   fs.writeFileSync(file, JSON.stringify({ cwd: ROOT, permissionMode: mode }) + '\n');
   return { id, remove: () => { try { fs.rmSync(file, { force: true }); } catch (_) {} } };
 }
 
 function startServer(sessionId) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'understand-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unpack-test-'));
   fs.writeFileSync(path.join(dir, 'main.md'), '# テスト\n');
   fs.writeFileSync(path.join(dir, 'title.txt'), 'テスト\n');
   const dump = path.join(dir, 'dump.json');
   const child = spawn(process.execPath, [SERVER, '--dir', dir, '--session', sessionId || 'test-session', '--cwd', ROOT, '--port', '0', '--no-open'], {
-    env: Object.assign({}, process.env, { UNDERSTAND_CLAUDE_BIN: __filename, FAKE_CLAUDE_DUMP: dump }),
+    env: Object.assign({}, process.env, { UNPACK_CLAUDE_BIN: __filename, FAKE_CLAUDE_DUMP: dump }),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Promise((resolve, reject) => {
@@ -82,7 +82,7 @@ function startServer(sessionId) {
 const post = (s, route, body, extraHeaders) =>
   fetch(s.base + route, {
     method: 'POST',
-    headers: Object.assign({ 'Content-Type': 'application/json', 'X-Understand-Token': s.token }, extraHeaders || {}),
+    headers: Object.assign({ 'Content-Type': 'application/json', 'X-Unpack-Token': s.token }, extraHeaders || {}),
     body: JSON.stringify(body),
   }).then((r) => r.json().then((j) => Object.assign({ status: r.status }, j)));
 
@@ -93,7 +93,7 @@ function rawRequest(s, host, body) {
     'POST /api/ask HTTP/1.1',
     `Host: ${host}`,
     'Content-Type: application/json',
-    `X-Understand-Token: ${s.token}`,
+    `X-Unpack-Token: ${s.token}`,
     `Content-Length: ${Buffer.byteLength(payload)}`,
     'Connection: close', '', payload,
   ].join('\r\n');
@@ -169,7 +169,7 @@ function rawRequest(s, host, body) {
     let r = await raw({ 'Content-Type': 'application/json' });
     ok('合言葉なしは断る', r.status === 403, String(r.status));
 
-    r = await raw({ 'Content-Type': 'application/json', 'X-Understand-Token': 'a'.repeat(32) });
+    r = await raw({ 'Content-Type': 'application/json', 'X-Unpack-Token': 'a'.repeat(32) });
     ok('違う合言葉は断る', r.status === 403, String(r.status));
 
     // 実演した攻撃そのもの：別オリジンのページが text/plain で投げてくる形
@@ -208,7 +208,7 @@ function rawRequest(s, host, body) {
   {
     const bypass = fakeSession('bypassPermissions');
     let s = await startServer(bypass.id);
-    let init = await fetch(s.base + '/api/init', { headers: { 'X-Understand-Token': s.token } }).then((r) => r.json());
+    let init = await fetch(s.base + '/api/init', { headers: { 'X-Unpack-Token': s.token } }).then((r) => r.json());
     ok('bypassPermissions なら確認なしにする', init.autoRun === true, JSON.stringify(init.autoRun));
     await post(s, '/api/runsql', { sessionId: 'x', sql: 'select 1' });
     let d = JSON.parse(fs.readFileSync(s.dump, 'utf8'));
@@ -217,7 +217,7 @@ function rawRequest(s, host, body) {
 
     const normal = fakeSession('default');
     s = await startServer(normal.id);
-    init = await fetch(s.base + '/api/init', { headers: { 'X-Understand-Token': s.token } }).then((r) => r.json());
+    init = await fetch(s.base + '/api/init', { headers: { 'X-Unpack-Token': s.token } }).then((r) => r.json());
     ok('default なら承認ボタンを残す', init.autoRun === false, JSON.stringify(init.autoRun));
     await post(s, '/api/runsql', { sessionId: 'x', sql: 'select 1' });
     d = JSON.parse(fs.readFileSync(s.dump, 'utf8'));

@@ -7,7 +7,7 @@ PORT="${1:-4502}"
 MAIN="${2:-$ROOT/dev/fixtures/sample-main.md}"
 STICKIES="${3:-}"
 
-DIR="$(mktemp -d "${TMPDIR:-/tmp}/understand-dev-XXXXXX")"
+DIR="$(mktemp -d "${TMPDIR:-/tmp}/unpack-dev-XXXXXX")"
 cp "$MAIN" "$DIR/main.md"
 echo "サンプル" > "$DIR/title.txt"
 # `-o` で貼る付箋。渡したときだけ置く（省略すれば付箋なしの起動になる）
@@ -16,6 +16,6 @@ if [ -n "$STICKIES" ]; then cp "$STICKIES" "$DIR/stickies.json"; fi
 echo "作業フォルダ: $DIR"
 # 合言葉つきのURLを e2e が読める場所に写す
 ( while [ ! -f "$DIR/url.txt" ]; do sleep 0.2; done; cp "$DIR/url.txt" "$ROOT/dev/.mock-url" ) &
-UNDERSTAND_CLAUDE_BIN="$ROOT/dev/mock-claude.js" \
-  exec node "$ROOT/skill/understand/app/server.js" \
+UNPACK_CLAUDE_BIN="$ROOT/dev/mock-claude.js" \
+  exec node "$ROOT/skill/unpack/app/server.js" \
   --dir "$DIR" --session mock-main-session --cwd "$ROOT" --port "$PORT" ${NO_OPEN:+--no-open}

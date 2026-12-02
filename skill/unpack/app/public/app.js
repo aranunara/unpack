@@ -1,15 +1,15 @@
 'use strict';
-// understand-mode フロントエンド（依存：marked / DOMPurify / mermaid / vega-embed）
+// unpack フロントエンド（依存：marked / DOMPurify / mermaid / vega-embed）
 // 本筋をトピックのカードに分け、1枚ずつ読んで議論し、トピックごとの結論を集めてメインに送る。
 // 一度に目に入る情報を1トピックに絞ることで、「何の話だっけ？」を起こさないようにする。
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const STORE_KEY = 'understand-screens-v1';
+const STORE_KEY = 'unpack-screens-v1';
 const SPLIT_VERSION = 7;
 // サーバーが発行した合言葉。URLから受け取り、API呼び出しのたびに添える
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const apiHeaders = { 'Content-Type': 'application/json', 'X-Understand-Token': TOKEN };
+const apiHeaders = { 'Content-Type': 'application/json', 'X-Unpack-Token': TOKEN };
 
 // 聞き方。label はボタンの文字、say は議論に残す自分の発言
 const ACTIONS = {
@@ -128,7 +128,7 @@ async function post(url, body) {
     const r = await fetch(url, { method: 'POST', headers: apiHeaders, body: JSON.stringify(body) });
     return await r.json();
   } catch (e) {
-    return { ok: false, error: 'ローカルサーバーに接続できませんでした。understand-modeを起動し直してください。' };
+    return { ok: false, error: 'ローカルサーバーに接続できませんでした。unpackを起動し直してください。' };
   }
 }
 
@@ -619,7 +619,7 @@ async function init() {
   buildForkPrefs(data.fork);
   const title = data.title || S.docTitle || (data.project ? `プロジェクト：${data.project}` : '');
   S.title = title + (data.hasSession ? '' : '（メインのセッションが見つかりません）');
-  document.title = title ? `${title} — understand` : 'understand-mode';
+  document.title = title ? `${title} — unpack` : 'unpack';
   buildStatic();
   cur().seen = true;
   renderAll();
@@ -1120,7 +1120,7 @@ function anchorFor(t, quote) {
 const canAsk = (s) => !s.parent || !!(chatOf(s) && chatOf(s).sessionId);
 
 // 右のチャット欄を開く・閉じる。開閉はこのブラウザにだけ覚えさせる（覚えられなくても動く）
-const TALK_KEY = 'understand-talk-open';
+const TALK_KEY = 'unpack-talk-open';
 function readTalkOpen() {
   try { return localStorage.getItem(TALK_KEY) !== '0'; } catch (e) { return true; }
 }
@@ -2146,7 +2146,7 @@ function composeReturn() {
   const items = collectConclusions();
   const note = $('#sm-note').value.trim();
   if (!items.length && !note) return '';
-  const out = ['understand-mode で、本筋をトピックごとに確かめた結論です。'];
+  const out = ['unpack で、本筋をトピックごとに確かめた結論です。'];
   if (note) out.push('', note);
   const head = (x) => `【${x.label}】${x.text || (x.t.verdict ? VERDICTS[x.t.verdict].label : 'トピックの結論なし')}`;
   const subs = (x) => {

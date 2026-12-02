@@ -1,4 +1,4 @@
-# understand-mode（/understand）
+# unpack（/unpack）
 
 Claude Code の出力・PR・コードを、トピックのカードに分けて1枚ずつ読み、トピックごとに議論して結論を残すためのスキルです。
 残した結論はまとめて Claude Code に送り、Claude Code はそれを受けて作業を続けます。
@@ -42,25 +42,25 @@ Claude Code の出力・PR・コードを、トピックのカードに分けて
 ## インストール
 
 ```bash
-git clone https://github.com/aranunara/understand-mode.git
-cd understand-mode
+git clone https://github.com/aranunara/unpack.git
+cd unpack
 bash install.sh
 ```
 
-`~/.claude/skills/understand/` にコピーされます。
-Claude Code を開き直すと `/understand` が使えます。
+`~/.claude/skills/unpack/` にコピーされます。
+Claude Code を開き直すと `/unpack` が使えます。
 
 ## 使い方
 
 1. Claude Code で調査や実装をしてもらう
-2. 理解したいときに `/understand` を打つ
+2. 理解したいときに `/unpack` を打つ
 
    | 打つもの | 本筋になるもの |
    | --- | --- |
-   | `/understand` | 直前の Claude の回答（そのまま） |
-   | `/understand このPRを理解したい`、`/understand #128のPR` | Claude が調べて作る説明文書（全体像 → 変更のまとまり → 要る分だけのコード抜粋 → 読むときの注意） |
-   | `/understand src/report.py` | ファイル |
-   | `/understand diff`、`/understand diff main` | 未コミットの変更、ブランチとの差分 |
+   | `/unpack` | 直前の Claude の回答（そのまま） |
+   | `/unpack このPRを理解したい`、`/unpack #128のPR` | Claude が調べて作る説明文書（全体像 → 変更のまとまり → 要る分だけのコード抜粋 → 読むときの注意） |
+   | `/unpack src/report.py` | ファイル |
+   | `/unpack diff`、`/unpack diff main` | 未コミットの変更、ブランチとの差分 |
 
    先頭にオプションを付けられます（併用できます）。
 
@@ -88,7 +88,7 @@ Claude Code を開き直すと `/understand` が使えます。
 設定ファイルはありません。
 道具も SQL の書き方も、答える Claude がメインのセッションから引き継ぎます。
 
-答えを待つ時間の上限は `UNDERSTAND_TIMEOUT_SEC=600` のように環境変数で伸ばせます（既定は300秒）。
+答えを待つ時間の上限は `UNPACK_TIMEOUT_SEC=600` のように環境変数で伸ばせます（既定は300秒）。
 
 ## しくみ
 
@@ -114,7 +114,7 @@ Claude Code を開き直すと `/understand` が使えます。
 ## アンインストール
 
 ```bash
-rm -rf ~/.claude/skills/understand
+rm -rf ~/.claude/skills/unpack
 ```
 
 ## 開発する人へ
@@ -131,4 +131,4 @@ npm i && npm run test:e2e   # mock を動かしたまま、画面を一通り自
 ## ライセンス
 
 MIT（`LICENSE` を参照）。
-同梱しているライブラリは `skill/understand/app/public/vendor/LICENSE-*` を参照してください。
+同梱しているライブラリは `skill/unpack/app/public/vendor/LICENSE-*` を参照してください。

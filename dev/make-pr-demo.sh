@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 「/understand このPRを理解したい」を試すためのサンプルリポジトリを作る。
+# 「/unpack このPRを理解したい」を試すためのサンプルリポジトリを作る。
 # main に初版、feature/compare-shops にPR相当の2コミットが乗る。
-# 使い方: bash dev/make-pr-demo.sh [作成先(既定 /tmp/understand-pr-demo)]
+# 使い方: bash dev/make-pr-demo.sh [作成先(既定 /tmp/unpack-pr-demo)]
 set -euo pipefail
-R="${1:-/tmp/understand-pr-demo}"
+R="${1:-/tmp/unpack-pr-demo}"
 rm -rf "$R"; mkdir -p "$R/sales" "$R/tests"; cd "$R"
 git init -q -b main
 git config user.email demo@example.com
@@ -129,4 +129,4 @@ EOF
 git add . && git commit -qm "他店と比べた伸びを出し、その店だけの要因かを見分けられるようにする"
 
 echo "作成しました: ${R}（ブランチ feature/compare-shops）"
-echo "cd ${R} && claude で開き、/understand このPRを理解したい を試してください。"
+echo "cd ${R} && claude で開き、/unpack このPRを理解したい を試してください。"

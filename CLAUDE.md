@@ -1,4 +1,4 @@
-# understand-mode（/understand スキル）
+# unpack（/unpack スキル）
 
 Claude Code の出力・PR・コードを、付箋のホワイトボードで寄り道しながら**理解する**ためのスキルとローカルアプリ。
 目的は「理解すること」。理解の過程で Claude のおかしいところに気づけるのは副産物で、レビュー自体が主目的ではない。
@@ -8,18 +8,18 @@ Claude Code の出力・PR・コードを、付箋のホワイトボードで寄
 
 ## 構成
 
-- `skill/understand/` … Claude Code にインストールされる本体（`SKILL.md`、`pr-guide.md`、`app/`）
-- `skill/understand/app/server.js` … Node 18+ 標準モジュールだけのローカルサーバー
-- `skill/understand/app/public/` … 素の HTML/CSS/JS（ビルドなし）。ライブラリは `vendor/` に同梱
+- `skill/unpack/` … Claude Code にインストールされる本体（`SKILL.md`、`pr-guide.md`、`app/`）
+- `skill/unpack/app/server.js` … Node 18+ 標準モジュールだけのローカルサーバー
+- `skill/unpack/app/public/` … 素の HTML/CSS/JS（ビルドなし）。ライブラリは `vendor/` に同梱
 - `dev/` … モックの claude、e2e、サンプルPR作成、スキルのリンク
-- `install.sh` … `~/.claude/skills/understand` へのコピー（利用者向け）
+- `install.sh` … `~/.claude/skills/unpack` へのコピー（利用者向け）
 
 ## 開発のコマンド
 
 ```bash
 npm run mock          # 偽の claude でサーバーを起動（費用ゼロ）。NO_OPEN=1 でブラウザを開かない
 npm i && npm run test:e2e   # mock を動かしたまま、別の端末で一通りの操作を自動確認
-npm run link          # 開発中のスキルを ~/.claude/skills/understand にリンク
+npm run link          # 開発中のスキルを ~/.claude/skills/unpack にリンク
 npm run pr-demo       # PRモードを試すサンプルリポジトリを /tmp に作る
 ```
 

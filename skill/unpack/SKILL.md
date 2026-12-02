@@ -1,11 +1,11 @@
 ---
-name: understand
-description: Claudeの出力（調査結果・説明・設計）、PR、コード、未コミットの差分を、トピックのカードに分けて1枚ずつ読み、トピックごとに議論して結論を集める「understand-mode」を起動する。「/understand このPRを理解したい」のように依頼文から始めると、説明文書を作ってから開く。ユーザーが /understand と打ったときに使う。
+name: unpack
+description: Claudeの出力（調査結果・説明・設計）、PR、コード、未コミットの差分を、トピックのカードに分けて1枚ずつ読み、トピックごとに議論して結論を集める「unpack」を起動する。「/unpack このPRを理解したい」のように依頼文から始めると、説明文書を作ってから開く。ユーザーが /unpack と打ったときに使う。
 argument-hint: "[-1 図を挟む | -2 図解向けに書き直す] [-o 全体像のカードを置く] [理解したいこと（例：このPRを理解したい） | ファイルのパス | diff | 省略で直前の回答]"
 disable-model-invocation: true
 ---
 
-# understand-mode
+# unpack
 
 ユーザーが、あなた（このセッションのClaude）の出力を理解するために、ローカルのアプリを起動する。
 アプリは本筋をトピックのカードに分けて1枚ずつ見せ、ユーザーはトピックごとに議論して、結論を1行ずつ残す。
@@ -17,7 +17,7 @@ disable-model-invocation: true
 1. 作業フォルダを作る。
 
    ```bash
-   mktemp -d "${TMPDIR:-/tmp}/understand-XXXXXX"
+   mktemp -d "${TMPDIR:-/tmp}/unpack-XXXXXX"
    ```
 
    出力されたパスを、以降 `<DIR>` とする。

@@ -67,7 +67,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector('#pendi
   await page.waitForTimeout(300);
   const asked = await page.evaluate(() => {
     const st = document.querySelector('.sticky.t-overview');
-    const S = JSON.parse(sessionStorage.getItem('understand-state') || '{}');
+    const S = JSON.parse(sessionStorage.getItem('unpack-state') || '{}');
     const me = Object.values(S.stickies || {}).find((s) => s.type === 'overview');
     return {
       msgs: st.querySelectorAll('.msg').length,

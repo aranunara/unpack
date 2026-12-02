@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// テスト用の偽 claude コマンド。server.js の UNDERSTAND_CLAUDE_BIN に指定して使う。
+// テスト用の偽 claude コマンド。server.js の UNPACK_CLAUDE_BIN に指定して使う。
 // 指示文に含まれる言葉で、決まった応答を返す。指示文を変えたら、ここの判定語も合わせること。
 // 答えの形は SYSTEM_APPEND に合わせる（結論の1行 → 要点 → 「詳しく：」のあとに続き）。
 // 「形を守らない答え」も1つ混ぜてある（用語）。画面が崩れずに出せるかを見るため。
@@ -80,4 +80,4 @@ if (prompt.includes('実行を承認しました')) {
 }
 setTimeout(() => {
   process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: text, session_id: sid, total_cost_usd: 0 }));
-}, Number(process.env.UNDERSTAND_MOCK_DELAY) || 600);
+}, Number(process.env.UNPACK_MOCK_DELAY) || 600);
