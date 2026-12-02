@@ -1,5 +1,8 @@
 // 本筋をトピックに分ける。skill/unpack/app/public/app.js:141-495 の移植（DOM には触れない）
 
+// 分け方を変えたら上げる。保存した議論の照合に使う（docs/rewrite/design.md の 7.4）
+export const SPLIT_VERSION = 7;
+
 export interface TopicDraft {
   title: string;
   gist: string;

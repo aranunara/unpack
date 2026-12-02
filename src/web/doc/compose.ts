@@ -52,7 +52,7 @@ export function chatLabel(c: Pick<ComposeChat, 'question' | 'action' | 'quote'>,
 export const worstVerdict = (list: (Verdict | null)[]): Verdict | null =>
   list.slice().sort((a, b) => (VERDICT_RANK[b || ''] || 0) - (VERDICT_RANK[a || ''] || 0))[0] || null;
 
-interface Item {
+export interface ConclusionItem {
   t: ComposeTopic;
   chats: ComposeChat[];
   verdict: Verdict | null;
@@ -60,8 +60,8 @@ interface Item {
   label: string;
 }
 
-function collectConclusions(topics: ComposeTopic[], chats: ComposeChat[]): Item[] {
-  const items: Item[] = [];
+export function collectConclusions(topics: ComposeTopic[], chats: ComposeChat[]): ConclusionItem[] {
+  const items: ConclusionItem[] = [];
   topics.forEach((t) => {
     const mine = chats.filter((c) => c.topic === t.id && c.status === 'done' && c.verdict);
     if (!t.verdict && !mine.length) return;
@@ -85,8 +85,8 @@ export function composeReturn(topics: ComposeTopic[], chats: ComposeChat[], note
   if (!items.length && !memo) return '';
   const out = ['unpack で、本筋をトピックごとに確かめた結論です。'];
   if (memo) out.push('', memo);
-  const head = (x: Item) => `【${x.label}】${x.text || (x.t.verdict ? VERDICT_LABEL[x.t.verdict] : 'トピックの結論なし')}`;
-  const subs = (x: Item) => {
+  const head = (x: ConclusionItem) => `【${x.label}】${x.text || (x.t.verdict ? VERDICT_LABEL[x.t.verdict] : 'トピックの結論なし')}`;
+  const subs = (x: ConclusionItem) => {
     const lines: string[] = [];
     if (!x.chats.length) {
       const h = firstSentence(x.t.body, 50);
@@ -95,7 +95,7 @@ export function composeReturn(topics: ComposeTopic[], chats: ComposeChat[], note
     x.chats.forEach((c) => lines.push(`${chatLine(c)}${c.quote ? `（本筋の該当箇所：「${short(c.quote, 50)}」）` : ''}`));
     return lines;
   };
-  const section = (title: string, list: Item[], numbered: boolean) => {
+  const section = (title: string, list: ConclusionItem[], numbered: boolean) => {
     if (!list.length) return;
     out.push('', `## ${title}`);
     list.forEach((x, i) => {
