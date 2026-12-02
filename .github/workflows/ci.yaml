@@ -1,0 +1,42 @@
+# docs/rewrite/design.md の 6.4。claude plugin validate は claude の CLI が要るので、手元の npm run check だけで行う
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Node 22（check と e2e）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check -- --no-validate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  node18:
+    name: Node 18（dist/server.mjs の起動）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # 偽の claude は .mts なので、型を外せる Node 22 で動かす。サーバーは Node 18 で動かす
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: echo "UNPACK_SMOKE_FAKE_NODE=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 18
+      - run: node scripts/smoke.mjs

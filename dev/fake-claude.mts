@@ -8,6 +8,7 @@
 //   UNPACK_FAKE_HANG=1         result を返さない（中断と時間切れの確かめ）
 //   UNPACK_FAKE_IGNORE=control|sigint|all  interrupt の制御メッセージ／SIGINT／SIGTERM を無視する
 //   UNPACK_FAKE_FAIL=start|turn|exit       起動で失敗／result を is_error に／ターンの途中で終わる
+//   UNPACK_FAKE_FAIL_ONCE=<ファイル>        そのファイルが無ければ作り、そのターンだけ result を is_error にする（聞き直しの確かめ）
 //   UNPACK_FAKE_IGNORE_SETTINGS=1          --settings を読み込まない（設定の誤りで無視されたときの再現）
 //   UNPACK_FAKE_COST           1ターンの費用（既定 0.01）
 //   UNPACK_FAKE_INHERITED_COST --resume したときの累計の初めの値（既定 0.5。累計の差を使っていないことの確かめ）
@@ -202,6 +203,17 @@ function record(): void {
   fs.appendFileSync(path.join(dir, `${sessionId}.jsonl`), `${JSON.stringify({ sessionId, cwd: process.cwd() })}\n`);
 }
 
+function failOnce(): boolean {
+  const f = env.UNPACK_FAKE_FAIL_ONCE;
+  if (!f) return false;
+  try {
+    fs.writeFileSync(f, '', { flag: 'wx' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function aborted(): void {
   out({ type: 'result', subtype: 'error_during_execution', is_error: true, terminal_reason: 'aborted_streaming', session_id: sessionId, result: '' });
 }
@@ -235,7 +247,7 @@ async function runTurn(prompt: string): Promise<void> {
     if (!turn.aborted) {
       const cost = Number(env.UNPACK_FAKE_COST ?? 0.01);
       total += cost;
-      const failed = env.UNPACK_FAKE_FAIL === 'turn';
+      const failed = env.UNPACK_FAKE_FAIL === 'turn' || failOnce();
       out({
         type: 'result',
         subtype: failed ? 'error_during_execution' : 'success',

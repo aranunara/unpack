@@ -223,15 +223,18 @@ src/
   server/                   サーバー
   web/                      画面
 dev/
-  fake-claude.ts            偽の claude（stream-json を話す）
+  fake-claude.mts           偽の claude（stream-json を話す）
   fixtures/                 本筋の見本（作り話）
-  dev.mjs                   npm run dev の本体
 test/
   unit/                     node:test の単体
   golden/                   今の実装の出力を写した正解（7.3）
-  e2e/                      playwright
+  e2e/                      playwright（fixtures/ に e2e だけの見本）
 scripts/
   build.mjs                 esbuild の設定
+  dev.mjs                   npm run dev の本体
+  check.mjs                 npm run check の本体
+  smoke.mjs                 dist/server.mjs の起動の確認（CI の Node 18 のジョブ）
+.github/workflows/ci.yaml   CI（6.4）
 install.sh                  plugin/skills/unpack を ~/.claude/skills/unpack（CLAUDE_CONFIG_DIR があればその下）へ写す
 package.json / tsconfig*.json
 ```
@@ -815,10 +818,10 @@ App
 | `npm run dev` | 画面とサーバーを監視して束ね直し、偽の claude でサーバーを起動する。束ね直したら画面を読み込み直す |
 | `npm run dev -- --fixture dev/fixtures/sample-figures.md` | 本筋の見本を替えて起動する |
 | `npm run build` | `plugin/skills/unpack/dist` を作る |
-| `npm run typecheck` | `tsc --noEmit`（画面とサーバーで設定を分ける） |
+| `npm run typecheck` | `tsc --noEmit`（サーバー・画面・e2e で設定を分ける） |
 | `npm test` | node:test の単体 |
 | `npm run e2e` | playwright（サーバーは偽の claude で自動で起動する） |
-| `npm run check` | typecheck・単体・build・dist の差分なし・`claude plugin validate plugin` をまとめて実行する |
+| `npm run check` | typecheck・単体・build・dist の差分なし・`claude plugin validate .`・`claude plugin validate plugin` をまとめて実行する。claude が無いときと `-- --no-validate` のときは、validate を飛ばして知らせる |
 | `npm run link` | 開発中のスキルを `~/.claude/skills/unpack` にリンクする |
 | `npm run pr-demo` | PR の見本のリポジトリを作る（今の `dev/make-pr-demo.sh` を残す） |
 
@@ -852,8 +855,8 @@ App
 | 単体 | SQL の検査、指示文の組み立て、hook の設定 | node:test。今の `dev/test-sql.js` の確かめ方を移す |
 | 単体 | プロセス・スレッド・待ち行列・本数の上限・中断・記録の削除 | node:test と偽の claude |
 | 結合 | HTTP・合言葉・Host・Origin・SSE のつなぎ直し | node:test でサーバーを起動する。Host は生の HTTP で送る（今の `dev/test-sql.js` と同じ） |
-| e2e | 画面の操作の一通り | playwright。サーバーは偽の claude で起動する |
-| 起動の確認 | Node 18 で `dist/server.mjs` が動くこと | CI だけ |
+| e2e | 画面の操作の一通り | playwright。サーバーは偽の claude で、テストごとに起動する |
+| 起動の確認 | Node 18 で `dist/server.mjs` が動くこと | `scripts/smoke.mjs`。CI の Node 18 のジョブで動かす |
 
 e2e で通す操作
 
@@ -870,12 +873,16 @@ e2e で通す操作
 
 - GitHub Actions を置く。
   - 公開しているリポジトリで、作る人が何人になっても同じ確かめ方を通すためである。
-- ジョブ
-  - Node 22 で `npm ci`、`npm run check`、`npm run e2e`（Chromium だけ）。
-  - Node 18 で、`dist/server.mjs` を偽の claude で起動し、`/api/init` が返ることを確かめる。
-- `dist` がソースと合っているかは、`npm run build` のあとに `git diff --exit-code` で見る。
+- ジョブ（`.github/workflows/ci.yaml`）
+  - Node 22 で `npm ci`、`npm run check -- --no-validate`、`npm run e2e`（Chromium だけ）。
+  - Node 18 で、`dist/server.mjs` を偽の claude で起動し、`/api/init` が返ることと、1問聞いて答えが届くことを確かめる（`scripts/smoke.mjs`）。
+    - 偽の claude は `.mts` で、Node 18 は型を外せないので、偽の claude だけを Node 22 で動かす。
+    - Node 18 のジョブは `npm ci` をしない。`devEngines` が Node 22.18 以上を求めるうえ、使う人もコミットした `dist` だけを動かすためである。
+- `dist` がソースと合っているかは、`npm run check` が `npm run build` の前後で `dist` の中身を比べて見る。
+  - CI はチェックアウトしたままの作業ツリーで動くので、コミットした `dist` がソースと合っているかを見ることになる。
+  - 手元では、ソースを変えてまだコミットしていなくても、束ね直した `dist` が合っていれば通る。
 - `claude plugin validate` を CI で動かすには、claude の CLI を入れる必要がある。
-  - ログインなしで動くかを確かめていないので、まずは手元の `npm run check` だけで行う（推測）。
+  - ログインなしで動くかを確かめていないので、手元の `npm run check` だけで行う（推測）。
 
 ## 7. 移行の手順
 
