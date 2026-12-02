@@ -205,6 +205,10 @@ export interface FailedEvent {
   jobId: string;
   reason: FailReason;
   message: string;
+  // 中断や失敗でも、claude が使った分は請求される（3.10。段8の実機で、中断したターンに $0.17 かかった）。
+  // claude を呼ばずに終わったときは無い
+  costUsd?: number | null;
+  totalCostUsd?: number | null;
 }
 
 export interface SseEvents {

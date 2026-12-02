@@ -214,8 +214,20 @@ function failOnce(): boolean {
   }
 }
 
+// 本物の claude は、中断したターンの result にも、そこまでに使った分の費用を入れる（段8の実機の確認）
 function aborted(): void {
-  out({ type: 'result', subtype: 'error_during_execution', is_error: true, terminal_reason: 'aborted_streaming', session_id: sessionId, result: '' });
+  const cost = Number(env.UNPACK_FAKE_COST ?? 0.01);
+  total += cost;
+  out({
+    type: 'result',
+    subtype: 'error_during_execution',
+    is_error: true,
+    terminal_reason: 'aborted_streaming',
+    session_id: sessionId,
+    total_cost_usd: total,
+    model_usage_since_last_result: { 'claude-fake': { costUSD: cost } },
+    result: '',
+  });
 }
 
 async function runTurn(prompt: string): Promise<void> {

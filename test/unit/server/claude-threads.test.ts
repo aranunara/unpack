@@ -315,6 +315,23 @@ test('費用は答えごとの分を足した合計で、累計の差は使わ�
   assert.equal(th.totalCostUsd, 0.5);
 });
 
+test('中断したターンの費用も、失敗とともに知らせ、合計に足す', async (t) => {
+  const { th } = setup(t, { env: { UNPACK_FAKE_COST: '0.25', UNPACK_FAKE_DELAY_MS: '200' } });
+  const a = await ask(th, null);
+  const id = th.openThread(null);
+  assert.ok(id);
+  const k = job(id);
+  th.turn(id, gist, LOW, k);
+  await until(() => k.deltas.length > 0);
+  k.abort();
+  const f = await failOf(k);
+  assert.equal(f.reason, 'cancelled');
+  assert.equal(f.costUsd, 0.25);
+  assert.equal(f.totalCostUsd, 0.5);
+  assert.equal(th.totalCostUsd, 0.5);
+  void a;
+});
+
 test('起動できない claude は spawn の失敗にする', async (t) => {
   const { th, s } = setup(t, { ctx: { claudeBin: '/no/such/claude' } });
   void s;

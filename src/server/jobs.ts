@@ -1,9 +1,10 @@
 // ジョブの状態と、SSE の配信・つなぎ直しの再送（docs/rewrite/design.md の 4.2）。
 import crypto from 'node:crypto';
-import type { DoneEvent, FailReason, JobStatus, JobSummary, SseEventName, SseEvents, SseMessage } from '../shared/api.ts';
+import type { DoneEvent, FailedEvent, FailReason, JobStatus, JobSummary, SseEventName, SseEvents, SseMessage } from '../shared/api.ts';
 import { DELTA_FLUSH_MS, UNACKED_JOB_TTL_MS } from '../shared/limits.ts';
 
 export type DoneResult = Omit<DoneEvent, 'jobId'>;
+export type FailedCost = Pick<FailedEvent, 'costUsd' | 'totalCostUsd'>;
 
 // 段3c はこれを通してジョブの進み具合を知らせる。終わったあとの呼び出しは無視する
 export interface JobSink {
@@ -15,7 +16,7 @@ export interface JobSink {
   started(): void;
   delta(text: string): void;
   done(result: DoneResult): void;
-  failed(reason: FailReason, message: string): void;
+  failed(reason: FailReason, message: string, cost?: FailedCost): void;
 }
 
 interface Job {
@@ -102,11 +103,11 @@ export class Jobs {
         this.finish(job, 'done');
         this.emit(job, 'done', { jobId: job.id, ...result });
       },
-      failed: (reason, message) => {
+      failed: (reason, message, cost) => {
         if (!live()) return;
         this.flush(job);
         this.finish(job, 'failed');
-        this.emit(job, 'failed', { jobId: job.id, reason, message });
+        this.emit(job, 'failed', { jobId: job.id, reason, message, ...cost });
       },
     };
   }

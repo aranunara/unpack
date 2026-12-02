@@ -195,11 +195,11 @@ var Jobs = class {
         this.finish(job, "done");
         this.emit(job, "done", { jobId: job.id, ...result });
       },
-      failed: (reason, message) => {
+      failed: (reason, message, cost) => {
         if (!live()) return;
         this.flush(job);
         this.finish(job, "failed");
-        this.emit(job, "failed", { jobId: job.id, reason, message });
+        this.emit(job, "failed", { jobId: job.id, reason, message, ...cost });
       }
     };
   }
@@ -1420,7 +1420,7 @@ var Threads = class {
   finish(job, out, choice) {
     this.totalCost += out.costUsd ?? 0;
     if (out.ok) job.done({ text: out.text, costUsd: out.costUsd, totalCostUsd: this.totalCost, ...choice });
-    else job.failed(out.reason === "unverified" ? "claude" : out.reason, out.message);
+    else job.failed(out.reason === "unverified" ? "claude" : out.reason, out.message, { costUsd: out.costUsd, totalCostUsd: this.totalCost });
   }
   // ---------- プロセス ----------
   launchFor(resume, fork, sessionId, choice, kind) {

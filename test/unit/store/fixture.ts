@@ -41,7 +41,11 @@ export const done = (jobId: string, text = '答え', costUsd: number | null = 0.
   event: 'done',
   data: { jobId, text, costUsd, totalCostUsd, model: 'opus', effort: 'high' },
 });
-export const failed = (jobId: string, message = 'だめでした'): SseMessage => ({ id: 2, event: 'failed', data: { jobId, reason: 'claude', message } });
+export const failed = (jobId: string, message = 'だめでした', costUsd?: number | null, totalCostUsd?: number | null): SseMessage => ({
+  id: 2,
+  event: 'failed',
+  data: { jobId, reason: 'claude', message, ...(costUsd === undefined ? {} : { costUsd, totalCostUsd }) },
+});
 
 // 本筋の今のカードで聞き、送って、受け付けられるまで。チャット c5・答えの画面 s6・ジョブ j7
 export function asked(st = started(), jobId = 'J1', threadId = 'T1'): State {

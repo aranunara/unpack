@@ -321,7 +321,7 @@ export class Threads implements ClaudePort {
   private finish(job: JobSink, out: TurnOutcome, choice: ModelChoice): void {
     this.totalCost += out.costUsd ?? 0;
     if (out.ok) job.done({ text: out.text, costUsd: out.costUsd, totalCostUsd: this.totalCost, ...choice });
-    else job.failed(out.reason === 'unverified' ? 'claude' : out.reason, out.message);
+    else job.failed(out.reason === 'unverified' ? 'claude' : out.reason, out.message, { costUsd: out.costUsd, totalCostUsd: this.totalCost });
   }
 
   // ---------- プロセス ----------

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DoneEvent, FailReason } from '../../../src/shared/api.ts';
-import type { DoneResult, JobSink } from '../../../src/server/jobs.ts';
+import type { DoneResult, FailedCost, JobSink } from '../../../src/server/jobs.ts';
 
 export const FAKE = fileURLToPath(new URL('../../../dev/fake-claude.mts', import.meta.url));
 export const MAIN = '11111111-1111-4111-8111-111111111111';
@@ -39,7 +39,7 @@ export function sandbox(t: { after: (fn: () => void) => void }, extra: Record<st
   return { root, cwd, conf, logFile, env, log };
 }
 
-export type Outcome = { done: DoneResult } | { failed: { reason: FailReason; message: string } };
+export type Outcome = { done: DoneResult } | { failed: { reason: FailReason; message: string } & FailedCost };
 
 export interface TestJob extends JobSink {
   events: string[];
@@ -76,12 +76,12 @@ export function job(threadId = 'th'): TestJob {
       j.events.push('done');
       settle({ done: result });
     },
-    failed: (reason, message) => {
+    failed: (reason, message, cost) => {
       if (over) return;
       over = true;
       j.doneAt = Date.now();
       j.events.push('failed');
-      settle({ failed: { reason, message } });
+      settle({ failed: { reason, message, ...cost } });
     },
   };
   return j;
@@ -93,7 +93,7 @@ export async function doneOf(j: TestJob): Promise<Omit<DoneEvent, 'jobId'>> {
   return o.done;
 }
 
-export async function failOf(j: TestJob): Promise<{ reason: FailReason; message: string }> {
+export async function failOf(j: TestJob): Promise<{ reason: FailReason; message: string } & FailedCost> {
   const o = await j.settled;
   if ('done' in o) throw new Error(`done: ${o.done.text}`);
   return o.failed;

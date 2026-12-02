@@ -589,13 +589,13 @@ function hello(st: State, bootId: string, list: { jobId: string; status: string 
 function settle(st: State, j: Job, ev: Settled, at: number, ack: boolean): State {
   let next: State = { ...st, jobs: without(st.jobs, j.id) };
   if (ack && j.jobId && !next.acks.includes(j.jobId)) next = { ...next, acks: [...next.acks, j.jobId] };
-  if (ev.event === 'done') {
-    const { costUsd, totalCostUsd } = ev.data;
-    if (costUsd !== null) next = { ...next, costTotalUsd: (next.costTotalUsd ?? 0) + costUsd };
-    if (totalCostUsd !== null) next = { ...next, serverTotalUsd: totalCostUsd };
-    const c = j.chat && !j.orphan ? next.chats[j.chat] : undefined;
-    if (c && costUsd !== null) next = putChat(next, { ...c, costUsd: (c.costUsd ?? 0) + costUsd });
-  }
+  // 失敗と中断でも、claude が使った分は数える（3.10）
+  const costUsd = ev.data.costUsd ?? null;
+  const totalCostUsd = ev.data.totalCostUsd ?? null;
+  if (costUsd !== null) next = { ...next, costTotalUsd: (next.costTotalUsd ?? 0) + costUsd };
+  if (totalCostUsd !== null) next = { ...next, serverTotalUsd: totalCostUsd };
+  const c = j.chat && !j.orphan ? next.chats[j.chat] : undefined;
+  if (c && costUsd !== null) next = putChat(next, { ...c, costUsd: (c.costUsd ?? 0) + costUsd });
   if (j.orphan) return next;
   if (ev.event === 'failed') return applyFailed(next, j, ev.data.message, at);
   return applyDone(next, j, ev.data.text, ev.answer ?? fallbackAnswer(ev.data.text), ev.data, at);

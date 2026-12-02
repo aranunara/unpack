@@ -188,6 +188,17 @@ describe('SSE', () => {
     assert.equal(topicState(st, st.screens.s1, st.screens.s1.topics[0]), 'arrived');
   });
 
+  test('失敗や中断でも、届いた費用はチャットと合計に積む', () => {
+    const st = run(asked(), sse(failed('J1', '中断しました。', 0.17, 0.42)));
+    assert.equal(st.chats.c5.status, 'error');
+    assert.equal(st.chats.c5.costUsd, 0.17);
+    assert.equal(st.costTotalUsd, 0.17);
+    assert.equal(st.serverTotalUsd, 0.42);
+    const none = run(asked(), sse(failed('J1')));
+    assert.equal(none.chats.c5.costUsd, null);
+    assert.equal(none.serverTotalUsd, null);
+  });
+
   test('開くと未読の印が消える', () => {
     const st = opened();
     assert.equal(st.chats.c5.unread, false);
