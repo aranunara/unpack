@@ -1,9 +1,10 @@
-// 上のバー。題・パンくず・チャット欄の開閉・進捗・費用の合計・考え中・送るボタン（app.js:719-750、977-985、1102-1107）
+// 上のバー。題・パンくず・答えの画面の「解決して戻る」・チャット欄の開閉・進捗・費用の合計・考え中・送るボタン（app.js:719-750、977-985、1102-1107）
 import { Fragment } from 'preact';
-import { app, goScreen, setTalk, ui } from '../app.ts';
+import { app, goScreen, resolveAndReturn, setTalk, ui } from '../app.ts';
 import { collectConclusions } from '../doc/compose.ts';
 import { formatUsd } from '../md/text.ts';
 import { chatLabel, chatsIn, pathOf, progress, repliesOf, rootScreen, short, type State } from '../store/index.ts';
+import { resolveTitle } from './Card.tsx';
 import { Icon } from './icons.tsx';
 
 function Crumbs({ st }: { st: State }) {
@@ -72,6 +73,7 @@ export function TopBar() {
   const pending = store.pending.value;
   const total = st.serverTotalUsd ?? st.costTotalUsd;
   const open = ui.talkOpen.value;
+  const s = st.screens[st.currentId];
   return (
     <header id="topbar">
       <div class="brand-wrap">
@@ -79,6 +81,11 @@ export function TopBar() {
         <span id="doc-title" class="doc-title">
           <Crumbs st={st} />
         </span>
+        {s?.parent && s.status === 'ready' && (
+          <button id="btn-resolve" type="button" class="btn-resolve" title={resolveTitle(s)} onClick={resolveAndReturn}>
+            解決して戻る
+          </button>
+        )}
       </div>
       <button id="btn-talk" type="button" class="btn-toggle" aria-controls="talk" aria-pressed={open} title={open ? 'チャットを閉じる' : 'チャットを開く'} onClick={() => setTalk(!open)}>
         <Icon name="panelRight" />

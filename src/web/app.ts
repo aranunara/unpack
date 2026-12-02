@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import type { AskAction, ForkChoices } from '../shared/api.ts';
 import type { Backend } from './api.ts';
 import type { SourceInfo } from './doc/source.ts';
-import { clear, type Quote, type Store } from './store/index.ts';
+import { chatOf, clear, type Quote, type Store } from './store/index.ts';
 
 export interface Info {
   title: string;
@@ -69,6 +69,8 @@ export const ui = {
   lineFocus: signal<LineFocus | null>(null),
   // 質問欄へ移る合図（数が変わるたびに移る）
   focusAsk: signal(0),
+  // 直前に解決して戻ったチャット。戻った先のチャット欄に知らせを出す（app.js:909-915）
+  returned: signal<string | null>(null),
 };
 
 // チャット欄の開閉は、このブラウザにだけ覚えさせる（覚えられなくても動く）
@@ -105,6 +107,7 @@ export function askAction(action: AskAction, quote: Quote | null) {
   }
   clearSelection();
   setTalk(true);
+  ui.returned.value = null;
   app().store.dispatch({ type: 'ask', action, quote, question: '' });
 }
 
@@ -115,6 +118,7 @@ export function sendQuestion(text: string): boolean {
   ui.quote.value = null;
   clearSelection();
   setTalk(true);
+  ui.returned.value = null;
   app().store.dispatch({ type: 'ask', action: 'question', quote, question: q });
   return true;
 }
@@ -130,6 +134,17 @@ export function goScreen(screen: string, topic?: string) {
   ui.quote.value = null;
   closePopups();
   app().store.dispatch({ type: 'goScreen', screen, topic });
+}
+
+// 解決して戻る。戻れたときだけ、戻った先に知らせを出す
+export function resolveAndReturn() {
+  const { store } = app();
+  const before = store.state.value.currentId;
+  const c = chatOf(store.state.value, store.state.value.screens[before]);
+  ui.quote.value = null;
+  closePopups();
+  store.dispatch({ type: 'resolve', screen: before });
+  if (c && store.state.value.currentId !== before) ui.returned.value = c.id;
 }
 
 export function openChat(chat: string) {

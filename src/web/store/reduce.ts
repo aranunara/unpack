@@ -75,6 +75,8 @@ export function reduce(st: State, a: Action): State {
     }
     case 'goScreen':
       return goScreen(st, a.screen, a.topic);
+    case 'resolve':
+      return resolve(st, a.screen);
     case 'openChat': {
       const c = st.chats[a.chat];
       return c ? goScreen(st, c.child) : st;
@@ -281,6 +283,17 @@ function goScreen(st: State, id: string, topicId?: string): State {
   const ns = next.screens[id];
   const t = ns.status === 'ready' ? currentTopic(ns) : undefined;
   return t && !t.seen ? editTopic(next, id, t.id, (x) => ({ ...x, seen: true })) : next;
+}
+
+// 解決して戻る。結論の無いトピックは「分かった」にし、1行は空のままにする（題を入れると、送る文の題の行と重なるため）。
+// 付けてある「直してほしい」「問いが残る」は残し、チャットの結論は syncChat で導く。生成中・失敗の画面では何もしない
+function resolve(st: State, screenId: string): State {
+  const s = st.screens[screenId];
+  const c = chatOf(st, s);
+  if (!s || !s.parent || s.status !== 'ready' || !c || !st.screens[s.parent.screen]) return st;
+  const topics = s.topics.map((t) => (t.verdict ? t : { ...t, verdict: 'ok' as const }));
+  const next = syncChat(putScreen(st, { ...s, topics }), s.id);
+  return goScreen(next, s.parent.screen, c.topic);
 }
 
 // ---------- 聞く ----------

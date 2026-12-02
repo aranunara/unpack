@@ -332,6 +332,14 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .regen-row { display: flex; gap: 8px; margin-top: 8px; }
 .regen-row #regen-text { flex: 1; min-width: 0; }
 .regen-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--fix); }
+/* 答えの画面の「解決して戻る」：上のバーのパンくずの右と、最後のカードの「次」の位置。戻った先のチャット欄の知らせ */
+.btn-resolve { flex: none; align-self: center; font-size: 12px; height: 28px; padding: 0 10px; border: 1px solid var(--ok); border-radius: 6px; background: var(--surface); color: var(--ok); white-space: nowrap; }
+.btn-resolve:hover { background: var(--ok-bg); }
+.btn-nav.resolve { border-color: var(--ok); }
+.btn-nav.resolve small { color: var(--ok); }
+.btn-nav.resolve:hover { background: var(--ok-bg); }
+.returned-note { padding: 8px 12px; border-radius: 8px; background: var(--ok-bg); color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.returned-note strong { display: block; color: var(--ok); font-weight: 500; }
 .regen-note:empty { display: none; }
 
 /* このトピックで聞いたチャットの一覧 */

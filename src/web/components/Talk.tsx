@@ -140,6 +140,9 @@ export function Talk() {
   const t = ready ? store.topic.value : undefined;
   const enabled = ready && canAsk(st, s);
   const list = t ? chatsIn(st, s.id, t.id) : [];
+  // 解決して戻ったチャットの知らせ。チャットがまだ結論を持ち、戻った先のトピックを見ている間だけ出す
+  const r = ui.returned.value ? st.chats[ui.returned.value] : undefined;
+  const back = r && t && r.status === 'done' && r.screen === s.id && r.topic === t.id ? r : undefined;
   return (
     <aside id="talk" aria-label="チャット">
       <div class="talk-head">
@@ -160,6 +163,11 @@ export function Talk() {
           <div class="thread-empty">
             <strong>まだ聞いていません</strong>
             本文の文を選ぶか、上のボタンで聞くと、ここに並びます。答えが届いたら、押すと答えの画面に移ります。答えの画面のカードに付けた結論が、ここに出ます。
+          </div>
+        )}
+        {back && (
+          <div class="returned-note">
+            <strong>結論を返しました</strong>「{chatLabel(back, 30)}」→ {VERDICTS[back.verdict || 'ok'].label}。次の文を選ぶか、「次」（j）で次の話に進めます。
           </div>
         )}
         {list.map((x) => (

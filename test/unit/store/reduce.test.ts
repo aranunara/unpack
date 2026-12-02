@@ -399,6 +399,65 @@ describe('結論', () => {
   });
 });
 
+describe('解決して戻る', () => {
+  const on = (topic: string, screen = 's6') => ({ kind: 'topic', screen, topic }) as const;
+
+  test('結論の無いトピックを「分かった」にし、付けた結論は残して、聞いたトピックへ戻る', () => {
+    let st = run(opened(), { type: 'setVerdict', target: on('t8'), verdict: 'fix' }, { type: 'setConclusion', target: on('t8'), text: '比較が足りない' });
+    st = run(st, { type: 'goScreen', screen: 's1', topic: 't4' }, { type: 'openChat', chat: 'c5' }, { type: 'resolve', screen: 's6' });
+    assert.deepEqual(
+      st.screens.s6.topics.map((t) => [t.verdict, t.conclusion]),
+      [
+        ['fix', '比較が足りない'],
+        ['ok', ''],
+        ['ok', ''],
+      ],
+    );
+    assert.equal(st.currentId, 's1');
+    assert.equal(st.screens.s1.current, 't2');
+    assert.deepEqual([st.chats.c5.status, st.chats.c5.verdict, st.chats.c5.conclusion], ['done', 'fix', '比較が足りない']);
+    assert.deepEqual(st.screens.s1.topics[1].stale, { chat: 'c5', from: 't2' });
+  });
+
+  test('結論が1つも無ければ、すべて「分かった」で1行は空のまま。種類を外して残した1行は残す', () => {
+    let st = run(opened(), { type: 'resolve', screen: 's6' });
+    assert.deepEqual([st.chats.c5.status, st.chats.c5.verdict, st.chats.c5.conclusion], ['done', 'ok', '']);
+    assert.equal(st.screens.s6.topics.every((t) => t.verdict === 'ok' && t.conclusion === ''), true);
+    st = run(opened(), { type: 'setConclusion', target: on('t9'), text: 'メモ' }, { type: 'resolve', screen: 's6' });
+    assert.deepEqual([st.screens.s6.topics[1].verdict, st.screens.s6.topics[1].conclusion], ['ok', 'メモ']);
+  });
+
+  test('本筋への影響がある答えでも、結論の無いトピックは「分かった」になる', () => {
+    const st = run(asked(), sse(done('J1'), answer({ impact: '前提が違う', bodies: ['一。'] })), { type: 'openChat', chat: 'c5' }, { type: 'resolve', screen: 's6' });
+    assert.equal(st.chats.c5.verdict, 'ok');
+    assert.equal(st.screens.s1.topics.some((t) => t.rework || t.stale), false);
+  });
+
+  test('答えの画面の答えの画面からは1つ上の答えの画面へ戻る。さらに聞いた画面の結論は見ず、聞いたトピックに結論が無ければ「分かった」にする', () => {
+    let st = run(opened(), { type: 'step', delta: 1 }, { type: 'ask', action: 'gist', quote: null, question: '' });
+    const j = Object.values(st.jobs)[0];
+    st = run(st, { type: 'requestSent', job: j.id }, { type: 'requestAccepted', job: j.id, jobId: 'J6', threadId: 'T6', at: 0 }, sse(done('J6'), answer()));
+    const child = st.chats[j.chat!].child;
+    st = run(st, { type: 'openChat', chat: j.chat! }, { type: 'setVerdict', target: on(st.screens[child].topics[0].id, child), verdict: 'fix' });
+    st = run(st, { type: 'resolve', screen: child });
+    assert.equal(st.currentId, 's6');
+    assert.equal(st.screens.s6.current, 't9');
+    assert.equal(st.chats.c5.verdict, null);
+    st = run(st, { type: 'resolve', screen: 's6' });
+    assert.equal(st.chats[j.chat!].verdict, 'fix');
+    assert.equal(st.chats.c5.verdict, 'ok');
+  });
+
+  test('本筋の画面・生成中・失敗の画面では何もしない', () => {
+    const root = started();
+    assert.equal(run(root, { type: 'resolve', screen: 's1' }), root);
+    const loading = run(asked(), { type: 'openChat', chat: 'c5' });
+    assert.equal(run(loading, { type: 'resolve', screen: 's6' }), loading);
+    const error = run(asked(), sse(failed('J1')), { type: 'openChat', chat: 'c5' });
+    assert.equal(run(error, { type: 'resolve', screen: 's6' }), error);
+  });
+});
+
 describe('続きの失敗', () => {
   test('作り直しが失敗したら、画面を失敗にして聞き直せるようにする', () => {
     let st = run(opened(), { type: 'regenerate', instruction: '' });

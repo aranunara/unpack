@@ -268,6 +268,9 @@ describe('画面', () => {
     await page.click('.chat-item');
     await page.waitForSelector('.msg.error');
     assert.match((await page.textContent('.msg.error')) ?? '', /偽の claude のエラーです/);
+    // 失敗の画面では「解決して戻る」を出さず、「保留して元の画面へ戻る」だけを出す
+    assert.equal(await page.locator('#btn-resolve, #btn-resolve-end').count(), 0);
+    assert.equal(await page.locator('button:has-text("保留して元の画面へ戻る")').count(), 1);
     await page.click('button:has-text("もう一度聞く")');
     await page.waitForSelector('#regen', { timeout: 20_000 });
     assert.match((await page.textContent('#tc-body')) ?? '', /^10月に売上が伸びたのは/);
@@ -306,6 +309,30 @@ describe('画面', () => {
     await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.locator('#tc-flags .tc-flag').count(), 0);
     assert.equal(await page.textContent('.chat-item .ex-status'), '保留');
+    await done(page);
+  });
+
+  it('「解決して戻る」で、結論の無いトピックが「分かった」になり、付けた「直してほしい」は残って元の画面へ戻る', async () => {
+    const page = await open(await serve());
+    assert.equal(await page.locator('#btn-resolve').count(), 0);
+    await askAndOpen(page, '詳しく');
+    assert.equal(await page.locator('#btn-resolve').count(), 1);
+    await page.click('#card-verdict .vd-type.v-fix');
+    await page.fill('#cv-text', '比較が足りない');
+    // 最後のカードでは「次」の位置に出る
+    assert.equal(await page.locator('#btn-resolve-end').count(), 0);
+    await page.click(topicItem('足りない比較'));
+    await page.click('#btn-resolve-end');
+    assert.equal(await page.textContent('#tc-title'), '発注点の計算');
+    assert.equal(await page.locator('#btn-resolve').count(), 0);
+    assert.equal(await page.textContent('.chat-item .ex-conclusion.v-fix'), '比較が足りない');
+    assert.match((await page.textContent('.returned-note')) ?? '', /結論を返しました「もっと詳しく」→ 直してほしい。/);
+    assert.match((await page.textContent('#tc-flags')) ?? '', /この結論で、後ろの 2 枚の前提が変わります。/);
+
+    await page.click('.chat-item');
+    const states = await page.$$eval('.topic-item .state', (x) => x.map((e) => (e as HTMLElement).dataset.state));
+    assert.deepEqual(states, ['fix', 'ok', 'ok']);
+    assert.equal(await page.locator('.returned-note').count(), 0);
     await done(page);
   });
 

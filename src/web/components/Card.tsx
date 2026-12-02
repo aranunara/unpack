@@ -1,7 +1,7 @@
 // 中央：いま読む1枚（app.js:789-856）。生成中・失敗の画面では、その状態と届く途中の答えを出す（5.4）。
-// 答えの画面では、最初のカードの上に本筋への影響を、各カードの末尾に作り直しの小さなリンクを出す
+// 答えの画面では、最初のカードの上に本筋への影響を、各カードの末尾に作り直しの小さなリンクを、最後のカードの「次」の位置に「解決して戻る」を出す
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { app, closePopups, goScreen, goTopic, ui } from '../app.ts';
+import { app, closePopups, goScreen, goTopic, resolveAndReturn, ui } from '../app.ts';
 import { termIndex } from '../doc/terms.ts';
 import { Markdown, type TermLinks } from '../md/Markdown.tsx';
 import { chatLabel, chatOf, chatsIn, short, type Chat, type Screen, type State, type Target, type Topic, type Verdict } from '../store/index.ts';
@@ -260,6 +260,26 @@ function CardVerdict({ st, s, t }: { st: State; s: Screen; t: Topic }) {
   );
 }
 
+// 答えの画面の最後のカードの「次」の位置。結論の無いトピックを「分かった」にして、元の画面の聞いたトピックへ戻る
+function ResolveButton({ st, s }: { st: State; s: Screen }) {
+  const c = chatOf(st, s);
+  const parent = s.parent ? st.screens[s.parent.screen] : undefined;
+  const t = c && parent?.topics.find((x) => x.id === c.topic);
+  return (
+    <button id="btn-resolve-end" type="button" class="btn-nav next resolve" title={resolveTitle(s)} onClick={resolveAndReturn}>
+      <small>
+        解決して戻る<Icon name="check" size={12} />
+      </small>
+      <span>{t ? `「${short(t.title, 26)}」へ` : '元の画面へ'}</span>
+    </button>
+  );
+}
+
+export function resolveTitle(s: Screen): string {
+  const n = s.topics.filter((t) => !t.verdict).length;
+  return n ? `結論を付けていない ${n} 枚を「分かった」にして、元の画面へ戻ります` : '付けた結論のまま、元の画面へ戻ります';
+}
+
 function NavButton({ t, dir }: { t: Topic | undefined; dir: 'prev' | 'next' }) {
   return (
     <button type="button" class={`btn-nav${dir === 'next' ? ' next' : ''}`} disabled={!t} onClick={() => t && goTopic(t.id)}>
@@ -355,7 +375,7 @@ export function Card() {
         <CardVerdict st={st} s={s} t={t} />
         <nav class="tc-nav" aria-label="前後のトピック">
           <NavButton t={s.topics[idx - 1]} dir="prev" />
-          <NavButton t={s.topics[idx + 1]} dir="next" />
+          {idx === s.topics.length - 1 && s.parent ? <ResolveButton st={st} s={s} /> : <NavButton t={s.topics[idx + 1]} dir="next" />}
         </nav>
         {from?.threadId && <Regen st={st} s={s} />}
       </article>
