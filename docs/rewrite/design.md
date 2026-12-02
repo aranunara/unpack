@@ -751,6 +751,7 @@ App
 │     ├─ Regen     答えの画面の各カードの末尾。作り直しの小さなリンク（本筋への影響は最初のカードの上に出す）
 │     ├─ Flags     前提の変化と、後ろの書き直し
 │     ├─ Markdown  本文（5.2）
+│     │  └─ Diagram  ```mermaid の図（5.3）。GraphView か MermaidView で描き、どちらも FigFrame に入れる
 │     └─ Verdict   結論の種類と1行
 ├─ Talk
 │  ├─ QuickAsk     トピック全体に聞くボタン
@@ -771,7 +772,7 @@ App
 
 - marked の字句解析で、本文をブロックに分ける。
   - コードのブロックは Preact の部品にする。
-    - `mermaid` は `Mermaid`、`vega-lite` は `Chart`、`sql` は `SqlBox`、`json` の `{columns, rows}` は `ResultTable`、それ以外は `CodeBlock`。
+    - `mermaid` は `Diagram`、`vega-lite` は `Chart`、`sql` は `SqlBox`、`json` の `{columns, rows}` は `ResultTable`、それ以外は `CodeBlock`。
   - それ以外の続きのブロックはまとめて HTML にし、DOMPurify を通して入れる。
     - この部分は、Preact が中を描き直さない領域として扱う。
     - 用語のリンク・行参照のリンク・蛍光ペンは、今と同じく描いたあとに DOM を書き換える（今の `linkTerms`・`linkLineRefs`・`highlightText`）。
@@ -785,18 +786,101 @@ App
     `~~~~言語 ファイル:行` の見出しの処理（`skill/unpack/app/public/app.js:75-88`）は、上げた版に合わせて書き直す。
   - 文の終わりの改行（`keepSentenceBreaks`）と `==…==` は、そのまま移す。
 
-### 5.3 図とグラフの遅延読み込み
+### 5.3 図とグラフ
 
-- `Mermaid` は、最初に描くときに `import('mermaid')` で読む。
-  - 設定は今と同じ（`securityLevel: 'strict'`、`theme: 'neutral'`。`skill/unpack/app/public/app.js:103`）。
-- `Chart` は、最初に描くときに `import('vega-embed')` で読む。
-  - SQL の結果を `data.values` に差し込む処理は、今と同じ（`skill/unpack/app/public/app.js:1985-1997`）。
+読み込み
+
+- 図とグラフのライブラリは、8.1 のとおり開発の依存として束ね、最初に描くときに `import()` で読む。
+  - 図（`Diagram`）は `import('mermaid')` で読む。
+    自前の描画で使う elkjs も最初に要るときに読む。
+  - `Chart` は `import('vega-embed')` で読む。
+    SQL の結果を `data.values` に差し込む処理は、今と同じ（`skill/unpack/app/public/app.js:1985-1997`）。
 - esbuild の `splitting` で、別のファイルに分ける。
+  - elkjs は mermaid の依存にもあり、`dist` では mermaid と同じ1つのファイルを使う。
+    2026-12-02 の `npm run build` で確かめた。
 - 読み込み中は「図を読み込んでいます」と出す。
 - ファイルはすべて `dist/web` から読み、CDN は使わない。
-- 束ね方は未決の点 8.1 による。
-  - npm で入れて束ねるなら、上のとおり `import()` で読む。
-  - 今の `vendor/` のファイルを使い続けるなら、`<script>` を後から足して読む。
+
+図の描き方の振り分け
+
+- ```` ```mermaid ```` の図は次の2つのどちらかで描く（`src/web/md/figure/graph.ts` の `choose`）。
+  - 自前の描画（`GraphView`）
+    - 対象は flowchart のうち、次の記法だけで書かれた図である。
+      - ノードの形は四角・角丸・ひし形
+      - 辺は矢印の実線と点線。ラベルを付けてよい
+      - subgraph。入れ子と、中の `direction` を含む
+      - ラベルの中のタグは `<br>` だけ
+    - mermaid が解析したノードと辺を、elkjs で並べ、Preact で描く。
+  - mermaid の描画（`MermaidView`）
+    - 上に当てはまらない図はすべて、mermaid の SVG で描く。
+    - 例は、シーケンス図など flowchart 以外の図、上に無い形・矢印・線、`style`・`classDef`・`class`・`linkStyle`、先頭の設定（frontmatter と `%%{init}%%`）である。
+- 自前で描けない記法が1つでもあれば、図の全体を mermaid で描く。
+  - 記法の一部を落として自前で描くことはしない。
+    落とすと、図の意味が変わりうるためである。
+  - 自前で描かなかった理由は図の箱の `data-fig-reason` に出す。
+- mermaid の解析結果は、`registerLayoutLoaders` で登録したレイアウトが受け取る LayoutData から取る（`src/web/md/figure/mermaid.ts`）。
+  - `registerLayoutLoaders` は公開の API だが、解析結果を取り出すのは想定された使い方ではない。
+  - そのため、知らない項目・想定外の形・例外は、すべて mermaid の描画に切り替える。
+    単体テストで確かめる（6.3）。
+  - 写し方を確かめた mermaid の版は 12.4.1 である（`graph.ts` の `CHECKED_MERMAID`）。
+    - 入っている mermaid の版が違うと、単体テストが落ちる。
+    - 版を上げるときは、記録した LayoutData（`test/unit/web/fixtures/layoutdata-12.4.1.json`）を取り直し、写し方を確かめ直す。
+  - 自前の配置に失敗したときも、mermaid の描画に切り替える。
+
+どちらで描いても同じ振る舞い
+
+- 同じ枠（`src/web/md/figure/Frame.tsx` の `FigFrame`）に入れる。
+  - 枠では、拡大・縮小（ボタンと、Ctrl か ⌘ を押しながらのホイール）、ドラッグでの移動、全画面（Esc で閉じる）、「全体」と「幅」の切り替えができる。
+  - カードの中では、文字が 15px の8割（12px）を下回るほどには縮めない。
+    収まらない分は枠の中で動かして読む。
+- 横に溢れる flowchart は縦に並べ直す。
+  - 枠に「幅に合わせて縦に並べています」と出す。
+  - mermaid の描画では、先頭行の `LR`・`RL` を `TD` に替えて描き直し、幅が狭くなったときだけ採る。
+- ノードを押すと、「図の「ラベル」」を引用にして、質問欄に入れる。
+  - 引用の種類は `figure` とする（`src/web/store/types.ts` の `QuoteFrom`）。
+    本文の文ではないので、本文の蛍光ペンの対象にしない。
+  - 図の中の文字を選んで聞いたときも、引用の種類は `figure` になる。
+  - 文字を選んだあとのクリックは聞く操作にしない。
+  - シーケンス図では登場人物と矢印の文を押せる。
+- ノードにポインターを乗せると、つながる辺とノードを強調し、ほかを薄くする。
+- 自前の描画では入れ子のグループをたためる。
+  - たたむと、中への辺はグループにつなぎ直す。
+- mermaid の見た目は `theme: 'base'` の変数で画面の紙とインクの色に合わせる。
+  - 文字は 15px にする。
+  - `useMaxWidth` は切り、大きさは枠が決める。
+- 図の見本は `dev/fixtures/sample-diagrams.md` にある。
+  - 自前の描画で描く図と、mermaid の描画で描く図の両方を含む。
+
+安全
+
+- mermaid の `securityLevel` は `'strict'` のままにする。
+- 自前の描画のラベルは、DOMPurify で `<br>` 以外を落としてから、文字のノードとして入れる（`src/web/md/sanitize.ts` の `labelText`）。
+  - HTML としては解釈しない。
+
+採った案と選ばなかった案（2026-12-02 に人間が決めた）
+
+- 採った案は、mermaid の描画を直したうえで、描ける flowchart だけを自前の描画に回す案である。
+  - 読みやすさを上げられる図は自前で描き、ほかの記法も mermaid で描けるまま残せる。
+- 選ばなかった案
+  - mermaid の描画を直すだけ
+    - 入れ子のグループをたためず、並べ方も mermaid に任せるしかない。
+  - 自前の描画に全面移行
+    - mermaid の図の種類は多く、`dist` には図の種類ごとのファイルが30を超える。
+      自前で描き切れない。
+    - 描けない記法を落とすと、図の意味が変わる。
+  - React Flow（`@xyflow/react`）で描く
+    - 試作の計測では、読み込む量が今より約265KB増えた。
+    - Preact で動かすには `preact/compat` の別名の設定が要る。
+    - 既定で帰属表示が出る（https://reactflow.dev/learn/troubleshooting/remove-attribution の「Can I remove the attribution?」、2026-12-02 に取得）。
+    - ノードを動かして編集する機能は読むための図には要らない。
+  - three.js で描く
+    - 試作の計測では、読み込む量が今より約564KB増えた。
+    - 奥行きを付けても、flowchart で読み取れることは増えない。
+    - 3D の中の文字は選べなかった。
+      CSS3DRenderer が要素に `userSelect = 'none'` を付けるためである（three 0.187.0 の `CSS3DRenderer.js:50`）。
+- 答えの指示（`src/server/prompts.ts`）と `SKILL.md` には、自前で描ける記法を勧める文を足さない。
+  - mermaid の描画でも、同じ枠と操作で読めるためである。
+  - 足すと、データベースを表す円柱の形のように、意味のある記法を Claude が避けるおそれがある。
 
 ### 5.4 届く途中の答えの表示
 
@@ -874,6 +958,7 @@ App
 | --- | --- | --- |
 | 単体 | トピックの分割・用語・答えの分割・送る文の組み立て・取得元 | node:test。7.3 の正解と比べる |
 | 単体 | 状態を変える関数 | node:test |
+| 単体 | 図の描き方の振り分け（解析結果の写し方、描けない記法の理由、例外と想定外の形での切り替え、mermaid の版） | node:test。記録した LayoutData（`test/unit/web/fixtures/layoutdata-12.4.1.json`）と比べる |
 | 単体 | SQL の検査、指示文の組み立て、hook の設定 | node:test。今の `dev/test-sql.js` の確かめ方を移す |
 | 単体 | プロセス・スレッド・待ち行列・本数の上限・中断・記録の削除 | node:test と偽の claude |
 | 結合 | HTTP・合言葉・Host・Origin・SSE のつなぎ直し | node:test でサーバーを起動する。Host は生の HTTP で送る（今の `dev/test-sql.js` と同じ） |
@@ -891,6 +976,7 @@ e2e で通す操作
 - 手元の差分を開く、全体像のカード、補足の枠、節の名前。
 - 読み込み直しで、生成中の答えを受け取り直す。
 - 送る、何も返さず閉じる、`return.md` が書かれる、分岐セッションの記録が消える。
+- 図の描き方の振り分け、枠の操作（拡大・幅・全画面と Esc）、ノードを押して聞く、隣接の強調、グループをたたむ（見本は `dev/fixtures/sample-diagrams.md`）。
 
 ### 6.4 CI
 
@@ -1017,6 +1103,8 @@ e2e で通す操作
 2026-12-02 に、8.1〜8.3 は次のとおり決めた。
 
 - 8.1 は推奨どおり、開発の依存に足して esbuild で束ねる。
+  - 図の自前の描画（5.3）のため、elkjs も同じ方針で開発の依存に足した（2026-12-02）。
+    mermaid の依存と同じ版で、`dist` では mermaid と1つのファイルを共有する。
   - 「開発の依存は4つに限る」は、依頼の文に AI が書いた説明で、人間が決めたことではなかった。
   - `@types/node` も開発の依存に足す。
 - 8.2 は推奨どおり、聞くプロセスで MCP の道具をすべて拒否する。

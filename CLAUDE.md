@@ -49,7 +49,7 @@ npm run pr-demo       # PR モードを試すサンプルリポジトリを /tmp
   - 上限の値などは、設定にせずコードの定数に置く。
 - 実行時の依存を持たない
   - 使う人の環境で要るのは Node 18 以上だけにする。サーバーは Node の標準モジュールだけを使う。
-  - 開発の依存（esbuild・typescript・preact・`@preact/signals`・marked・DOMPurify・mermaid・vega 系・playwright・`@types/node`）は `dist` に束ねる。
+  - 開発の依存（esbuild・typescript・preact・`@preact/signals`・marked・DOMPurify・mermaid・elkjs・vega 系・playwright・`@types/node`）は `dist` に束ねる。
   - 依存を足すときは、実行時に要らないことと、`dist` を作り直してコミットしたことを確かめる。
 - メインのセッションを汚さない
   - 分身への質問は必ず `--fork-session` で分岐する。続きの質問だけ同じ分岐セッションに積む。
