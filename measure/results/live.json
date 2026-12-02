@@ -1,0 +1,328 @@
+{
+  "p0": {
+    "expect": "KIWI-TTWJ2J",
+    "requests": [
+      {
+        "t": 2250,
+        "input": 2,
+        "cache_read": 29817,
+        "cache_creation": 19086
+      }
+    ],
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "2351fc50-262c-47b0-b0f6-a49c09ee2f90",
+    "total_cost_usd": 0.45335079999999994,
+    "input": 2,
+    "cache_creation": 19086,
+    "cache_read": 29817,
+    "output": 14,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 19086,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1480,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 4,
+        "outputTokens": 18,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 40194,
+        "cacheCreationInputTokens": 55617,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 55617,
+        "webSearchRequests": 0,
+        "costUSD": 0.45335079999999994,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "KIWI-TTWJ2J",
+    "eof": {
+      "exit_after_eof_ms": 1040
+    }
+  },
+  "p1_turn1": {
+    "requests": [
+      {
+        "t": 1782,
+        "input": 2,
+        "cache_read": 29817,
+        "cache_creation": 19097
+      }
+    ],
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+    "total_cost_usd": 0.4532388,
+    "input": 2,
+    "cache_creation": 19097,
+    "cache_read": 29817,
+    "output": 4,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 19097,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1062,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 4,
+        "outputTokens": 8,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 40194,
+        "cacheCreationInputTokens": 55628,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 55628,
+        "webSearchRequests": 0,
+        "costUSD": 0.4532388,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "OK",
+    "rss": {
+      "self_kb": 319840,
+      "tree_kb": 319840,
+      "procs": 1
+    }
+  },
+  "p2_idle_fork": {
+    "expect": "MANGO-I3WGB1",
+    "requested_session_id": "cd9e23fa-7b7d-431f-ab18-8dd75d404ce9",
+    "init": [
+      {
+        "t": 937,
+        "session_id": "cd9e23fa-7b7d-431f-ab18-8dd75d404ce9",
+        "permissionMode": "default",
+        "model": "claude-opus-5-5",
+        "ntools": 27,
+        "has": {
+          "PowerShell": false,
+          "Monitor": true,
+          "mcp": 0
+        }
+      }
+    ],
+    "requests": [
+      {
+        "t": 1805,
+        "input": 4,
+        "cache_read": 46958,
+        "cache_creation": 1988
+      }
+    ],
+    "parent_total_before": 0.4532388,
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "cd9e23fa-7b7d-431f-ab18-8dd75d404ce9",
+    "total_cost_usd": 0.0255716,
+    "input": 4,
+    "cache_creation": 1988,
+    "cache_read": 46958,
+    "output": 13,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 1988,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1174,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 4,
+        "outputTokens": 13,
+        "cacheReadInputTokens": 46958,
+        "cacheCreationInputTokens": 1988,
+        "webSearchRequests": 0,
+        "costUSD": 0.0255716,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 1988,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "MANGO-I3WGB1",
+    "stderr": "",
+    "exit": 0,
+    "eof": {
+      "exit_after_eof_ms": 1107
+    }
+  },
+  "p3_midturn_fork": {
+    "parent_first_delta_t": 5810,
+    "fork_started_t_in_parent": 5810,
+    "parent_turn_done_t": 6951,
+    "requests": [
+      {
+        "t": 3173,
+        "input": 2,
+        "cache_read": 48964,
+        "cache_creation": 5819
+      }
+    ],
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "0bafe133-79ca-4598-be4e-b99774afbd8c",
+    "total_cost_usd": 0.0612728,
+    "input": 2,
+    "cache_creation": 5819,
+    "cache_read": 48964,
+    "output": 246,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 5819,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 4473,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 246,
+        "cacheReadInputTokens": 48964,
+        "cacheCreationInputTokens": 5819,
+        "webSearchRequests": 0,
+        "costUSD": 0.0612728,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 90,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 5819,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "直前のユーザーのメッセージ：\n\n> これは計測のテストです。1 から 80 までの数を、1行に1つずつ書いてください。ほかには何も書かないでください。\n\n途中の答え：この会話の記録では、そのメッセージへの答えは「No response requested.」の1行だけです。1 から 80 までの数は1つも残っていません。答えが途中で止められたのか、生成されなかったのかは、この会話の記録からは判断できません。",
+    "eof": {
+      "exit_after_eof_ms": 1006
+    }
+  },
+  "p1_turn2": {
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+    "total_cost_usd": 0.5122024000000001,
+    "input": 2,
+    "cache_creation": 5793,
+    "cache_read": 46958,
+    "output": 161,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 5793,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1877,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 169,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 87152,
+        "cacheCreationInputTokens": 61421,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 61421,
+        "webSearchRequests": 0,
+        "costUSD": 0.5122024000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n1"
+  },
+  "p1_turn3": {
+    "expect": "MANGO-I3WGB1",
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+    "total_cost_usd": 0.5540792000000001,
+    "input": 4,
+    "cache_creation": 3976,
+    "cache_read": 48964,
+    "output": 13,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 3976,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1120,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 10,
+        "outputTokens": 182,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 136116,
+        "cacheCreationInputTokens": 65397,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 65397,
+        "webSearchRequests": 0,
+        "costUSD": 0.5540792000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "MANGO-I3WGB1",
+    "rss": {
+      "self_kb": 326512,
+      "tree_kb": 326512,
+      "procs": 1
+    }
+  },
+  "p1_init": [
+    {
+      "t": 849,
+      "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 27,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 0
+      }
+    },
+    {
+      "t": 5089,
+      "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    },
+    {
+      "t": 12136,
+      "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    }
+  ],
+  "p1_eof": {
+    "exit_after_eof_ms": 785
+  }
+}

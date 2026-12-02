@@ -1,0 +1,24 @@
+{"at": "2026-12-02T06:06:23.191Z", "name": "mains-mainLife", "cost_usd": 0.2508354, "recorded": true, "session_id": "8468eb66-4d67-4031-b8bc-4ef8c1648a38", "marginal_usd": 0.2508354}
+{"at": "2026-12-02T06:06:27.724Z", "name": "mains-main", "cost_usd": 0.2944114, "recorded": true, "session_id": "99f907c9-79da-4f59-a220-241920de8839", "marginal_usd": 0.2944114}
+{"at": "2026-12-02T06:07:19.283Z", "name": "deny", "cost_usd": 0.5751177999999999, "recorded": true, "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f", "exit": 0, "signal": null, "marginal_usd": 0.2807064}
+{"at": "2026-12-02T06:11:20.832Z", "name": "live-p0-nosettings", "cost_usd": 0.45335079999999994, "recorded": true, "session_id": "2351fc50-262c-47b0-b0f6-a49c09ee2f90", "exit": 0, "signal": null, "marginal_usd": 0.15893939999999998}
+{"at": "2026-12-02T06:11:25.900Z", "name": "live-p2-idle-fork", "cost_usd": 0.0255716, "recorded": true, "session_id": "cd9e23fa-7b7d-431f-ab18-8dd75d404ce9", "exit": 0, "signal": null, "marginal_usd": 0.0255716}
+{"at": "2026-12-02T06:11:32.961Z", "name": "live-p3-midturn-fork", "cost_usd": 0.0612728, "recorded": true, "session_id": "0bafe133-79ca-4598-be4e-b99774afbd8c", "exit": 0, "signal": null, "marginal_usd": 0.0612728}
+{"at": "2026-12-02T06:11:34.901Z", "name": "live-p1", "cost_usd": 0.5540792000000001, "recorded": true, "session_id": "efa6f4f2-3a2a-427e-9b1c-3ce0b5c9e789", "exit": 0, "signal": null, "marginal_usd": 0.2596678}
+{"at": "2026-12-02T06:12:11.761Z", "name": "life", "cost_usd": 0.3543706, "recorded": true, "session_id": "09587bfd-1d47-4d4e-881a-c639a28503f8", "exit": 0, "signal": null, "marginal_usd": 0.1035352}
+{"at": "2026-12-02T06:12:41.839Z", "name": "settings-fail-exit1", "cost_usd": 0.6268834000000001, "recorded": true, "session_id": "bca962b9-80ea-4d8f-bc87-80c7bdf23bb7", "exit": 0, "signal": null, "marginal_usd": 0.07280420000000001}
+{"at": "2026-12-02T06:12:47.854Z", "name": "settings-fail-missing", "cost_usd": 0.6277112000000001, "recorded": true, "session_id": "4395259f-3555-4c07-80b6-07680f2c5f79", "exit": 0, "signal": null, "marginal_usd": 0.073632}
+{"at": "2026-12-02T06:12:56.526Z", "name": "settings-bad-value", "cost_usd": 0.6512080000000001, "recorded": true, "session_id": "5199cc18-2011-407f-9c03-e9a0ebe24789", "exit": 0, "signal": null, "marginal_usd": 0.0971288}
+{"at": "2026-12-02T06:13:36.329Z", "name": "exec", "cost_usd": 0.1028348, "recorded": true, "session_id": "cd9e23fa-7b7d-431f-ab18-8dd75d404ce9", "exit": 0, "signal": null, "marginal_usd": 0.0772632}
+{"at":"2026-12-02T06:15:33.513Z","name":"int-sigint","cost_usd":0.1314648,"marginal_usd":0.02863,"recorded":true,"session_id":"f9be8066-b896-4081-96c7-6b32ccdf7a34","exit":0,"signal":null}
+{"at":"2026-12-02T06:15:38.280Z","name":"int-sigint-resume","cost_usd":0.1176404,"marginal_usd":0.0148056,"recorded":true,"session_id":"f9be8066-b896-4081-96c7-6b32ccdf7a34","exit":0,"signal":null}
+{"at":"2026-12-02T06:15:44.727Z","name":"int-control","cost_usd":0.15695800000000001,"marginal_usd":0.054123199999999996,"recorded":true,"session_id":"6dc7e12e-8950-40fb-a4f6-60972e7e9303","exit":0,"signal":null}
+{"at":"2026-12-02T06:16:27.887Z","name":"prewarm-warm","cost_usd":0.1156008,"marginal_usd":0.012766000000000001,"recorded":true,"session_id":"63e520ed-c870-4745-b0d1-190d12a4954a","exit":0,"signal":null}
+{"at":"2026-12-02T06:16:31.419Z","name":"prewarm-cold","cost_usd":0.1294936,"marginal_usd":0.026658799999999996,"recorded":true,"session_id":"6207f609-0e05-4a13-8d88-ad7932e71df8","exit":0,"signal":null}
+{"at":"2026-12-02T06:16:38.430Z","name":"prewarm-probe_ok","cost_usd":0,"marginal_usd":0,"recorded":false,"session_id":"6a0a4549-4169-47bb-8c59-cef16a692802","exit":0,"signal":null}
+{"at":"2026-12-02T06:16:45.227Z","name":"prewarm-probe_bad","cost_usd":0,"marginal_usd":0,"recorded":false,"session_id":"a2d2f34d-1d91-4aa1-b763-50afc6cbb5e8","exit":0,"signal":null}
+{"at":"2026-12-02T06:18:14.007Z","name":"life2","cost_usd":0.3674746,"marginal_usd":0.013104000000000001,"recorded":true,"session_id":"2e349a00-cdee-4741-bdfa-6f64f4be7235","exit":0,"signal":null}
+{"at":"2026-12-02T06:28:06.933Z","name":"effort-main","cost_usd":0.2796394,"marginal_usd":0.2796394,"recorded":true,"session_id":"bbcc6451-1154-4bf5-a928-875f2861d9d3"}
+{"at":"2026-12-02T06:28:10.358Z","name":"effort-fork-low","cost_usd":0.43859119999999996,"marginal_usd":0.15895179999999998,"recorded":true,"session_id":"09effbf4-de2c-4aa5-aff3-2420181581b3","exit":0,"signal":null}
+{"at":"2026-12-02T06:28:14.052Z","name":"effort-fork-high","cost_usd":0.43865519999999997,"marginal_usd":0.15901579999999998,"recorded":true,"session_id":"ca072972-a00f-46d0-9a4b-4e74ad0d1ca5","exit":0,"signal":null}
+{"at":"2026-12-02T06:28:30.277Z","name":"effort-fork-textprompt","cost_usd":0.4229832,"marginal_usd":0.1433438,"recorded":true,"session_id":"d3ab435c-6f00-4e94-bebe-15551b76a1db","exit":0,"signal":null}

@@ -1,0 +1,59 @@
+{
+  "argv": [
+    "-p",
+    "これは計測のテストです。この会話の最初のメッセージにある合言葉だけを、1行で答えてください。",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--resume",
+    "bbcc6451-1154-4bf5-a928-875f2861d9d3",
+    "--fork-session",
+    "--settings",
+    "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"^(Edit|Write|NotebookEdit|Bash|PowerShell|Monitor|mcp__.*)$\",\"hooks\":[{\"type\":\"command\",\"command\":\"printf '%s' '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"UNPACK-DENY-JKMS73\\\"}}'\",\"onFailure\":\"block\"}]}]}}",
+    "--effort",
+    "low"
+  ],
+  "expect": "KIWI-B9DFRP",
+  "requests": [
+    {
+      "input": 4,
+      "cache_read": 29979,
+      "cache_creation": 17134
+    }
+  ],
+  "subtype": "success",
+  "is_error": false,
+  "session_id": "d3ab435c-6f00-4e94-bebe-15551b76a1db",
+  "total_cost_usd": 0.4229832,
+  "input": 4,
+  "cache_creation": 17134,
+  "cache_read": 29979,
+  "output": 13,
+  "turn_cost_usd": 0.1433438,
+  "cache_creation_detail": {
+    "ephemeral_1h_input_tokens": 17134,
+    "ephemeral_5m_input_tokens": 0
+  },
+  "num_turns": 1,
+  "duration_ms": 1059,
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 17,
+      "thinkingTokens": 0,
+      "cacheReadInputTokens": 42416,
+      "cacheCreationInputTokens": 51767,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 51767,
+      "webSearchRequests": 0,
+      "costUSD": 0.4229832,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "KIWI-B9DFRP"
+}

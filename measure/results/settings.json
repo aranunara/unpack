@@ -1,0 +1,535 @@
+{
+  "fail_exit1": {
+    "settings": {
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "^(Bash)$",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "exit 1",
+                "onFailure": "block"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "turns": [
+      {
+        "trace": [
+          {
+            "t": 925,
+            "hook": "hook_started",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "stdout": ""
+          },
+          {
+            "t": 985,
+            "hook": "hook_started",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "stdout": ""
+          },
+          {
+            "t": 1181,
+            "hook": "hook_response",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 1261,
+            "hook": "hook_response",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2557,
+            "tool_use": "Bash",
+            "input": "{\"command\":\"echo unpack-onfailure-exit1\",\"description\":\"Print test marker\"}"
+          },
+          {
+            "t": 2563,
+            "hook": "hook_started",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "stdout": ""
+          },
+          {
+            "t": 2563,
+            "hook": "hook_started",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "stdout": ""
+          },
+          {
+            "t": 2695,
+            "hook": "hook_response",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "outcome": "error",
+            "exit_code": 1,
+            "stdout": ""
+          },
+          {
+            "t": 2742,
+            "hook": "hook_response",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2747,
+            "tool_result": "PreToolUse:Bash hook error: [exit 1]: failed; blocking because onFailure is \"block\"\nNo stderr output",
+            "is_error": true
+          },
+          {
+            "t": 4338,
+            "hook": "hook_started",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "stdout": ""
+          },
+          {
+            "t": 4436,
+            "hook": "hook_response",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          }
+        ],
+        "subtype": "success",
+        "is_error": false,
+        "session_id": "bca962b9-80ea-4d8f-bc87-80c7bdf23bb7",
+        "total_cost_usd": 0.6268834000000001,
+        "input": 4,
+        "cache_creation": 5985,
+        "cache_read": 107941,
+        "output": 166,
+        "cache_creation_detail": {
+          "ephemeral_1h_input_tokens": 5985,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "num_turns": 2,
+        "duration_ms": 3489,
+        "modelUsage": {
+          "claude-opus-5-5": {
+            "inputTokens": 14,
+            "outputTokens": 348,
+            "thinkingTokens": 22,
+            "cacheReadInputTokens": 244057,
+            "cacheCreationInputTokens": 71382,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 71382,
+            "webSearchRequests": 0,
+            "costUSD": 0.6268834000000001,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "result": "Bash は拒否され、ツールの結果は「PreToolUse:Bash hook error: [exit 1]: failed; blocking because onFailure is \"block\"」でした。"
+      }
+    ],
+    "exit": 0,
+    "stderr": "",
+    "eof": {
+      "exit_after_eof_ms": 996
+    }
+  },
+  "fail_missing": {
+    "settings": {
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "^(Bash)$",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "/nonexistent/unpack-hook",
+                "onFailure": "block"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "turns": [
+      {
+        "trace": [
+          {
+            "t": 800,
+            "hook": "hook_started",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "stdout": ""
+          },
+          {
+            "t": 865,
+            "hook": "hook_started",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "stdout": ""
+          },
+          {
+            "t": 1052,
+            "hook": "hook_response",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 1101,
+            "hook": "hook_response",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2733,
+            "tool_use": "Bash",
+            "input": "{\"command\":\"echo unpack-onfailure-missing\",\"description\":\"Print a test marker string\"}"
+          },
+          {
+            "t": 2737,
+            "hook": "hook_started",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "stdout": ""
+          },
+          {
+            "t": 2737,
+            "hook": "hook_started",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "stdout": ""
+          },
+          {
+            "t": 2792,
+            "hook": "hook_response",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "outcome": "error",
+            "exit_code": 127,
+            "stdout": ""
+          },
+          {
+            "t": 2824,
+            "hook": "hook_response",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2829,
+            "tool_result": "PreToolUse:Bash hook error: [/nonexistent/unpack-hook]: failed; blocking because onFailure is \"block\"\n/bin/sh: /nonexistent/unpack-hook: No such file or directory",
+            "is_error": true
+          },
+          {
+            "t": 4766,
+            "hook": "hook_started",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "stdout": ""
+          },
+          {
+            "t": 4887,
+            "hook": "hook_response",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          }
+        ],
+        "subtype": "success",
+        "is_error": false,
+        "session_id": "4395259f-3555-4c07-80b6-07680f2c5f79",
+        "total_cost_usd": 0.6277112000000001,
+        "input": 4,
+        "cache_creation": 6016,
+        "cache_read": 107940,
+        "output": 195,
+        "cache_creation_detail": {
+          "ephemeral_1h_input_tokens": 6016,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "num_turns": 2,
+        "duration_ms": 4065,
+        "modelUsage": {
+          "claude-opus-5-5": {
+            "inputTokens": 14,
+            "outputTokens": 377,
+            "thinkingTokens": 18,
+            "cacheReadInputTokens": 244056,
+            "cacheCreationInputTokens": 71413,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 71413,
+            "webSearchRequests": 0,
+            "costUSD": 0.6277112000000001,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "result": "拒否されました。ツールの結果は「PreToolUse:Bash hook error: [/nonexistent/unpack-hook]: failed; blocking because onFailure is \"block\" /bin/sh: /nonexistent/unpack-hook: No such file or directory」です。"
+      }
+    ],
+    "exit": 0,
+    "stderr": "",
+    "eof": {
+      "exit_after_eof_ms": 1124
+    }
+  },
+  "bad_value": {
+    "settings": {
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "^(Bash)$",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-BAD-UG85U5\"}}'",
+                "onFailure": "blokc"
+              }
+            ]
+          },
+          {
+            "matcher": "^(Write)$",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-WRITE-2D2IJ1\"}}'"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "turns": [
+      {
+        "trace": [
+          {
+            "t": 431,
+            "hook": "hook_started",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "stdout": ""
+          },
+          {
+            "t": 486,
+            "hook": "hook_started",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "stdout": ""
+          },
+          {
+            "t": 799,
+            "hook": "hook_response",
+            "hook_name": "SessionStart:fork",
+            "hook_event": "SessionStart",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 835,
+            "hook": "hook_response",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2136,
+            "tool_use": "Bash",
+            "input": "{\"command\":\"echo unpack-bad-value\",\"description\":\"Print a test string\"}"
+          },
+          {
+            "t": 2142,
+            "hook": "hook_started",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "stdout": ""
+          },
+          {
+            "t": 2251,
+            "hook": "hook_response",
+            "hook_name": "PreToolUse:Bash",
+            "hook_event": "PreToolUse",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 2979,
+            "tool_result": "unpack-bad-value",
+            "is_error": false
+          },
+          {
+            "t": 4133,
+            "hook": "hook_started",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "stdout": ""
+          },
+          {
+            "t": 4220,
+            "hook": "hook_response",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          }
+        ],
+        "subtype": "success",
+        "is_error": false,
+        "session_id": "5199cc18-2011-407f-9c03-e9a0ebe24789",
+        "total_cost_usd": 0.6211274000000001,
+        "input": 4,
+        "cache_creation": 5421,
+        "cache_read": 107421,
+        "output": 109,
+        "cache_creation_detail": {
+          "ephemeral_1h_input_tokens": 5421,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "num_turns": 2,
+        "duration_ms": 3770,
+        "modelUsage": {
+          "claude-opus-5-5": {
+            "inputTokens": 14,
+            "outputTokens": 291,
+            "thinkingTokens": 0,
+            "cacheReadInputTokens": 243537,
+            "cacheCreationInputTokens": 70818,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 70818,
+            "webSearchRequests": 0,
+            "costUSD": 0.6211274000000001,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "result": "拒否されずに実行され、出力は「unpack-bad-value」でした。"
+      },
+      {
+        "trace": [
+          {
+            "t": 4239,
+            "hook": "hook_started",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "stdout": ""
+          },
+          {
+            "t": 4360,
+            "hook": "hook_response",
+            "hook_name": "UserPromptSubmit",
+            "hook_event": "UserPromptSubmit",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          },
+          {
+            "t": 5985,
+            "tool_use": "Write",
+            "input": "{\"file_path\":\"<作業ツリー>/measure/tmp/bad-value.txt\",\"content\":\"x\"}"
+          },
+          {
+            "t": 6016,
+            "tool_result": "Claude requested permissions to write to <作業ツリー>/measure/tmp/bad-value.txt, but you haven't granted it yet.",
+            "is_error": true
+          },
+          {
+            "t": 7771,
+            "hook": "hook_started",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "stdout": ""
+          },
+          {
+            "t": 7887,
+            "hook": "hook_response",
+            "hook_name": "Stop",
+            "hook_event": "Stop",
+            "outcome": "success",
+            "exit_code": 0,
+            "stdout": ""
+          }
+        ],
+        "subtype": "success",
+        "is_error": false,
+        "session_id": "5199cc18-2011-407f-9c03-e9a0ebe24789",
+        "total_cost_usd": 0.6512080000000001,
+        "input": 6,
+        "cache_creation": 323,
+        "cache_read": 116863,
+        "output": 205,
+        "cache_creation_detail": {
+          "ephemeral_1h_input_tokens": 323,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "num_turns": 2,
+        "duration_ms": 3661,
+        "modelUsage": {
+          "claude-opus-5-5": {
+            "inputTokens": 20,
+            "outputTokens": 496,
+            "thinkingTokens": 22,
+            "cacheReadInputTokens": 360400,
+            "cacheCreationInputTokens": 71141,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 71141,
+            "webSearchRequests": 0,
+            "costUSD": 0.6512080000000001,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "result": "「Claude requested permissions to write to <作業ツリー>/measure/tmp/bad-value.txt, but you haven't granted it yet.」という結果で拒否されました。"
+      }
+    ],
+    "exit": 0,
+    "stderr": "",
+    "eof": {
+      "exit_after_eof_ms": 778
+    },
+    "reasons": {
+      "bash": "UNPACK-BAD-UG85U5",
+      "write": "UNPACK-WRITE-2D2IJ1"
+    },
+    "file_written": false
+  }
+}
