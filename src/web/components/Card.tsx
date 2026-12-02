@@ -260,7 +260,7 @@ function CardVerdict({ st, s, t }: { st: State; s: Screen; t: Topic }) {
   );
 }
 
-// 答えの画面の最後のカードの「次」の位置。結論の無いトピックを「分かった」にして、元の画面の聞いたトピックへ戻る
+// 答えの画面の最後のカードの「次」の位置。結論の無いトピックにチャットの結論か「分かった」を付けて、元の画面の聞いたトピックへ戻る
 function ResolveButton({ st, s }: { st: State; s: Screen }) {
   const c = chatOf(st, s);
   const parent = s.parent ? st.screens[s.parent.screen] : undefined;
@@ -277,7 +277,7 @@ function ResolveButton({ st, s }: { st: State; s: Screen }) {
 
 export function resolveTitle(s: Screen): string {
   const n = s.topics.filter((t) => !t.verdict).length;
-  return n ? `結論を付けていない ${n} 枚を「分かった」にして、元の画面へ戻ります` : '付けた結論のまま、元の画面へ戻ります';
+  return n ? `結論を付けていない ${n} 枚に、チャットの結論か「分かった」を付けて、元の画面へ戻ります` : '付けた結論のまま、元の画面へ戻ります';
 }
 
 function NavButton({ t, dir }: { t: Topic | undefined; dir: 'prev' | 'next' }) {

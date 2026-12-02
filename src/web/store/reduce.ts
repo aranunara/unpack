@@ -285,13 +285,19 @@ function goScreen(st: State, id: string, topicId?: string): State {
   return t && !t.seen ? editTopic(next, id, t.id, (x) => ({ ...x, seen: true })) : next;
 }
 
-// 解決して戻る。結論の無いトピックは「分かった」にし、1行は空のままにする（題を入れると、送る文の題の行と重なるため）。
-// 付けてある「直してほしい」「問いが残る」は残し、チャットの結論は syncChat で導く。生成中・失敗の画面では何もしない
+// 解決して戻る。結論の無いトピックは、結論を返したチャットがあれば「チャットの結論から下書き」と同じ形で結論を付け、
+// 無ければ「分かった」にする。「分かった」の1行は空のままにする（題を入れると、送る文の題の行と重なるため）。
+// 付けてある結論は残し、チャットの結論は syncChat で導く。生成中・失敗の画面では何もしない
 function resolve(st: State, screenId: string): State {
   const s = st.screens[screenId];
   const c = chatOf(st, s);
   if (!s || !s.parent || s.status !== 'ready' || !c || !st.screens[s.parent.screen]) return st;
-  const topics = s.topics.map((t) => (t.verdict ? t : { ...t, verdict: 'ok' as const }));
+  const topics = s.topics.map((t) => {
+    if (t.verdict) return t;
+    const d = chatsConclusion(st, s.id, t.id);
+    if (!d) return { ...t, verdict: 'ok' as const };
+    return { ...t, verdict: d.verdict, conclusion: t.conclusion.trim() ? t.conclusion : d.conclusion };
+  });
   const next = syncChat(putScreen(st, { ...s, topics }), s.id);
   return goScreen(next, s.parent.screen, c.topic);
 }
@@ -358,11 +364,18 @@ function draftTopicConclusion(st: State): State {
   const s = currentScreen(st);
   const t = currentTopic(s);
   if (!s || !t) return st;
-  const done = chatsIn(st, s.id, t.id).filter((c) => c.status === 'done' && c.verdict);
-  if (!done.length) return st;
+  const d = chatsConclusion(st, s.id, t.id);
+  if (!d) return st;
+  return syncChat(editTopic(st, s.id, t.id, (x) => ({ ...x, ...d })), s.id);
+}
+
+// トピックの結論を返したチャットを、一番重い種類と、その種類の結論を「 / 」でつないだ形に束ねる。無ければ null
+function chatsConclusion(st: State, screenId: string, topicId: string): Conclusion | null {
+  const done = chatsIn(st, screenId, topicId).filter((c) => c.status === 'done' && c.verdict);
+  if (!done.length) return null;
   const verdict = worstVerdict(done.map((c) => c.verdict!));
   const conclusion = done.filter((c) => c.verdict === verdict).map((c) => c.conclusion).filter(Boolean).join(' / ');
-  return syncChat(editTopic(st, s.id, t.id, (x) => ({ ...x, verdict, conclusion })), s.id);
+  return { verdict, conclusion };
 }
 
 // 答えの画面のトピックの結論から、その画面を作ったチャットの結論と状態を導き直す。

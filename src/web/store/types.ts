@@ -208,7 +208,7 @@ export type Action =
   | { type: 'go'; topic: string }
   | { type: 'step'; delta: 1 | -1 }
   | { type: 'goScreen'; screen: string; topic?: string }
-  // 答えの画面を解決して戻る。結論の無いトピックを「分かった」にして、親の画面の聞いたトピックへ戻る
+  // 答えの画面を解決して戻る。結論の無いトピックにチャットの結論か「分かった」を付けて、親の画面の聞いたトピックへ戻る
   | { type: 'resolve'; screen: string }
   | { type: 'openChat'; chat: string }
   | { type: 'openXref'; topic: string }
