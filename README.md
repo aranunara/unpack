@@ -17,6 +17,10 @@ Claude Code の出力を、付箋のホワイトボードで寄り道しなが�
 - Claude Code を確認なしのモード（`bypassPermissions`）で使っているときは、アプリも聞き返しません。提案されたSQLはそのまま実行されます
 - 「理解を終える」で、本筋に影響ありの付箋からメインに返す文を下書きし、送ったら寄り道の記録は破棄します
 
+## 出どころ
+
+[fkubota/understand-mode](https://github.com/fkubota/understand-mode)（MIT）から始め、トピックのカードで読む形に作り直したものです。
+
 ## 必要なもの
 
 - Claude Code（`claude` コマンド）
@@ -32,7 +36,7 @@ Claude Code の出力を、付箋のホワイトボードで寄り道しなが�
 ## インストール
 
 ```bash
-git clone https://github.com/fkubota/understand-mode.git
+git clone https://github.com/aranunara/understand-mode.git
 cd understand-mode
 bash install.sh
 ```
