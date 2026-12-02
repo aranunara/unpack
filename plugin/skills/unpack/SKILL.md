@@ -200,10 +200,11 @@ disable-model-invocation: true
 
    ```bash
    node "${CLAUDE_SKILL_DIR}/dist/server.mjs" --cleanup "<DIR>"
-   if command -v trash >/dev/null 2>&1; then trash "<DIR>"; else rm -rf "<DIR>"; fi
+   trash "<DIR>"
    ```
 
-   - `trash` が無い環境では `rm -rf` で消す。`<DIR>` は手順1の `mktemp` で作ったフォルダに限り、ほかのパスに置き換えない。
+   - `trash` が無い環境では代わりに `rm -rf "<DIR>"` を実行する。
+     `<DIR>` は手順1の `mktemp` で作ったフォルダに限り、ほかのパスに置き換えない。
 
    寄り道の会話は残さない（ユーザーの方針：理解したらログは捨てる）。
 
