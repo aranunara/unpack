@@ -28,6 +28,7 @@
     "test:sql": "node dev/test-sql.js",
     "link": "bash dev/link-skill.sh",
     "pr-demo": "bash dev/make-pr-demo.sh",
+    "demo": "node scripts/build.mjs && node dev/record-demo.mts",
     "test:figures": "node dev/test-figures.js",
     "test:overview": "node dev/test-overview.js"
   },

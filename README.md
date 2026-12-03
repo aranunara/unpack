@@ -6,6 +6,8 @@ Claude Code の出力・PR・コードを、トピックのカードに分けて
 アプリの中の質問にはメインのセッションから分岐した Claude が答えます。
 メインの会話は汚れません。
 
+![unpack のデモ。カードを読み、文を選んでデータで確かめ、結論を Claude Code に送る](docs/media/demo.gif)
+
 ## できること
 
 - 本筋（Claude の出力・説明文書・コード・差分）を、トピックのカードに分けて1枚ずつ見せます
@@ -214,10 +216,15 @@ npm test              # 単体テスト
 npm run e2e           # 画面の自動操作（playwright）
 npm run check         # CI と同じ確かめ方をまとめて実行
 npm run link          # 開発中のスキルを ~/.claude/skills/unpack にリンク
+npm run demo          # README のデモの GIF を撮り直す（偽の claude。ffmpeg が要る）
 ```
 
 `dist` はコミットします。
 ソースを変えたら `npm run build` で作り直してください。
+
+デモの GIF は `docs/media/demo.gif` です。
+画面を変えたら `npm run demo` で撮り直してください。
+操作の手順は `dev/record-demo.mts` にあります。
 
 ## ライセンス
 
