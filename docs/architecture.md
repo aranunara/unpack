@@ -43,7 +43,7 @@ sequenceDiagram
 | `src/server/` | サーバー。依存なし、設定ファイルなし（設計書の 2.3） |
 | `src/web/` | 画面。Preact と `@preact/signals`（設計書の 2.3、2.4、5） |
 | `src/shared/` | サーバーと画面の取り決め。`api.ts` に API と SSE の型、`limits.ts` に選択肢と上限の定数 |
-| `dev/` | 偽の claude `fake-claude.mts`、本筋の見本 `fixtures/`、PR の見本 `make-pr-demo.sh`、スキルのリンク `link-skill.sh`。デモの題材は作り話 |
+| `dev/` | 偽の claude `fake-claude.mts`、本筋の見本 `fixtures/`、PR の見本 `make-pr-demo.sh`、スキルのリンク `link-skill.sh`、README のデモの録画 `record-demo.mts`。デモの題材は作り話 |
 | `test/` | `unit/`、`golden/`（今の実装の出力を写した正解）、`e2e/` |
 | `scripts/` | `build.mjs`（esbuild の設定）、`dev.mjs` |
 | `install.sh` | `plugin/skills/unpack` を `~/.claude/skills/unpack` にコピーする |
@@ -201,6 +201,7 @@ vega-lite のメジャーを上げたら、グラフの `$schema` の既定値�
 | `dist` を作る | `npm run build` |
 | 本物の Claude Code で試す | `npm run link` で `~/.claude/skills/unpack` にリンクし、Claude Code を開き直す |
 | PR モードを試す | `npm run pr-demo` でサンプルリポジトリを作り、そこで `/unpack このPRを理解したい` |
+| README のデモの GIF を撮り直す | `npm run demo`（偽の claude で操作を録画し、ffmpeg で `docs/media/` の GIF にする） |
 
 偽の claude（`dev/fake-claude.mts`）は stream-json を話し、`--settings` の hook を実際に実行して道具が止まったかを記録する。
 答えは `src/server/prompts.ts` の判定語で選ぶので、指示文を変えたら `prompts.ts` の定数を直せばよい。
