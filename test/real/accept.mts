@@ -739,7 +739,10 @@ async function main() {
       run: async () => {
         await backToRoot(page);
         const ui = await page.$$eval('.chat-item', (xs) => xs.map((x) => ({ label: x.querySelector('.ex-label')?.textContent ?? '', cost: x.querySelector('.ex-cost')?.textContent ?? null })));
-        const top = await page.textContent('.cost').catch(() => null);
+        // 合計は送る前の確認の画面にだけ出すので、開いて読み、戻る
+        await page.click('#btn-submit');
+        const top = await page.textContent('#submit-modal .sm-cost').catch(() => null);
+        await page.click('#submit-modal button:has-text("戻る")');
         // サーバーが起動したプロセスの costUSD の和（メインを作った分は除く）
         const main = results.main?.proc;
         let marginal = 0;

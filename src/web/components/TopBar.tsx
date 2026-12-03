@@ -1,9 +1,9 @@
-// 上のバー。題・パンくず・答えの画面の「解決して戻る」・チャット欄の開閉・進捗・費用の合計・考え中・送るボタン（app.js:719-750、977-985、1102-1107）
+// 上のバー。題・パンくず・答えの画面の「解決して戻る」・考え中・チャット欄の開閉。
+// 送る操作は読む流れの終わり（左の一覧の最後と、最後のカードの「次」の位置）に置き、上のバーには置かない
 import { Fragment } from 'preact';
 import { app, goScreen, resolveAndReturn, setTalk, ui } from '../app.ts';
 import { collectConclusions } from '../doc/compose.ts';
-import { formatUsd } from '../md/text.ts';
-import { chatLabel, chatsIn, pathOf, progress, repliesOf, rootScreen, short, type State } from '../store/index.ts';
+import { chatLabel, chatsIn, pathOf, repliesOf, rootScreen, short, type State } from '../store/index.ts';
 import { resolveTitle } from './Card.tsx';
 import { Icon } from './icons.tsx';
 
@@ -68,10 +68,7 @@ export function rootConclusions(st: State) {
 export function TopBar() {
   const { store } = app();
   const st = store.state.value;
-  const p = progress(st);
-  const n = rootConclusions(st).length;
   const pending = store.pending.value;
-  const total = st.serverTotalUsd ?? st.costTotalUsd;
   const open = ui.talkOpen.value;
   const s = st.screens[st.currentId];
   return (
@@ -87,26 +84,10 @@ export function TopBar() {
           </button>
         )}
       </div>
+      {pending > 0 && <span class="pending">{pending > 1 ? `Claude が考えています（${pending}）` : 'Claude が考えています'}</span>}
       <button id="btn-talk" type="button" class="btn-toggle" aria-controls="talk" aria-pressed={open} title={open ? 'チャットを閉じる' : 'チャットを開く'} onClick={() => setTalk(!open)}>
         <Icon name="panelRight" />
         チャット
-      </button>
-      <div class="progress" aria-live="polite">
-        <span class="progress-bar" aria-hidden="true">
-          <i style={{ width: p.total ? `${(p.done / p.total) * 100}%` : '0' }} />
-        </span>
-        <span class="progress-text">
-          結論 {p.done} / {p.total}
-        </span>
-      </div>
-      {total !== null && (
-        <span class="cost" title="このアプリで使った費用の目安。請求額とずれることがあります">
-          費用の目安 {formatUsd(total)}
-        </span>
-      )}
-      {pending > 0 && <span class="pending">{pending > 1 ? `Claude が考えています（${pending}）` : 'Claude が考えています'}</span>}
-      <button id="btn-submit" type="button" class="btn-primary" onClick={() => (ui.submit.value = true)}>
-        {n ? `結論を Claude に送る（${n}）` : '結論を Claude に送る'}
       </button>
     </header>
   );

@@ -225,8 +225,9 @@ describe('画面', () => {
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.equal(await page.textContent('mark.q'), '発注点は、1日の平均');
     assert.equal(await page.locator('.q-badge.v-ok').count(), 1);
-    assert.match((await page.textContent('.cost')) ?? '', /費用の目安 \$/);
-    assert.equal(await page.textContent('.progress-text'), '結論 1 / 3');
+    // 上のバーには送るボタン・進捗・費用を置かない。送る操作は左の一覧の最後にあり、読み終えるまで控えめ
+    assert.equal(await page.locator('#topbar #btn-submit, #topbar .progress-text, #topbar .cost').count(), 0);
+    assert.equal(await page.locator('#rail .rail-end #btn-submit.rail-step.send:not(.ready)').count(), 1);
 
     await page.click('#quick .chip:has-text("詳しく")');
     await waitFor(() => turns(s).some((x) => x.prompt.includes(MARKS.detail)));
@@ -269,7 +270,7 @@ describe('画面', () => {
     await page.waitForSelector('.msg.error');
     assert.match((await page.textContent('.msg.error')) ?? '', /偽の claude のエラーです/);
     // 失敗の画面では「解決して戻る」を出さず、「保留して元の画面へ戻る」だけを出す
-    assert.equal(await page.locator('#btn-resolve, #btn-resolve-end').count(), 0);
+    assert.equal(await page.locator('#btn-resolve, #btn-resolve-end, #btn-resolve-rail').count(), 0);
     assert.equal(await page.locator('button:has-text("保留して元の画面へ戻る")').count(), 1);
     await page.click('button:has-text("もう一度聞く")');
     await page.waitForSelector('#regen', { timeout: 20_000 });
@@ -287,12 +288,13 @@ describe('画面', () => {
     await page.click('#card-verdict .vd-type.v-ok');
     await page.click('.crumbs button:has-text("本筋")');
     assert.equal(await page.textContent('.chat-item .ex-conclusion.v-fix'), '比較が足りない');
-    assert.equal(await page.textContent('.progress-text'), '結論 1 / 3');
     assert.match((await page.textContent('#tc-flags')) ?? '', /この結論で、後ろの 2 枚の前提が変わります。/);
     await page.click('#card-verdict button:has-text("チャットの結論から下書き")');
     assert.equal(await page.inputValue('#cv-text'), '比較が足りない');
     assert.equal(await page.getAttribute(topicItem('発注点の計算') + ' .state', 'data-state'), 'fix');
     await page.click('#btn-submit');
+    // 費用の合計は送る前の確認の画面にだけ出す
+    assert.match((await page.textContent('#submit-modal .sm-cost')) ?? '', /費用の目安 \$/);
     await page.click('.sm-preview summary');
     const preview = (await page.textContent('#sm-preview-text')) ?? '';
     assert.match(preview, /「もっと詳しく」→ 直してほしい\n {5}- 【日別の推移】直してほしい：比較が足りない\n {5}- 【立ち寄りの説明】分かった/);
@@ -317,6 +319,9 @@ describe('画面', () => {
     assert.equal(await page.locator('#btn-resolve').count(), 0);
     await askAndOpen(page, '詳しく');
     assert.equal(await page.locator('#btn-resolve').count(), 1);
+    // 左の一覧の最後にも「解決して戻る」を置き、送る操作は出さない
+    assert.equal(await page.locator('#rail #btn-resolve-rail').count(), 1);
+    assert.equal(await page.locator('#rail #btn-submit').count(), 0);
     await page.click('#card-verdict .vd-type.v-fix');
     await page.fill('#cv-text', '比較が足りない');
     // 最後のカードでは「次」の位置に出る
@@ -454,10 +459,25 @@ describe('画面', () => {
     await done(page);
   });
 
+  it('送る操作は、すべてのトピックに結論が付くと、最後のカードでなくても目立つ', async () => {
+    const page = await open(await serve());
+    const n = await page.locator('.topic-item').count();
+    for (let i = 0; i < n; i++) {
+      await page.locator('.topic-item').nth(i).click();
+      await page.click('#card-verdict .vd-type.v-ok');
+    }
+    await page.locator('.topic-item').first().click();
+    await page.waitForSelector('#rail #btn-submit.ready');
+    await done(page);
+  });
+
   it('何も返さず閉じるは2回押しで確かめ、返すことが無いと書く', async () => {
     const s = await serve();
     const page = await open(s);
-    await page.click('#btn-submit');
+    // 最後のカードに来ると、左の一覧の送る操作が目立ち、カードの「次」の位置にも送る操作が出る
+    await page.locator('.topic-item').last().click();
+    await page.waitForSelector('#rail #btn-submit.ready');
+    await page.click('#btn-submit-end');
     await page.click('#submit-modal button:has-text("何も返さず閉じる")');
     assert.equal(existsSync(path.join(s.work, 'return.md')), false);
     await page.click('#submit-modal button:has-text("もう一度押すと閉じます")');
