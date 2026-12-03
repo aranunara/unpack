@@ -11,7 +11,7 @@ import { rootScreen, type Verdict } from '../store/index.ts';
 import { Icon, VERDICTS } from './icons.tsx';
 import { StateDot } from './Rail.tsx';
 import { ACTION_LABEL } from './Talk.tsx';
-import { rootChats, rootConclusions } from './TopBar.tsx';
+import { rootChats, rootConclusions } from './conclusions.ts';
 
 const SEL_MAIN: AskAction[] = ['question', 'gist', 'detail', 'diagram', 'term'];
 const SEL_MORE: AskAction[] = ['data', 'review'];

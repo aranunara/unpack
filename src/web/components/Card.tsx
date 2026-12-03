@@ -280,14 +280,14 @@ export function resolveTitle(s: Screen): string {
   return n ? `結論を付けていない ${n} 枚に、チャットの結論か「分かった」を付けて、元の画面へ戻ります` : '付けた結論のまま、元の画面へ戻ります';
 }
 
-// 本筋の最後のカードの「次」の位置。読み終えた流れの先で、結論を確かめて送る
+// 本筋の最後のカードの「次」の位置。読み終えた流れの先で、結論を確かめて送る（押すと送る前の確認の画面が開く）
 function SendButton() {
   return (
     <button id="btn-submit-end" type="button" class="btn-nav next send" onClick={() => (ui.submit.value = true)}>
-      <small>
-        結論を Claude に送る<Icon name="send" size={12} />
-      </small>
-      <span>送る前に、集めた結論を確かめる</span>
+      <span>
+        結論を Claude に送る
+        <Icon name="send" size={14} />
+      </span>
     </button>
   );
 }

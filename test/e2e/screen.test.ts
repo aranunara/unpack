@@ -225,9 +225,13 @@ describe('画面', () => {
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.equal(await page.textContent('mark.q'), '発注点は、1日の平均');
     assert.equal(await page.locator('.q-badge.v-ok').count(), 1);
-    // 上のバーには送るボタン・進捗・費用を置かない。送る操作は左の一覧の最後にあり、読み終えるまで控えめ
-    assert.equal(await page.locator('#topbar #btn-submit, #topbar .progress-text, #topbar .cost').count(), 0);
+    // 上のバーは置かない。送る操作は左の一覧の最後にあり、読み終えるまで控えめで、説明文を添えない
+    assert.equal(await page.locator('#topbar, .progress-text, .cost').count(), 0);
     assert.equal(await page.locator('#rail .rail-end #btn-submit.rail-step.send:not(.ready)').count(), 1);
+    assert.equal(await page.locator('#btn-submit .ti-gist').count(), 0);
+    // 一覧の上には文書の題を置く（ブラウザのタブの題は「題 — unpack」）
+    const railTitle = (await page.textContent('#rail .rail-title')) ?? '';
+    assert.ok(railTitle && (await page.title()) === `${railTitle} — unpack`);
 
     await page.click('#quick .chip:has-text("詳しく")');
     await waitFor(() => turns(s).some((x) => x.prompt.includes(MARKS.detail)));
@@ -243,6 +247,14 @@ describe('画面', () => {
     for (const label of ['要するに？', '詳しく', '図で']) await page.click(`#quick .chip:has-text("${label}")`);
     assert.equal(await page.textContent('.pending'), 'Claude が考えています（3）');
     assert.equal(await page.locator('.chat-item').count(), 3);
+    // チャット欄を開いている間は、右下の丸いボタンを出さない。閉じると出て、考え中の数を添える
+    assert.equal(await page.locator('#btn-talk').count(), 0);
+    await page.click('button[aria-label="チャットを閉じる"]');
+    await page.waitForFunction(() => document.activeElement?.id === 'btn-talk');
+    assert.equal(await page.getAttribute('#btn-talk', 'aria-label'), 'チャットを開く（Claude が考えています（3））');
+    assert.equal(await page.textContent('#btn-talk .talk-fab-count'), '3');
+    await page.click('#btn-talk');
+    assert.equal(await page.locator('#btn-talk').count(), 0);
     await page.waitForFunction(() => document.querySelectorAll('.chat-item.unread').length === 3, null, { timeout: 20_000 });
     assert.equal(await page.locator('.ex-status:has-text("答えが届きました（開く）")').count(), 3);
     assert.equal(await page.locator('.pending').count(), 0);
@@ -316,11 +328,12 @@ describe('画面', () => {
 
   it('「解決して戻る」で、結論の無いトピックが「分かった」になり、付けた「直してほしい」は残って元の画面へ戻る', async () => {
     const page = await open(await serve());
-    assert.equal(await page.locator('#btn-resolve').count(), 0);
+    assert.equal(await page.locator('#btn-resolve-rail').count(), 0);
     await askAndOpen(page, '詳しく');
-    assert.equal(await page.locator('#btn-resolve').count(), 1);
-    // 左の一覧の最後にも「解決して戻る」を置き、送る操作は出さない
+    // 左の一覧の上はパンくずにし、最後に「解決して戻る」を置く。送る操作は出さない
+    assert.equal(await page.locator('#rail .rail-crumbs button:has-text("本筋")').count(), 1);
     assert.equal(await page.locator('#rail #btn-resolve-rail').count(), 1);
+    assert.equal(await page.locator('#btn-resolve-rail .ti-gist').count(), 0);
     assert.equal(await page.locator('#rail #btn-submit').count(), 0);
     await page.click('#card-verdict .vd-type.v-fix');
     await page.fill('#cv-text', '比較が足りない');
@@ -329,7 +342,7 @@ describe('画面', () => {
     await page.click(topicItem('足りない比較'));
     await page.click('#btn-resolve-end');
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
-    assert.equal(await page.locator('#btn-resolve').count(), 0);
+    assert.equal(await page.locator('#btn-resolve-rail').count(), 0);
     assert.equal(await page.textContent('.chat-item .ex-conclusion.v-fix'), '比較が足りない');
     assert.match((await page.textContent('.returned-note')) ?? '', /結論を返しました「もっと詳しく」→ 直してほしい。/);
     assert.match((await page.textContent('#tc-flags')) ?? '', /この結論で、後ろの 2 枚の前提が変わります。/);
