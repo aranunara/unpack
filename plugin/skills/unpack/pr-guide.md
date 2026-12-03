@@ -19,9 +19,11 @@ gh pr diff <番号 or 空>
 git rev-parse --abbrev-ref HEAD
 BASE=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main)
 git log --oneline "$BASE"..HEAD
-git diff --stat "$BASE"...HEAD
-git diff "$BASE"...HEAD
+git -c core.quotePath=false -c diff.relative=false diff --stat --no-color "$BASE"...HEAD
+git -c core.quotePath=false -c diff.relative=false diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$BASE"...HEAD
 ```
+
+`git diff` のオプションは、使う人の git の設定でファイル名や色の出方が変わらないようにするためのもの（`SKILL.md` の `diff` の項と同じ）。
 
 `main.md` の1行目に、差分の取得元を HTML コメントで書く。アプリはこれを使って、抜粋から手元の差分と GitHub の差分を開く。
 
