@@ -9,7 +9,9 @@ const MAX_SCALE = 1.1;
 const MAX_INLINE_H = 520;
 const TOP = 36;
 // ここで押したときはパンを始めない。文字の選択とノードのクリックに任せる
-const NO_PAN = '[data-fig-text], foreignObject, text, button, g.node, .fg-node';
+const NO_PAN = '[data-fig-text], foreignObject, text, button, g.node, .fg-node, .fig-resize';
+// 右下のつまみで縮めるときの高さの下限
+const MIN_H = 120;
 
 interface View {
   s: number;
@@ -21,13 +23,17 @@ export function FigFrame({ width, height, note = '', children }: { width: number
   const view = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const [t, setT] = useState<View>({ s: 1, x: 0, y: TOP });
+  const frame = useRef<HTMLDivElement>(null);
+  // 右下のつまみで決めた大きさ。grow はカードの最大幅に足す幅、h は図の高さ（null は中身に合わせて MAX_INLINE_H まで）
+  const [size, setSize] = useState<{ grow: number; h: number | null }>({ grow: 0, h: null });
+  const cardBase = useRef(0);
 
   // all：全体を収める。そうでなければ幅に合わせ、カードの中では読める下限より小さくしない
   const fit = (all: boolean) => {
     const el = view.current;
     if (!el || !width) return;
     const w = el.clientWidth;
-    const h = full ? el.clientHeight : MAX_INLINE_H;
+    const h = full || size.h ? el.clientHeight : MAX_INLINE_H;
     let s = Math.min(MAX_SCALE, (w - 16) / width);
     if (all) s = Math.min(s, (h - TOP - 8) / height);
     else if (!full) s = Math.max(s, MIN_READABLE);
@@ -84,10 +90,52 @@ export function FigFrame({ width, height, note = '', children }: { width: number
     el.addEventListener('pointerup', up);
   };
 
+  // 図を横に広げるときは、図だけをはみ出させず、カードごと広げる
+  const cardOf = () => frame.current?.closest<HTMLElement>('.topic-card') ?? null;
+  useLayoutEffect(() => {
+    const c = cardOf();
+    if (c) c.style.maxWidth = size.grow ? `${cardBase.current + size.grow}px` : '';
+  }, [size.grow]);
+  useEffect(() => () => {
+    const c = cardOf();
+    if (c) c.style.maxWidth = '';
+  }, []);
+
+  // 右下のつまみ。カードは中央に寄せて置くので、広げた幅の半分だけ右端が動く。つまみがカーソルに付いてくるよう、動かした量の2倍を足す。
+  // カードが読む欄いっぱいになったら止める
+  const onResize = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const v = view.current!;
+    const handle = e.currentTarget as HTMLElement;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const g0 = size.grow;
+    const h0 = v.clientHeight;
+    const card = cardOf();
+    let maxGrow = 0;
+    if (card?.parentElement) {
+      if (!g0) cardBase.current = parseFloat(getComputedStyle(card).maxWidth) || 0;
+      const ps = getComputedStyle(card.parentElement);
+      const room = card.parentElement.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+      if (cardBase.current) maxGrow = Math.max(0, room - cardBase.current);
+    }
+    handle.setPointerCapture(e.pointerId);
+    const move = (m: PointerEvent) =>
+      setSize({ grow: Math.round(Math.min(maxGrow, Math.max(0, g0 + 2 * (m.clientX - sx)))), h: Math.round(Math.max(MIN_H, h0 + m.clientY - sy)) });
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+  };
+
   const center = (): [number, number] => [(view.current?.clientWidth || 0) / 2, (view.current?.clientHeight || 0) / 2];
-  const inlineH = Math.min(MAX_INLINE_H, Math.ceil(height * t.s) + TOP + 8);
+  const inlineH = size.h ?? Math.min(MAX_INLINE_H, Math.ceil(height * t.s) + TOP + 8);
   return (
-    <div class={`fig-frame${full ? ' full' : ''}`}>
+    <div ref={frame} class={`fig-frame${full ? ' full' : ''}`}>
       <div class="fig-tools">
         {note && <span class="fig-note">{note}</span>}
         <button type="button" title="縮小" aria-label="縮小" onClick={() => zoomAt(1 / 1.2, ...center())}>−</button>
@@ -101,8 +149,9 @@ export function FigFrame({ width, height, note = '', children }: { width: number
         <div class="fig-stage" style={{ width: `${width}px`, height: `${height}px`, transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})` }}>
           {children}
         </div>
+        {!full && <div class="fig-resize" title="ドラッグで広げる（ダブルクリックで元の大きさ）" aria-hidden="true" onPointerDown={onResize} onDblClick={() => setSize({ grow: 0, h: null })} />}
       </div>
-      {!full && height * t.s + TOP > MAX_INLINE_H && <p class="fig-hint">ドラッグで動かせます。Ctrl / ⌘ + ホイールで拡大、「全画面」で大きく見られます</p>}
+      {!full && height * t.s + TOP > inlineH && <p class="fig-hint">ドラッグで動かせます。Ctrl / ⌘ + ホイールで拡大、「全画面」で大きく見られます</p>}
     </div>
   );
 }

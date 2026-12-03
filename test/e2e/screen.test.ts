@@ -493,6 +493,36 @@ describe('図', () => {
     );
   const quote = (page: Page) => page.textContent('#quote-text');
 
+  // 右下のつまみで高さと幅を広げ、ダブルクリックで元に戻す。幅は図だけをはみ出させず、カードごと広げて読む欄いっぱいで止める
+  it('図の右下のつまみで、カードごと図を広げられる', async () => {
+    const page = await open(await serve({ md: figMd() }));
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.click('button[aria-label="チャットを閉じる"]');
+    await figOf(page);
+    const box = async () => {
+      const f = (await page.locator('#tc-body .diagram-box').boundingBox())!;
+      const v = (await page.locator('#tc-body .fig-view').boundingBox())!;
+      const c = (await page.locator('#topic-card').boundingBox())!;
+      return { w: f.width, h: v.height, right: f.x + f.width, cardRight: c.x + c.width };
+    };
+    const b0 = await box();
+    const grip = (await page.locator('#tc-body .fig-resize').boundingBox())!;
+    await page.mouse.move(grip.x + 8, grip.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 8 + 3000, grip.y + 8 + 150, { steps: 4 });
+    await page.mouse.up();
+    const b1 = await box();
+    assert.ok(Math.abs(b1.h - (b0.h + 150)) <= 2, `高さが 150 増える（${b0.h} → ${b1.h}）`);
+    assert.ok(b1.w > b0.w, `幅が広がる（${b0.w} → ${b1.w}）`);
+    const reader = (await page.locator('#reader').boundingBox())!;
+    assert.ok(b1.cardRight <= reader.x + reader.width, 'カードは読む欄の右端を越えない');
+    assert.ok(b1.right < b1.cardRight, '図はカードの中に収まる');
+    assert.equal(await page.evaluate(() => document.querySelector('#reader')!.scrollWidth <= document.querySelector('#reader')!.clientWidth), true, '読む欄が横に送られない');
+    await page.dblclick('#tc-body .fig-resize');
+    const b2 = await box();
+    assert.deepEqual([b2.w, b2.h].map(Math.round), [b0.w, b0.h].map(Math.round), 'ダブルクリックで元の大きさに戻る');
+  });
+
   it('描ける flowchart は自前で描き、枠の操作・ノードを押して聞く・隣接の強調・たたむが動く', async () => {
     const page = await open(await serve({ md: figMd() }));
     assert.equal(await page.textContent('#tc-title'), '長い日本語のラベル');
