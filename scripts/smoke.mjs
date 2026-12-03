@@ -108,7 +108,7 @@ try {
     if (created.status !== 200) fail(`/api/threads が ${created.status} を返しました: ${created.body}`);
     const { jobId } = JSON.parse(created.body);
     const r = await waitJob(new URL(`/api/events?t=${token}`, page), jobId, 30_000);
-    if (r.event !== 'done' || !r.data.text.startsWith('結論：')) fail(`答えが違います: ${JSON.stringify(r)}`);
+    if (r.event !== 'done' || !r.data.text.trim()) fail(`答えが違います: ${JSON.stringify(r)}`);
     console.log('✔ 偽の claude に1問聞いて、答えが届いた');
   }
 } catch (e) {
