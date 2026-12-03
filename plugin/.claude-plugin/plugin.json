@@ -1,0 +1,10 @@
+{
+  "name": "unpack",
+  "version": "0.4.0",
+  "description": "Claude Code の出力・PR・コードを、トピックのカードに分けて読み、結論を返す /unpack スキル",
+  "author": {
+    "name": "aranunara"
+  },
+  "repository": "https://github.com/aranunara/unpack",
+  "license": "MIT"
+}

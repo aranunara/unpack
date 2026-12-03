@@ -1,0 +1,201 @@
+{
+  "main": {
+    "session_id": "bbcc6451-1154-4bf5-a928-875f2861d9d3",
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 34633,
+      "cache_read_input_tokens": 12437,
+      "output_tokens": 4,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 34633,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 4,
+          "cache_read_input_tokens": 12437,
+          "cache_creation_input_tokens": 34633,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 34633
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "low": {
+    "argv": [
+      "-p",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--include-hook-events",
+      "--resume",
+      "bbcc6451-1154-4bf5-a928-875f2861d9d3",
+      "--fork-session",
+      "--session-id",
+      "09effbf4-de2c-4aa5-aff3-2420181581b3",
+      "--settings",
+      "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"^(Edit|Write|NotebookEdit|Bash|PowerShell|Monitor|mcp__.*)$\",\"hooks\":[{\"type\":\"command\",\"command\":\"printf '%s' '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"UNPACK-DENY-89RU5E\\\"}}'\",\"onFailure\":\"block\"}]}]}}",
+      "--effort",
+      "low"
+    ],
+    "requested_session_id": "09effbf4-de2c-4aa5-aff3-2420181581b3",
+    "expect": "KIWI-B9DFRP",
+    "init": [
+      {
+        "t": 1267,
+        "session_id": "09effbf4-de2c-4aa5-aff3-2420181581b3",
+        "permissionMode": "default",
+        "model": "claude-opus-5-5",
+        "ntools": 27,
+        "has": {
+          "PowerShell": false,
+          "Monitor": true,
+          "mcp": 0
+        }
+      }
+    ],
+    "requests": [
+      {
+        "input": 2,
+        "cache_read": 29979,
+        "cache_creation": 19086
+      }
+    ],
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "09effbf4-de2c-4aa5-aff3-2420181581b3",
+    "total_cost_usd": 0.43859119999999996,
+    "input": 2,
+    "cache_creation": 19086,
+    "cache_read": 29979,
+    "output": 13,
+    "turn_cost_usd": 0.15895179999999998,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 19086,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1227,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 4,
+        "outputTokens": 17,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 42416,
+        "cacheCreationInputTokens": 53719,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 53719,
+        "webSearchRequests": 0,
+        "costUSD": 0.43859119999999996,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "KIWI-B9DFRP",
+    "eof": {
+      "exit_after_eof_ms": 1074
+    }
+  },
+  "high": {
+    "argv": [
+      "-p",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--include-hook-events",
+      "--resume",
+      "bbcc6451-1154-4bf5-a928-875f2861d9d3",
+      "--fork-session",
+      "--session-id",
+      "ca072972-a00f-46d0-9a4b-4e74ad0d1ca5",
+      "--settings",
+      "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"^(Edit|Write|NotebookEdit|Bash|PowerShell|Monitor|mcp__.*)$\",\"hooks\":[{\"type\":\"command\",\"command\":\"printf '%s' '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"UNPACK-DENY-JL3BMO\\\"}}'\",\"onFailure\":\"block\"}]}]}}",
+      "--effort",
+      "high"
+    ],
+    "requested_session_id": "ca072972-a00f-46d0-9a4b-4e74ad0d1ca5",
+    "expect": "KIWI-B9DFRP",
+    "init": [
+      {
+        "t": 1371,
+        "session_id": "ca072972-a00f-46d0-9a4b-4e74ad0d1ca5",
+        "permissionMode": "default",
+        "model": "claude-opus-5-5",
+        "ntools": 27,
+        "has": {
+          "PowerShell": false,
+          "Monitor": true,
+          "mcp": 0
+        }
+      }
+    ],
+    "requests": [
+      {
+        "input": 2,
+        "cache_read": 29979,
+        "cache_creation": 19094
+      }
+    ],
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "ca072972-a00f-46d0-9a4b-4e74ad0d1ca5",
+    "total_cost_usd": 0.43865519999999997,
+    "input": 2,
+    "cache_creation": 19094,
+    "cache_read": 29979,
+    "output": 13,
+    "turn_cost_usd": 0.15901579999999998,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 19094,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1385,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 4,
+        "outputTokens": 17,
+        "thinkingTokens": 0,
+        "cacheReadInputTokens": 42416,
+        "cacheCreationInputTokens": 53727,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 53727,
+        "webSearchRequests": 0,
+        "costUSD": 0.43865519999999997,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "KIWI-B9DFRP",
+    "eof": {
+      "exit_after_eof_ms": 1012
+    }
+  }
+}

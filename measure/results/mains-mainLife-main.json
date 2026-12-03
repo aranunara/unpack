@@ -1,0 +1,36 @@
+{
+  "mainLife": {
+    "key": "mainLife",
+    "word": "KIWI-GHHMCM",
+    "session_id": "8468eb66-4d67-4031-b8bc-4ef8c1648a38",
+    "created_at": "2026-12-02T06:06:23.192Z",
+    "wall_ms": 3302,
+    "total_cost_usd": 0.2508354,
+    "input": 2,
+    "cache_creation": 31084,
+    "cache_read": 10377,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 31084,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "output": 4,
+    "result": "OK"
+  },
+  "main": {
+    "key": "main",
+    "word": "KIWI-TTWJ2J",
+    "session_id": "99f907c9-79da-4f59-a220-241920de8839",
+    "created_at": "2026-12-02T06:06:27.725Z",
+    "wall_ms": 4533,
+    "total_cost_usd": 0.2944114,
+    "input": 2,
+    "cache_creation": 36531,
+    "cache_read": 10377,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 36531,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "output": 4,
+    "result": "OK"
+  }
+}

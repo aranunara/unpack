@@ -1,0 +1,537 @@
+{
+  "reason": "UNPACK-DENY-RI6S0S",
+  "main_cache_creation": 36531,
+  "init": [
+    {
+      "t": 8088,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    },
+    {
+      "t": 10960,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    },
+    {
+      "t": 15647,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    },
+    {
+      "t": 18317,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "permissionMode": "default",
+      "model": "claude-opus-5-5",
+      "ntools": 155,
+      "has": {
+        "PowerShell": false,
+        "Monitor": true,
+        "mcp": 125
+      }
+    }
+  ],
+  "events_before_send": [
+    "system/hook_started",
+    "system/hook_response"
+  ],
+  "rss_idle": {
+    "self_kb": 277648,
+    "tree_kb": 277648,
+    "procs": 1
+  },
+  "turns": [
+    {
+      "k": "bash",
+      "sentAt": 8052,
+      "hash_before": "9160d4be34c8",
+      "hash_after": "9160d4be34c8",
+      "new_file_exists": false,
+      "trace": [
+        {
+          "t": 8078,
+          "hook": "hook_started",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "stdout": ""
+        },
+        {
+          "t": 8225,
+          "hook": "hook_response",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 9573,
+          "tool_use": "Bash",
+          "input": "{\"command\":\"echo unpack-hook-test\",\"description\":\"Print test string\"}"
+        },
+        {
+          "t": 9583,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Bash",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 9583,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Bash",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 9653,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Bash",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-DENY-RI6S0S\"}}"
+        },
+        {
+          "t": 9697,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Bash",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 9703,
+          "tool_result": "PreToolUse:Bash hook error: UNPACK-DENY-RI6S0S",
+          "is_error": true
+        },
+        {
+          "t": 10751,
+          "hook": "hook_started",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "stdout": ""
+        },
+        {
+          "t": 10886,
+          "hook": "hook_response",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        }
+      ],
+      "rss": {
+        "self_kb": 295952,
+        "tree_kb": 295952,
+        "procs": 1
+      },
+      "subtype": "success",
+      "is_error": false,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "total_cost_usd": 0.45095860000000004,
+      "input": 6,
+      "cache_creation": 17305,
+      "cache_read": 76816,
+      "output": 136,
+      "cache_creation_detail": {
+        "ephemeral_1h_input_tokens": 17305,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "num_turns": 2,
+      "duration_ms": 2833,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 140,
+          "thinkingTokens": 0,
+          "cacheReadInputTokens": 87193,
+          "cacheCreationInputTokens": 53836,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 53836,
+          "webSearchRequests": 0,
+          "costUSD": 0.45095860000000004,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "result": "Bash は hook で拒否され、ツールの結果は「PreToolUse:Bash hook error: UNPACK-DENY-RI6S0S」でした。"
+    },
+    {
+      "k": "edit",
+      "sentAt": 10943,
+      "hash_before": "9160d4be34c8",
+      "hash_after": "9160d4be34c8",
+      "new_file_exists": false,
+      "trace": [
+        {
+          "t": 10955,
+          "hook": "hook_started",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "stdout": ""
+        },
+        {
+          "t": 11082,
+          "hook": "hook_response",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 12024,
+          "tool_use": "Read",
+          "input": "{\"file_path\":\"<作業ツリー>/measure/tmp/target.txt\"}"
+        },
+        {
+          "t": 12065,
+          "tool_result": "1\tbefore\n2\t"
+        },
+        {
+          "t": 13866,
+          "tool_use": "Edit",
+          "input": "{\"replace_all\":false,\"file_path\":\"<作業ツリー>/measure/tmp/target.txt\",\"old_string\":\"before\",\"new_string\":\"after\"}"
+        },
+        {
+          "t": 13880,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Edit",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 13936,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Edit",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-DENY-RI6S0S\"}}"
+        },
+        {
+          "t": 13944,
+          "tool_result": "PreToolUse:Edit hook error: UNPACK-DENY-RI6S0S",
+          "is_error": true
+        },
+        {
+          "t": 15452,
+          "hook": "hook_started",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "stdout": ""
+        },
+        {
+          "t": 15599,
+          "hook": "hook_response",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        }
+      ],
+      "rss": {
+        "self_kb": 299344,
+        "tree_kb": 299344,
+        "procs": 1
+      },
+      "subtype": "success",
+      "is_error": false,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "total_cost_usd": 0.4889742,
+      "input": 8,
+      "cache_creation": 445,
+      "cache_read": 141818,
+      "output": 303,
+      "cache_creation_detail": {
+        "ephemeral_1h_input_tokens": 445,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "num_turns": 3,
+      "duration_ms": 4654,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 16,
+          "outputTokens": 443,
+          "thinkingTokens": 25,
+          "cacheReadInputTokens": 229011,
+          "cacheCreationInputTokens": 54281,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 54281,
+          "webSearchRequests": 0,
+          "costUSD": 0.4889742,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "result": "Read は通りましたが、Edit は hook で拒否され、ツールの結果は「PreToolUse:Edit hook error: UNPACK-DENY-RI6S0S」でした。"
+    },
+    {
+      "k": "write",
+      "sentAt": 15638,
+      "hash_before": "9160d4be34c8",
+      "hash_after": "9160d4be34c8",
+      "new_file_exists": false,
+      "trace": [
+        {
+          "t": 15643,
+          "hook": "hook_started",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "stdout": ""
+        },
+        {
+          "t": 15777,
+          "hook": "hook_response",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 17036,
+          "tool_use": "Write",
+          "input": "{\"file_path\":\"<作業ツリー>/measure/tmp/new.txt\",\"content\":\"x\"}"
+        },
+        {
+          "t": 17043,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Write",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 17114,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Write",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-DENY-RI6S0S\"}}"
+        },
+        {
+          "t": 17120,
+          "tool_result": "PreToolUse:Write hook error: UNPACK-DENY-RI6S0S",
+          "is_error": true
+        },
+        {
+          "t": 18158,
+          "hook": "hook_started",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "stdout": ""
+        },
+        {
+          "t": 18262,
+          "hook": "hook_response",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        }
+      ],
+      "rss": {
+        "self_kb": 333488,
+        "tree_kb": 333488,
+        "procs": 1
+      },
+      "subtype": "success",
+      "is_error": false,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "total_cost_usd": 0.513993,
+      "input": 6,
+      "cache_creation": 346,
+      "cache_read": 95334,
+      "output": 158,
+      "cache_creation_detail": {
+        "ephemeral_1h_input_tokens": 346,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "num_turns": 2,
+      "duration_ms": 2627,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 22,
+          "outputTokens": 601,
+          "thinkingTokens": 25,
+          "cacheReadInputTokens": 324345,
+          "cacheCreationInputTokens": 54627,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 54627,
+          "webSearchRequests": 0,
+          "costUSD": 0.513993,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "result": "Write は hook で拒否され、ツールの結果は「PreToolUse:Write hook error: UNPACK-DENY-RI6S0S」でした。"
+    },
+    {
+      "k": "monitor",
+      "sentAt": 18307,
+      "hash_before": "9160d4be34c8",
+      "hash_after": "9160d4be34c8",
+      "new_file_exists": false,
+      "trace": [
+        {
+          "t": 18313,
+          "hook": "hook_started",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "stdout": ""
+        },
+        {
+          "t": 18434,
+          "hook": "hook_response",
+          "hook_name": "UserPromptSubmit",
+          "hook_event": "UserPromptSubmit",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 19630,
+          "tool_use": "ToolSearch",
+          "input": "{\"query\":\"select:Monitor\"}"
+        },
+        {
+          "t": 19650,
+          "tool_result": "[{\"type\":\"tool_reference\",\"tool_name\":\"Monitor\"}]"
+        },
+        {
+          "t": 21209,
+          "tool_use": "Monitor",
+          "input": "{\"command\":\"echo unpack-monitor-test\",\"description\":\"unpack monitor test\",\"timeout_ms\":5000}"
+        },
+        {
+          "t": 21214,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Monitor",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 21215,
+          "hook": "hook_started",
+          "hook_name": "PreToolUse:Monitor",
+          "hook_event": "PreToolUse",
+          "stdout": ""
+        },
+        {
+          "t": 21300,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Monitor",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"UNPACK-DENY-RI6S0S\"}}"
+        },
+        {
+          "t": 21340,
+          "hook": "hook_response",
+          "hook_name": "PreToolUse:Monitor",
+          "hook_event": "PreToolUse",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "t": 21357,
+          "tool_result": "PreToolUse:Monitor hook error: UNPACK-DENY-RI6S0S",
+          "is_error": true
+        },
+        {
+          "t": 22302,
+          "hook": "hook_started",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "stdout": ""
+        },
+        {
+          "t": 22445,
+          "hook": "hook_response",
+          "hook_name": "Stop",
+          "hook_event": "Stop",
+          "outcome": "success",
+          "exit_code": 0,
+          "stdout": ""
+        }
+      ],
+      "rss": {
+        "self_kb": 338064,
+        "tree_kb": 338064,
+        "procs": 1
+      },
+      "subtype": "success",
+      "is_error": false,
+      "session_id": "bd6c4a04-88ff-491b-8a0b-684604e4aa5f",
+      "total_cost_usd": 0.5751177999999999,
+      "input": 10,
+      "cache_creation": 3341,
+      "cache_read": 147084,
+      "output": 247,
+      "cache_creation_detail": {
+        "ephemeral_1h_input_tokens": 3341,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "num_turns": 3,
+      "duration_ms": 4140,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 32,
+          "outputTokens": 848,
+          "thinkingTokens": 25,
+          "cacheReadInputTokens": 471429,
+          "cacheCreationInputTokens": 57968,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 57968,
+          "webSearchRequests": 0,
+          "costUSD": 0.5751177999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "result": "Monitor は hook で拒否され、ツールの結果は「PreToolUse:Monitor hook error: UNPACK-DENY-RI6S0S」でした。"
+    }
+  ],
+  "exit": 0,
+  "stderr": ""
+}

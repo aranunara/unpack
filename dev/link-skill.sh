@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# 開発中のスキルを ~/.claude/skills/unpack にシンボリックリンクする。
-# リポジトリを編集すると、そのまま Claude Code の /unpack に反映される。
+# 開発中のスキル（plugin/skills/unpack）を Claude Code の skills/unpack にシンボリックリンクする。
+# リポジトリを編集すると、そのまま /unpack に反映される。dist は npm run build で作り直す。
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEST="${HOME}/.claude/skills/unpack"
-mkdir -p "${HOME}/.claude/skills"
+SRC="${ROOT}/plugin/skills/unpack"
+CONF="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
+DEST="${CONF}/skills/unpack"
 if [ -e "$DEST" ] && [ ! -L "$DEST" ]; then
-  mv "$DEST" "${DEST}.bak.$(date +%Y%m%d%H%M%S)"
-  echo "既存のインストールを退避しました: ${DEST}.bak.*"
+  echo "リンクを張れません: $DEST はリンクではないフォルダです（install.sh で入れたコピーなど）。" >&2
+  echo "中身を確かめてから移すか消して、もう一度実行してください。" >&2
+  exit 1
 fi
-ln -sfn "$ROOT/skill/unpack" "$DEST"
-echo "リンクしました: $DEST -> $ROOT/skill/unpack"
+mkdir -p "${CONF}/skills"
+ln -sfn "$SRC" "$DEST"
+echo "リンクしました: $DEST -> $SRC"

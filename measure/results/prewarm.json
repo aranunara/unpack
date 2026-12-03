@@ -1,0 +1,156 @@
+{
+  "warm": {
+    "idle": {
+      "events": [
+        "system/hook_started",
+        "system/hook_response"
+      ],
+      "session_file_exists": false,
+      "rss": {
+        "self_kb": 253664,
+        "tree_kb": 253664,
+        "procs": 1
+      }
+    },
+    "first_text_after_send_ms": 977,
+    "turn_ms": 1406,
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "63e520ed-c870-4745-b0d1-190d12a4954a",
+    "total_cost_usd": 0.1156008,
+    "input": 4,
+    "cache_creation": 224,
+    "cache_read": 53490,
+    "output": 13,
+    "turn_cost_usd": 0.012766000000000001,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 224,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1398,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 517,
+        "thinkingTokens": 24,
+        "cacheReadInputTokens": 255784,
+        "cacheCreationInputTokens": 6756,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 6756,
+        "webSearchRequests": 0,
+        "costUSD": 0.1156008,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "MANGO-I3WGB1",
+    "eof": {
+      "exit_after_eof_ms": 773
+    }
+  },
+  "cold": {
+    "first_text_after_send_ms": 2292,
+    "turn_ms": 2458,
+    "subtype": "success",
+    "is_error": false,
+    "session_id": "6207f609-0e05-4a13-8d88-ad7932e71df8",
+    "total_cost_usd": 0.1294936,
+    "input": 2,
+    "cache_creation": 1956,
+    "cache_read": 53714,
+    "output": 13,
+    "turn_cost_usd": 0.026658799999999996,
+    "cache_creation_detail": {
+      "ephemeral_1h_input_tokens": 1956,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "num_turns": 1,
+    "duration_ms": 1218,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 12,
+        "outputTokens": 517,
+        "thinkingTokens": 24,
+        "cacheReadInputTokens": 256008,
+        "cacheCreationInputTokens": 8488,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 8488,
+        "webSearchRequests": 0,
+        "costUSD": 0.1294936,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result": "MANGO-I3WGB1",
+    "eof": {
+      "exit_after_eof_ms": 1072
+    }
+  },
+  "probe_ok": {
+    "mark": "UNPACK-LOADED-LDWX5Y",
+    "marker_seen": true,
+    "hooks": [
+      {
+        "t": 1847,
+        "subtype": "hook_started",
+        "hook_name": "SessionStart:fork"
+      },
+      {
+        "t": 1847,
+        "subtype": "hook_started",
+        "hook_name": "SessionStart:fork"
+      },
+      {
+        "t": 2126,
+        "subtype": "hook_response",
+        "hook_name": "SessionStart:fork",
+        "stdout": "UNPACK-LOADED-LDWX5Y\n",
+        "outcome": "success"
+      },
+      {
+        "t": 2482,
+        "subtype": "hook_response",
+        "hook_name": "SessionStart:fork",
+        "stdout": "",
+        "outcome": "success"
+      }
+    ],
+    "results": 0,
+    "eof": {
+      "exit_after_eof_ms": 1008
+    },
+    "exit": 0,
+    "stderr": ""
+  },
+  "probe_bad": {
+    "mark": "UNPACK-LOADED-3F19DU",
+    "marker_seen": false,
+    "hooks": [
+      {
+        "t": 561,
+        "subtype": "hook_started",
+        "hook_name": "SessionStart:fork"
+      },
+      {
+        "t": 1310,
+        "subtype": "hook_response",
+        "hook_name": "SessionStart:fork",
+        "stdout": "",
+        "outcome": "success"
+      }
+    ],
+    "results": 0,
+    "eof": {
+      "exit_after_eof_ms": 795
+    },
+    "exit": 0,
+    "stderr": ""
+  }
+}
