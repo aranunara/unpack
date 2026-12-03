@@ -36,7 +36,7 @@ npm run e2e           # 画面の自動操作（サーバーは偽の claude で
 npm run check         # CI と同じ確かめ方をまとめて実行する
 npm run link          # 開発中のスキルを ~/.claude/skills/unpack にリンクする
 npm run pr-demo       # PR モードを試すサンプルリポジトリを /tmp に作る
-npm run demo          # README のデモの GIF（docs/media/demo.gif）を偽の claude で撮り直す。ffmpeg が要る
+npm run demo          # README のデモの GIF（docs/media/ の2枚）を偽の claude で撮り直す。ffmpeg が要る
 ```
 
 本物の Claude を呼ぶ確認は費用がかかる。

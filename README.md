@@ -28,6 +28,12 @@ Claude Code の出力・PR・コードを、トピックのカードに分けて
 - 「データで確かめる」では、SQL を「承認して実行」したときだけ実行し、結果の表とグラフを並べて見られます。どうやってデータを取るかは、あなたの Claude がいつものやり方で決めます
 - 答えごとの費用の目安をチャットの一覧に、全体の合計を送る前の確認の画面に表示します
 
+答えの中でさらに聞き、入れ子のまま議論を進められます。
+下の例では、答えの文をデータで確かめて「直してほしい」を返し、答えの後ろのカードを書き直します。
+書き直したカードでもう一度聞いてから、1段ずつ本筋まで戻り、本筋の後ろのカードも書き直します。
+
+![unpack の入れ子のデモ。答えの中で聞き、後ろのカードを書き直して、本筋まで戻る](docs/media/demo-nest.gif)
+
 ## 出どころ
 
 [fkubota/understand-mode](https://github.com/fkubota/understand-mode)（MIT）から始め、トピックのカードで読む形に作り直したものです。
@@ -222,7 +228,7 @@ npm run demo          # README のデモの GIF を撮り直す（偽の claude�
 `dist` はコミットします。
 ソースを変えたら `npm run build` で作り直してください。
 
-デモの GIF は `docs/media/demo.gif` です。
+デモの GIF は `docs/media/demo.gif` と `docs/media/demo-nest.gif` です。
 画面を変えたら `npm run demo` で撮り直してください。
 操作の手順は `dev/record-demo.mts` にあります。
 

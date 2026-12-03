@@ -201,7 +201,7 @@ vega-lite のメジャーを上げたら、グラフの `$schema` の既定値�
 | `dist` を作る | `npm run build` |
 | 本物の Claude Code で試す | `npm run link` で `~/.claude/skills/unpack` にリンクし、Claude Code を開き直す |
 | PR モードを試す | `npm run pr-demo` でサンプルリポジトリを作り、そこで `/unpack このPRを理解したい` |
-| README のデモの GIF を撮り直す | `npm run demo`（偽の claude で操作を録画し、ffmpeg で `docs/media/demo.gif` にする） |
+| README のデモの GIF を撮り直す | `npm run demo`（偽の claude で操作を録画し、ffmpeg で `docs/media/` の GIF にする） |
 
 偽の claude（`dev/fake-claude.mts`）は stream-json を話し、`--settings` の hook を実際に実行して道具が止まったかを記録する。
 答えは `src/server/prompts.ts` の判定語で選ぶので、指示文を変えたら `prompts.ts` の定数を直せばよい。

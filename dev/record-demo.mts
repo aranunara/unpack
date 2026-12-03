@@ -1,8 +1,9 @@
 // README のデモの GIF を撮る（npm run demo）。費用はかからない。
 // dist/server.mjs を一時フォルダで起動し、claude は偽のもの（dev/fake-claude.mts）を使う。
 // playwright で画面を操作して録画し、ffmpeg で GIF にする。ffmpeg は撮る人の手元にだけ要る。
-//   npm run demo                         docs/media/demo.gif を書き換える
-//   npm run demo -- --out /tmp/demo.gif  書き出し先を替える
+//   npm run demo                                       すべての場面を撮り、docs/media/ の GIF を書き換える
+//   npm run demo -- --scenario nest                    1つの場面だけを撮る（場面の名前は SCENARIOS）
+//   npm run demo -- --scenario nest --out /tmp/a.gif   書き出し先を替える
 // 画面の部品を変えて動かなくなったら、test/e2e/screen.test.ts のセレクタに合わせて直す。
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -17,10 +18,14 @@ const SERVER = path.join(ROOT, 'plugin/skills/unpack/dist/server.mjs');
 const FAKE = path.join(ROOT, 'dev/fake-claude.mts');
 const FIXTURE = path.join(ROOT, 'dev/fixtures/sample-demo.md');
 const argv = process.argv.slice(2);
-const outAt = argv.indexOf('--out');
-const OUT = path.resolve(outAt >= 0 && argv[outAt + 1] ? argv[outAt + 1] : path.join(ROOT, 'docs/media/demo.gif'));
+const arg = (name: string) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null;
+};
 
 // 録画の大きさと、GIF の幅・コマ数・色数。画面は白と灰色が多いので、64色でも文字とグラフは崩れない（2026-12-03 に見比べた）
+// GIF にするときは、ほぼ同じコマを mpdecimate で間引く。録画の圧縮のちらつきで、止まっている画面もコマごとに少しずつ違うため
+// 間引くと最後のコマの止まる時間も消えるので、-final_delay で3秒止めてから初めに戻す
 const VIEW = { width: 1280, height: 800 };
 const GIF_WIDTH = 960;
 const GIF_FPS = 10;
@@ -51,11 +56,10 @@ function makeRepo(): string {
 }
 
 function serve(repo: string): Promise<{ url: string; proc: ChildProcess }> {
-  const work = path.join(TMP, 'work');
-  const conf = path.join(TMP, 'conf');
+  const work = mkdtempSync(path.join(TMP, 'work-'));
+  const conf = mkdtempSync(path.join(TMP, 'conf-'));
   const mainId = randomUUID();
   const dir = path.join(conf, 'projects', repo.replace(/[^A-Za-z0-9]/g, '-'));
-  mkdirSync(work);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${mainId}.jsonl`), `${JSON.stringify({ cwd: repo, permissionMode: 'default' })}\n`);
   writeFileSync(path.join(work, 'main.md'), readFileSync(FIXTURE));
@@ -146,54 +150,39 @@ async function smoothScroll(page: Page, selector: string) {
   await sleep(700);
 }
 
-const repo = makeRepo();
-const { url, proc } = await serve(repo);
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: VIEW, recordVideo: { dir: path.join(TMP, 'video'), size: VIEW } });
-await context.addInitScript(CURSOR);
-const page = await context.newPage();
-const t0 = Date.now();
-await page.goto(url);
-await page.waitForSelector('#tc-title');
-await page.waitForLoadState('networkidle');
-await page.mouse.move(mouse.x, mouse.y);
-await sleep(300);
-const start = (Date.now() - t0) / 1000;
+const topicItem = (title: string) => `.topic-item:has(.ti-title:text-is("${title}"))`;
 
-try {
-  // 1. 本筋をカードで読む
-  await sleep(1800);
-  await click(page, '.topic-item:has(.ti-title:text-is("根拠"))');
-  await sleep(1800);
-
-  // 2. 文をなぞって選び、データで確かめる
-  await dragSelect(page, '日別に見ると12日と13日が突出していて、この2日間だけで290万円を売り上げています。');
+// 文をなぞって選び、選んだ文のメニューから聞いて、届いた答えを開く
+async function askAbout(page: Page, text: string, action: string) {
+  await dragSelect(page, text);
   await page.waitForSelector('#sel-menu');
-  await sleep(700);
-  await click(page, '#sel-menu button[data-action="data"]');
+  await sleep(600);
+  await click(page, `#sel-menu button[data-action="${action}"]`);
   await page.waitForSelector('.chat-item.unread', { timeout: 20_000 });
   await sleep(600);
   await click(page, '.chat-item.unread');
+}
 
-  // 3. 提案された SQL を承認して実行し、表とグラフを見る
+// 提案された SQL を承認して実行し、グラフまで見せる
+async function runSql(page: Page) {
   await page.waitForSelector('.btn-run');
-  await sleep(1500);
+  await sleep(1300);
   await click(page, '.btn-run');
   await page.waitForSelector('.chart-box svg .mark-symbol path', { timeout: 20_000 });
-  await sleep(800);
+  await sleep(700);
   await smoothScroll(page, '.chart-box');
-  await sleep(2200);
+  await sleep(2000);
+}
 
-  // 4. 結論を残して本筋へ戻る
+async function verdictFix(page: Page, text: string) {
   await click(page, '#card-verdict .vd-type.v-fix');
   await sleep(300);
   await click(page, '#cv-text');
-  await page.keyboard.type('他店舗も伸びている。イベントだけでは説明できない', { delay: 55 });
+  await page.keyboard.type(text, { delay: 55 });
   await sleep(900);
-  await click(page, '.crumbs button:has-text("本筋")');
-  await sleep(2200);
+}
 
-  // 5. 結論を Claude Code に送る
+async function send(page: Page) {
   await click(page, '#btn-submit');
   await page.waitForSelector('#submit-modal');
   await sleep(600);
@@ -202,15 +191,110 @@ try {
   await click(page, '#submit-modal button:has-text("Claude に送る")');
   await page.waitForSelector('#done');
   await sleep(2000);
-} finally {
-  await context.close();
-  await browser.close();
-  if (proc.exitCode === null) proc.kill('SIGTERM');
 }
 
-const video = await page.video()!.path();
-const filter = `fps=${GIF_FPS},scale=${GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF_COLORS}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`;
-mkdirSync(path.dirname(OUT), { recursive: true });
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', start.toFixed(2), '-i', video, '-vf', filter, '-loop', '0', OUT], { stdio: 'inherit' });
-console.log(`書き出しました: ${path.relative(ROOT, OUT)}（${(statSync(OUT).size / 1024 / 1024).toFixed(1)} MB）`);
-console.log(`録画の元: ${video}`);
+// 場面ごとの操作。out は既定の書き出し先
+const SCENARIOS: Record<string, { out: string; play: (page: Page) => Promise<void> }> = {
+  // カードを読み、文を選んでデータで確かめ、結論を送る
+  basic: {
+    out: 'docs/media/demo.gif',
+    play: async (page) => {
+      await sleep(1800);
+      await click(page, topicItem('根拠'));
+      await sleep(1800);
+      await askAbout(page, '日別に見ると12日と13日が突出していて、この2日間だけで290万円を売り上げています。', 'data');
+      await runSql(page);
+      await verdictFix(page, '他店舗も伸びている。イベントだけでは説明できない');
+      await click(page, '.crumbs button:has-text("本筋")');
+      await sleep(2200);
+      await send(page);
+    },
+  },
+  // 答えの中でさらに聞き、「直してほしい」で後ろのカードを書き直し、書き直したカードでもう一度聞いてから、本筋まで戻る
+  // 送る操作は basic で見せるので、ここでは本筋の後ろのカードを書き直したところで終える
+  nest: {
+    out: 'docs/media/demo-nest.gif',
+    play: async (page) => {
+      await sleep(1500);
+      await click(page, topicItem('根拠'));
+      await sleep(1200);
+      // 1段目：本筋の文を詳しく聞く
+      await askAbout(page, 'イベントの来場者が立ち寄ったものと考えられます。', 'detail');
+      await page.waitForSelector(topicItem('日別の推移'), { timeout: 20_000 });
+      await sleep(1800);
+      // 2段目：答えの文をデータで確かめ、「直してほしい」で答えの画面へ戻る
+      await askAbout(page, '12日と13日だけが突出しています。', 'data');
+      await runSql(page);
+      await verdictFix(page, '他店舗も同じ時期に伸びている');
+      await click(page, '#btn-resolve-rail');
+      // 1段目に戻ると、後ろのカードに前提の変化が出る。結論を付けて、後ろだけを書き直す
+      await page.waitForSelector('#tc-flags button:has-text("以降を作り直す")');
+      await sleep(1800);
+      await click(page, '#card-verdict button:has-text("チャットの結論から下書き")');
+      if ((await page.getAttribute('#card-verdict .vd-type.v-fix', 'aria-checked')) !== 'true') await click(page, '#card-verdict .vd-type.v-fix');
+      await sleep(1000);
+      await click(page, '#tc-flags button:has-text("以降を作り直す")');
+      await page.waitForSelector(topicItem('見積もりの直し'), { timeout: 20_000 });
+      await sleep(1000);
+      await click(page, topicItem('見積もりの直し'));
+      await sleep(1800);
+      // 書き直したカードで、もう一度入れ子で聞く
+      await askAbout(page, '他店舗の伸びを引くと、イベントの上乗せは約60万円になります。', 'diagram');
+      await page.waitForFunction(() => {
+        const b = document.querySelector<HTMLElement>('#tc-body .diagram-box');
+        return b && b.dataset.fig !== 'loading' && b.querySelector('.fig-stage');
+      }, null, { timeout: 20_000 });
+      await sleep(2200);
+      await click(page, '#card-verdict .vd-type.v-ok');
+      await sleep(600);
+      // 解決して、1段ずつ本筋まで戻る
+      await click(page, '#btn-resolve-rail');
+      await sleep(1500);
+      await click(page, '#btn-resolve-rail');
+      // 本筋でも、後ろのカードを書き直す
+      await page.waitForSelector('#tc-flags button:has-text("以降を作り直す")');
+      await sleep(2000);
+      await click(page, '#tc-flags button:has-text("以降を作り直す")');
+      await page.waitForSelector(topicItem('見積もりの直し'), { timeout: 20_000 });
+      await sleep(1000);
+      await click(page, topicItem('見積もりの直し'));
+      await sleep(3000);
+    },
+  },
+};
+
+async function record(name: string, out: string) {
+  const { url, proc } = await serve(repo);
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: VIEW, recordVideo: { dir: mkdtempSync(path.join(TMP, 'video-')), size: VIEW } });
+  await context.addInitScript(CURSOR);
+  const page = await context.newPage();
+  const t0 = Date.now();
+  await page.goto(url);
+  await page.waitForSelector('#tc-title');
+  await page.waitForLoadState('networkidle');
+  mouse = { x: VIEW.width / 2, y: VIEW.height / 2 };
+  await page.mouse.move(mouse.x, mouse.y);
+  await sleep(300);
+  const start = (Date.now() - t0) / 1000;
+  try {
+    await SCENARIOS[name].play(page);
+  } finally {
+    await context.close();
+    await browser.close();
+    if (proc.exitCode === null) proc.kill('SIGTERM');
+  }
+  const video = await page.video()!.path();
+  const filter = `fps=${GIF_FPS},scale=${GIF_WIDTH}:-1:flags=lanczos,mpdecimate=hi=64*24:lo=64*12:frac=0.5,split[a][b];[a]palettegen=max_colors=${GIF_COLORS}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`;
+  mkdirSync(path.dirname(out), { recursive: true });
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', start.toFixed(2), '-i', video, '-vf', filter, '-loop', '0', '-final_delay', '300', out], { stdio: 'inherit' });
+  console.log(`書き出しました: ${path.relative(ROOT, out)}（${(statSync(out).size / 1024 / 1024).toFixed(1)} MB）　録画の元: ${video}`);
+}
+
+const only = arg('scenario');
+if (only && !SCENARIOS[only]) throw new Error(`場面の名前は ${Object.keys(SCENARIOS).join('、')} のどれかです`);
+if (arg('out') && !only) throw new Error('--out は --scenario と一緒に使ってください');
+const repo = makeRepo();
+for (const name of only ? [only] : Object.keys(SCENARIOS)) {
+  await record(name, path.resolve(arg('out') ?? path.join(ROOT, SCENARIOS[name].out)));
+}
