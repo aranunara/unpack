@@ -280,6 +280,18 @@ export function resolveTitle(s: Screen): string {
   return n ? `結論を付けていない ${n} 枚に、チャットの結論か「分かった」を付けて、元の画面へ戻ります` : '付けた結論のまま、元の画面へ戻ります';
 }
 
+// 本筋の最後のカードの「次」の位置。読み終えた流れの先で、結論を確かめて送る（押すと送る前の確認の画面が開く）
+function SendButton() {
+  return (
+    <button id="btn-submit-end" type="button" class="btn-nav next send" onClick={() => (ui.submit.value = true)}>
+      <span>
+        結論を Claude に送る
+        <Icon name="send" size={14} />
+      </span>
+    </button>
+  );
+}
+
 function NavButton({ t, dir }: { t: Topic | undefined; dir: 'prev' | 'next' }) {
   return (
     <button type="button" class={`btn-nav${dir === 'next' ? ' next' : ''}`} disabled={!t} onClick={() => t && goTopic(t.id)}>
@@ -375,7 +387,7 @@ export function Card() {
         <CardVerdict st={st} s={s} t={t} />
         <nav class="tc-nav" aria-label="前後のトピック">
           <NavButton t={s.topics[idx - 1]} dir="prev" />
-          {idx === s.topics.length - 1 && s.parent ? <ResolveButton st={st} s={s} /> : <NavButton t={s.topics[idx + 1]} dir="next" />}
+          {idx < s.topics.length - 1 ? <NavButton t={s.topics[idx + 1]} dir="next" /> : s.parent ? <ResolveButton st={st} s={s} /> : <SendButton />}
         </nav>
         {from?.threadId && <Regen st={st} s={s} />}
       </article>

@@ -97,14 +97,6 @@ export const pendingCount = (st: State): number => Object.values(st.jobs).filter
 
 export const jobsOfChat = (st: State, chatId: string) => Object.values(st.jobs).filter((j) => j.chat === chatId && !j.orphan);
 
-// 進捗「結論 d / n」
-export function progress(st: State): { done: number; total: number } {
-  const root = rootScreen(st);
-  if (!root) return { done: 0, total: 0 };
-  const done = root.topics.filter((t) => t.verdict || chatsIn(st, root.id, t.id).some((c) => c.status === 'done')).length;
-  return { done, total: root.topics.length };
-}
-
 // 回答の中の最初の sql のコードのブロック（app.js:1487-1490）
 export function firstSql(text: string): string | null {
   const m = (text || '').match(/(?:```|~~~)sql\s*\n([\s\S]*?)(?:```|~~~)/);

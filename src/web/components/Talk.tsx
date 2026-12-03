@@ -131,6 +131,39 @@ function Composer({ enabled, ready }: { enabled: boolean; ready: boolean }) {
   );
 }
 
+// 閉じたら、代わりに出る右下のボタンへ移る（押したボタンが消えて行き場を失わないように）
+function closeTalk() {
+  setTalk(false);
+  requestAnimationFrame(() => document.getElementById('btn-talk')?.focus());
+}
+
+// 考え中の答えの数。チャット欄を開いていれば欄の上に、閉じていれば右下の丸いボタンに出す
+function pendingText(n: number) {
+  return n > 1 ? `Claude が考えています（${n}）` : 'Claude が考えています';
+}
+
+function Pending({ n }: { n: number }) {
+  return n > 0 ? <span class="pending">{pendingText(n)}</span> : null;
+}
+
+// チャット欄を閉じている間だけ、右下に浮かせる開くボタン。読む流れ（左上から右下）の終わりに置く
+export function TalkFab() {
+  const { store } = app();
+  const n = store.pending.value;
+  if (ui.talkOpen.value) return null;
+  const label = n > 0 ? `チャットを開く（${pendingText(n)}）` : 'チャットを開く';
+  return (
+    <button id="btn-talk" type="button" class={`talk-fab${n > 0 ? ' busy' : ''}`} aria-controls="talk" aria-expanded="false" aria-label={label} title={label} onClick={() => setTalk(true)}>
+      <Icon name="chat" size={22} />
+      {n > 0 && (
+        <span class="talk-fab-count" aria-hidden="true">
+          {n}
+        </span>
+      )}
+    </button>
+  );
+}
+
 export function Talk() {
   const { store } = app();
   const st = store.state.value;
@@ -147,7 +180,8 @@ export function Talk() {
     <aside id="talk" aria-label="チャット">
       <div class="talk-head">
         <h2 id="talk-title">このトピックで聞く</h2>
-        <button type="button" class="btn-icon" aria-label="チャットを閉じる" title="チャットを閉じる" onClick={() => setTalk(false)}>
+        <Pending n={store.pending.value} />
+        <button type="button" class="btn-icon" aria-label="チャットを閉じる" title="チャットを閉じる" onClick={closeTalk}>
           <Icon name="x" />
         </button>
       </div>

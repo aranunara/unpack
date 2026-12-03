@@ -5,8 +5,7 @@ import type { Quote } from '../store/index.ts';
 import { Card } from './Card.tsx';
 import { DiffModal, Done, SelectionMenu, SubmitModal, XrefPopover } from './Overlays.tsx';
 import { Rail } from './Rail.tsx';
-import { Talk } from './Talk.tsx';
-import { TopBar } from './TopBar.tsx';
+import { Talk, TalkFab } from './Talk.tsx';
 
 const elOf = (n: Node): Element | null => (n.nodeType === 1 ? (n as Element) : n.parentElement);
 
@@ -97,12 +96,12 @@ export function App() {
   }, [open]);
   return (
     <>
-      <TopBar />
       <div id="layout">
         <Rail />
         <Card />
         <Talk />
       </div>
+      <TalkFab />
       <SelectionMenu />
       <XrefPopover />
       <DiffModal />

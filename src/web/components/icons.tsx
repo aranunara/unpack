@@ -8,7 +8,8 @@ const PATHS = {
   arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
   arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
-  panelRight: ['M4 5h16v14H4z', 'M15 5v14'],
+  chat: ['M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z'],
+  send: ['M4.5 12L20 4.5 14.5 20l-2.75-6.25L4.5 12z', 'M11.75 13.75L20 4.5'],
 } as const;
 
 export type IconName = keyof typeof PATHS;

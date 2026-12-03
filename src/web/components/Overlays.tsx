@@ -6,11 +6,12 @@ import { chatLabel as composeLabel, composeReturn, replyLine } from '../doc/comp
 import { headMissingNote, headMissingOnGithub, githubUrl } from '../doc/source.ts';
 import { firstSentence } from '../doc/split.ts';
 import { CodeBlock } from '../md/CodeBlock.tsx';
+import { formatUsd } from '../md/text.ts';
 import { rootScreen, type Verdict } from '../store/index.ts';
 import { Icon, VERDICTS } from './icons.tsx';
 import { StateDot } from './Rail.tsx';
 import { ACTION_LABEL } from './Talk.tsx';
-import { rootChats, rootConclusions } from './TopBar.tsx';
+import { rootChats, rootConclusions } from './conclusions.ts';
 
 const SEL_MAIN: AskAction[] = ['question', 'gist', 'detail', 'diagram', 'term'];
 const SEL_MORE: AskAction[] = ['data', 'review'];
@@ -176,6 +177,7 @@ export function SubmitModal() {
   const text = composeReturn(root.topics, rootChats(st), note);
   const none = root.topics.length - all.length;
   const pend = Object.values(st.chats).filter((c) => c.status === 'pending').length;
+  const total = st.serverTotalUsd ?? st.costTotalUsd;
   const close = () => (ui.submit.value = false);
   const done = async (t: string) => {
     setBusy(true);
@@ -246,6 +248,11 @@ export function SubmitModal() {
           <pre id="sm-preview-text">{text || '（本筋に返すことはありません）'}</pre>
         </details>
         {error && <p class="sm-error">{error}</p>}
+        {total !== null && (
+          <p class="sm-cost" title="請求額とずれることがあります">
+            このアプリで使った費用の目安 {formatUsd(total)}
+          </p>
+        )}
         <div class="row end">
           <button type="button" class="btn-outline" onClick={close}>
             戻る
@@ -253,7 +260,7 @@ export function SubmitModal() {
           <button type="button" class="btn-outline" onClick={() => (armed ? done('') : setArmed(true))}>
             {armed ? 'もう一度押すと閉じます' : '何も返さず閉じる'}
           </button>
-          <button ref={send} type="button" class="btn-primary" disabled={busy} onClick={() => done(text)}>
+          <button ref={send} type="button" class="btn-primary btn-claude" disabled={busy} onClick={() => done(text)}>
             Claude に送る
           </button>
         </div>
