@@ -20,9 +20,10 @@
   --line-strong: rgba(31, 27, 22, .16);
   /* 結論の色。意味を持つ所だけに使う */
   --ok: #3b7553;  --ok-bg: #e8f0ea;
-  --fix: #c0452b; --fix-bg: #f8e6e0;   /* 校正の朱 */
+  --fix: #b42f45; --fix-bg: #f8e4e7;   /* 校正の紅。送る操作のオレンジと見分けられるよう、赤を紅に寄せる */
   --ask: #545d97; --ask-bg: #eaebf4;
-  --claude: #d97757; --claude-hover: #e08a6d;  /* Claude の色。送る操作だけに使う。文字は --ink で 5.5:1 */
+  /* Claude の色。送る操作だけに使う。文字は白。Claude のオレンジ #d97757 では白が 3.1:1 なので、同じ色相で暗くして 4.5:1 を超える */
+  --claude: #bf502b; --claude-hover: #af4928; --on-claude: #fff;  /* 白の文字で 4.8:1、ホバーで 5.5:1 */
   /* 蛍光ペン。「この文について話している」印だけに使う */
   --mark: #f7e7a0;
   --mark-strong: #eccf55;
@@ -334,7 +335,7 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .impact-line { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; border-radius: 8px; background: var(--fix-bg); color: var(--fix); font-size: 13px; line-height: 20px; }
-.msg.error { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--fix); background: var(--fix-bg); color: #8e3523; font-size: 13px; line-height: 20px; white-space: pre-wrap; }
+.msg.error { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--fix); background: var(--fix-bg); color: #8a2434; font-size: 13px; line-height: 20px; white-space: pre-wrap; }
 
 .composer { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface); }
 .quote-chip { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 4px 4px 4px 8px; background: var(--raised); border-radius: 6px; }
@@ -378,10 +379,10 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .btn-resolve { flex: none; align-self: center; font-size: 12px; height: 28px; padding: 0 10px; border: 1px solid var(--ok); border-radius: 6px; background: var(--surface); color: var(--ok); white-space: nowrap; }
 .btn-resolve:hover { background: var(--ok-bg); }
 .btn-nav.send { border-color: var(--claude); background: var(--claude); }
-.btn-nav.send small, .btn-nav.send span { color: var(--ink); }
+.btn-nav.send, .btn-nav.send small, .btn-nav.send span { color: var(--on-claude); }
 .btn-nav.send small { font-weight: 500; }
 .btn-nav.send:hover { border-color: var(--claude-hover); background: var(--claude-hover); }
-.btn-claude, .btn-primary.btn-claude { background: var(--claude); color: var(--ink); }
+.btn-claude, .btn-primary.btn-claude { background: var(--claude); color: var(--on-claude); }
 .btn-primary.btn-claude:hover:not(:disabled) { background: var(--claude-hover); }
 .sm-cost { margin: 0 0 12px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* 左の一覧の最後：その画面を終える操作。一覧の流れの続きに置く */
@@ -389,14 +390,15 @@ details.result > summary::before, .sm-preview > summary::before { content: ""; w
 .rail-end { position: sticky; bottom: -24px; z-index: 2; margin: 12px -12px 0; padding: 12px 12px 36px; border-top: 1px solid var(--line); background: var(--rail); }
 .rail-step { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: start; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 8px; text-align: left; color: var(--ink); }
 .rail-step-icon { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 0; border-radius: 50%; }
-.rail-step.send { border-color: var(--line-strong); background: transparent; transition: background-color 200ms var(--ease), border-color 200ms var(--ease); }
+.rail-step.send { border-color: var(--line-strong); background: transparent; transition: background-color 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease); }
+.rail-step.send .ti-gist { transition: color 200ms var(--ease); }
 .rail-step.send:hover { background: rgba(255, 255, 255, .6); }
-.rail-step.send .rail-step-icon { background: var(--claude); color: var(--ink); }
+.rail-step.send .rail-step-icon { background: var(--claude); color: var(--on-claude); }
 .rail-step.send .ti-title { font-weight: 500; }
-.rail-step.send.ready { border-color: var(--claude); background: var(--claude); }
+.rail-step.send.ready { border-color: var(--claude); background: var(--claude); color: var(--on-claude); }
 .rail-step.send.ready:hover { border-color: var(--claude-hover); background: var(--claude-hover); }
-.rail-step.send.ready .rail-step-icon { background: rgba(31, 27, 22, .12); }
-.rail-step.send.ready .ti-gist { color: var(--ink); }
+.rail-step.send.ready .rail-step-icon { background: rgba(31, 27, 22, .2); }
+.rail-step.send.ready .ti-gist { color: var(--on-claude); }
 .rail-step.resolve { border-color: var(--line-strong); background: transparent; }
 .rail-step.resolve:hover { background: rgba(255, 255, 255, .6); }
 .rail-step.resolve .rail-step-icon { border: 1.5px solid var(--ok); color: var(--ok); }
