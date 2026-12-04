@@ -38,10 +38,21 @@ disable-model-invocation: true
    - **`diff` または `差分`**：まだコミットしていない変更をレビュー用に書き出す。
 
      ```bash
-     { echo '<!-- source: base=HEAD -->'; echo '# 未コミットの変更'; echo; echo '~~~~diff'; git diff HEAD; echo '~~~~'; } > "<DIR>/main.md"
+     ( echo '<!-- source: base=HEAD -->' && echo '# 未コミットの変更' && echo && echo '~~~~diff' && git -c core.quotePath=false -c diff.relative=false diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD && echo '~~~~' ) > "<DIR>/main.md"
      ```
 
-     変更が空なら、そう伝えて終わる。`diff main` のようにブランチ名が続くときは `git diff main...HEAD` にし、1行目を `echo "<!-- source: base=$(git merge-base main HEAD) head=$(git rev-parse HEAD) -->"` にする。
+     `diff main` のようにブランチ名が続くときは、次のコマンドにする（`<ブランチ>` を置き換える）。
+
+     ```bash
+     ( B=$(git merge-base "<ブランチ>" HEAD) && H=$(git rev-parse HEAD) && echo "<!-- source: base=$B head=$H -->" && echo '# ブランチとの差分' && echo && echo '~~~~diff' && git -c core.quotePath=false -c diff.relative=false diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "<ブランチ>...HEAD" && echo '~~~~' ) > "<DIR>/main.md"
+     ```
+
+     変更が空なら、そう伝えて終わる。
+     git の管理外、まだコミットが無いリポジトリ、無いブランチ名では、コマンドが失敗する（終了コードが 0 でない）。
+     そのときも理由を伝えて終わる。
+     コマンドを `;` ではなく `&&` でつなぐのは、途中の失敗を終了コードで分かるようにするため（`set -e` は、`&&` の左で実行されるときなど、呼び出し方によっては効かない）。
+     git のオプションは、使う人の git の設定（`core.quotePath`、`color.ui`、`diff.noprefix`、`diff.mnemonicPrefix`、`diff.relative`、`diff.external` など）で差分の形が変わらないようにするためのもの。
+     アプリはファイルの切れ目を `diff --git a/… b/…` の行で見つけるので、省かない。
      1行目の `source` は、アプリがファイルごとの手元の差分を開くための取得元（HTML コメントなので画面には出ない）。
    - **Markdownのファイル（.md）**：`cp "<パス>" "<DIR>/main.md"`
    - **それ以外のファイル（コード）**：言語名（py、sql、ts など。わからなければ空）を付けて書き出す。
