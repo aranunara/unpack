@@ -14,6 +14,7 @@
 //   UNPACK_FAKE_INHERITED_COST --resume したときの累計の初めの値（既定 0.5。累計の差を使っていないことの確かめ）
 //   UNPACK_FAKE_VERSION        --version の答え（既定 2.1.334）
 //   UNPACK_FAKE_RECORDS=1      最初のメッセージで <CLAUDE_CONFIG_DIR>/projects/<cwd のスラッグ>/<ID>.jsonl を作る
+//   UNPACK_FAKE_EXIT_MS        標準入力が閉じてから終わるまでの待ち（既定 0）
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -315,5 +316,7 @@ rl.on('line', (line) => {
   }
 });
 rl.on('close', () => {
-  void queue.then(() => process.exit(0));
+  // 本物は標準入力を閉じてから終わるまで約1秒かかる（段0の計測の exit_after_eof_ms）。UNPACK_FAKE_EXIT_MS で再現する
+  const wait = Number(env.UNPACK_FAKE_EXIT_MS || 0);
+  void queue.then(() => setTimeout(() => process.exit(0), wait));
 });

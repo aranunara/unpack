@@ -1178,10 +1178,14 @@ var Threads = class {
   threads = /* @__PURE__ */ new Map();
   oneShots = /* @__PURE__ */ new Set();
   spare = null;
+  // 終わるのを待たずに止めたプロセス。サーバーを止めるときは、これも待つ。本数には数えない
+  retiring = /* @__PURE__ */ new Set();
   spareTarget = { parent: null, choice: { model: DEFAULT_MODEL, effort: DEFAULT_EFFORT } };
   active = 0;
   slotWaiters = [];
   closing = false;
+  // 3.5 の確かめが済んだ。済むまでは予備を起こさない（方式が決まっていないため）
+  checked = false;
   totalCost = 0;
   mode = "hook";
   started;
@@ -1193,7 +1197,8 @@ var Threads = class {
   get totalCostUsd() {
     return this.totalCost;
   }
-  // 生きているプロセスの数（予備を含む。SQL を実行中のものも数える）
+  // 生きているプロセスの数（予備を含む。SQL を実行中のものも数える）。
+  // 止めている途中のもの（約1秒で終わる。段0の計測）は数えないので、そのあいだだけ上限を超えることがある
   procCount() {
     let n = this.spare ? 1 : 0;
     for (const th of this.threads.values()) if (th.proc?.alive && th.proc instanceof ResidentProc) n++;
@@ -1215,13 +1220,14 @@ var Threads = class {
       const why = hooksDisabledReason(this.t.places ?? defaultPlaces(this.ctx.spawnCwd, this.t.env));
       if (why) this.toFallback(why);
     }
+    this.checked = true;
     this.refreshSpare();
   }
   toFallback(why) {
     if (this.mode === "fallback") return;
     this.mode = "fallback";
     this.log(`${why}\u3002--disallowedTools \u306E\u65B9\u5F0F\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\uFF08MCP \u306E\u9053\u5177\u306F\u6B62\u307E\u308A\u307E\u305B\u3093\uFF09`);
-    void this.dropSpare();
+    this.dropSpare();
   }
   // ---------- ClaudePort ----------
   openThread(from) {
@@ -1234,6 +1240,7 @@ var Threads = class {
       established: false,
       instructed: false,
       proc: null,
+      retiring: null,
       pending: 0,
       chain: Promise.resolve(),
       idleTimer: null,
@@ -1248,7 +1255,10 @@ var Threads = class {
   turn(threadId, prompt, choice, job) {
     const th = this.threads.get(threadId);
     if (!th) return job.failed("claude", "\u30B9\u30EC\u30C3\u30C9\u304C\u3042\u308A\u307E\u305B\u3093\u3002");
-    if (!th.established) this.spareTarget = { parent: th.parent, choice };
+    if (!th.established) {
+      this.spareTarget = { parent: th.parent, choice };
+      this.refreshSpare();
+    }
     this.enqueue(th, job, (wait) => this.doTurn(th, prompt, choice, job, wait));
   }
   sql(threadId, sql, choice, job) {
@@ -1268,6 +1278,7 @@ var Threads = class {
       if (th.proc) all.push(th.proc.close());
     }
     for (const p of this.oneShots) all.push(p.close());
+    all.push(...this.retiring);
     await Promise.all(all);
   }
   // ---------- 順番 ----------
@@ -1349,7 +1360,7 @@ var Threads = class {
       await this.parentIdle(th.parent, job.signal, wait);
       if (!th.parent.established) return job.failed("claude", "\u5206\u5C90\u5143\u306E\u30B9\u30EC\u30C3\u30C9\u306B\u307E\u3060\u7B54\u3048\u304C\u3042\u308A\u307E\u305B\u3093\u3002");
     }
-    if (this.spare?.parent === th) await this.dropSpare();
+    if (this.spare?.parent === th) this.dropSpare();
     await this.acquire(job.signal, wait);
     try {
       const proc = await this.procFor(th, choice);
@@ -1375,12 +1386,9 @@ var Threads = class {
   // 3.7：聞くプロセスを止め、承認の後の設定で1ターンだけ動かす
   async doSql(th, sql, choice, job, wait) {
     if (!th.established) return job.failed("claude", "\u3053\u306E\u30B9\u30EC\u30C3\u30C9\u306B\u306F\u307E\u3060\u7B54\u3048\u304C\u3042\u308A\u307E\u305B\u3093\u3002");
-    if (this.spare?.parent === th) await this.dropSpare();
-    if (th.proc) {
-      const p = th.proc;
-      th.proc = null;
-      await p.close();
-    }
+    if (this.spare?.parent === th) this.dropSpare();
+    this.retireThreadProc(th);
+    await th.retiring;
     await this.acquire(job.signal, wait);
     try {
       job.started();
@@ -1425,11 +1433,9 @@ var Threads = class {
       if (th.idleTimer) clearTimeout(th.idleTimer);
       th.idleTimer = null;
       if (th.proc?.alive && sameChoice(th.proc.launch.choice, choice)) return th.proc;
-      if (th.proc) {
-        const old = th.proc;
-        th.proc = null;
-        await old.close();
-      }
+      this.retireThreadProc(th);
+      await th.retiring;
+      if (this.closing) return null;
       const resume = th.established ? th.sessionId : this.parentSession(th.parent);
       if (!resume) return { fail: { ok: false, reason: "claude", message: "\u30E1\u30A4\u30F3\u306E\u30BB\u30C3\u30B7\u30E7\u30F3\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002", costUsd: null } };
       const fork = !th.established;
@@ -1473,11 +1479,9 @@ var Threads = class {
       }
       if (!victim) return;
       if (victim.th) {
-        const p = victim.th.proc;
-        victim.th.proc = null;
         if (victim.th.idleTimer) clearTimeout(victim.th.idleTimer);
-        await p?.close();
-      } else await this.dropSpare();
+        this.retireThreadProc(victim.th);
+      } else this.dropSpare();
     }
   }
   afterTurn(th) {
@@ -1487,9 +1491,7 @@ var Threads = class {
       th.idleTimer = setTimeout(() => {
         th.idleTimer = null;
         if (th.pending > 0 || !th.proc) return;
-        const p = th.proc;
-        th.proc = null;
-        void p.close();
+        this.retireThreadProc(th);
       }, this.t.idleMs);
       th.idleTimer.unref();
     }
@@ -1499,33 +1501,49 @@ var Threads = class {
   // 予備は、最後に新しいスレッドを頼んだときの分岐元とモデル・思考量で1本だけ持つ。
   // 見ている画面はサーバーに届かないため、この規則で代える
   refreshSpare() {
-    if (this.closing || this.mode === "fallback") return;
+    if (this.closing || !this.checked || this.mode === "fallback") return;
     const { parent, choice } = this.spareTarget;
     const s = this.spare;
     if (s && s.parent === parent && sameChoice(s.proc.launch.choice, choice) && s.proc.alive) return;
     if (parent && (parent.pending > 0 || !parent.established)) return;
     const resume = this.parentSession(parent);
     if (!resume) return;
+    if (s) this.dropSpare();
+    if (this.procCount() >= this.t.maxProcs) return;
+    const sessionId = crypto4.randomUUID();
+    this.ctx.recordSession(sessionId);
+    const proc = new ResidentProc(this.launchFor(resume, true, sessionId, choice, "ask"), this.t);
+    const spare = { proc, parent, sessionId };
+    this.spare = spare;
     void (async () => {
-      if (s) await this.dropSpare();
-      if (this.spare || this.closing || this.mode === "fallback") return;
-      if (this.procCount() >= this.t.maxProcs) return;
-      const sessionId = crypto4.randomUUID();
-      this.ctx.recordSession(sessionId);
-      const proc = new ResidentProc(this.launchFor(resume, true, sessionId, choice, "ask"), this.t);
-      const spare = { proc, parent, sessionId };
-      this.spare = spare;
       const r = await proc.ready();
       if (r.ok || this.spare !== spare) return;
       this.spare = null;
-      await proc.close();
+      this.retire(proc);
       if (r.reason === "unverified") this.toFallback(r.message);
     })();
   }
-  async dropSpare() {
+  // 予備を外し、止まるのを待たない。予備のセッションはほかのプロセスが使わない
+  dropSpare() {
     const s = this.spare;
     this.spare = null;
-    await s?.proc.close();
+    if (s) this.retire(s.proc);
+  }
+  // スレッドのプロセスを外し、止まるのを待たない。終わりは th.retiring で待てる
+  retireThreadProc(th) {
+    const p = th.proc;
+    th.proc = null;
+    if (!p) return;
+    const prev = th.retiring;
+    const done = Promise.all([prev, this.retire(p)]).then(() => {
+      if (th.retiring === done) th.retiring = null;
+    });
+    th.retiring = done;
+  }
+  retire(p) {
+    const done = p.close().finally(() => this.retiring.delete(done));
+    this.retiring.add(done);
+    return done;
   }
 };
 
@@ -1610,23 +1628,43 @@ function cwdOfSession(base, id) {
   }
   return null;
 }
-function permissionModeOf(base, id) {
-  const file = id ? sessionFile(base, id) : null;
-  if (!file) return null;
-  let mode = null;
+var MODE_SCAN_CHUNK = 64 * 1024;
+function modeOfLine(line) {
+  if (!line.includes("permissionMode")) return null;
   try {
-    for (const line of fs3.readFileSync(file, "utf8").split("\n")) {
-      if (!line.includes("permissionMode")) continue;
-      try {
-        const j = JSON.parse(line);
-        if (typeof j.permissionMode === "string" && j.permissionMode) mode = j.permissionMode;
-      } catch {
-      }
-    }
+    const j = JSON.parse(line);
+    return typeof j.permissionMode === "string" && j.permissionMode ? j.permissionMode : null;
   } catch {
     return null;
   }
-  return mode;
+}
+function permissionModeOf(base, id) {
+  const file = id ? sessionFile(base, id) : null;
+  if (!file) return null;
+  let fd = null;
+  try {
+    fd = fs3.openSync(file, "r");
+    const buf = Buffer.alloc(MODE_SCAN_CHUNK);
+    let carry = Buffer.alloc(0);
+    for (let pos = fs3.fstatSync(fd).size; pos > 0; ) {
+      const len = Math.min(MODE_SCAN_CHUNK, pos);
+      pos -= len;
+      const n = fs3.readSync(fd, buf, 0, len, pos);
+      const data = Buffer.concat([buf.subarray(0, n), carry]);
+      let end = data.length;
+      for (let i = data.lastIndexOf(10, end - 1); i >= 0; i = end > 0 ? data.lastIndexOf(10, end - 1) : -1) {
+        const mode = modeOfLine(data.subarray(i + 1, end).toString("utf8"));
+        if (mode) return mode;
+        end = i;
+      }
+      carry = data.subarray(0, end);
+    }
+    return modeOfLine(carry.toString("utf8"));
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) fs3.closeSync(fd);
+  }
 }
 function resolveMainSession(base, given, projectCwd) {
   const id = given && !given.includes("${") ? given : findLatestSession(base, projectCwd);

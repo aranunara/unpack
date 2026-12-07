@@ -45,6 +45,8 @@ interface Thread {
   // 本筋から分岐したスレッドで、指示を会話に入れた（3.6）
   instructed: boolean;
   proc: ClaudeProc | null;
+  // 止めている途中のプロセス。同じセッションで次のプロセスを起こす前に待つ（同じセッションに2つのプロセスを付けない。3.2）
+  retiring: Promise<void> | null;
   // 頼まれて終わっていないターンの数。0 でなければ、ターンの途中か待っている
   pending: number;
   chain: Promise<void>;
@@ -69,10 +71,14 @@ export class Threads implements ClaudePort {
   private readonly threads = new Map<string, Thread>();
   private readonly oneShots = new Set<ClaudeProc>();
   private spare: Spare | null = null;
+  // 終わるのを待たずに止めたプロセス。サーバーを止めるときは、これも待つ。本数には数えない
+  private readonly retiring = new Set<Promise<void>>();
   private spareTarget: { parent: Thread | null; choice: ModelChoice } = { parent: null, choice: { model: DEFAULT_MODEL, effort: DEFAULT_EFFORT } };
   private active = 0;
   private readonly slotWaiters: { go: () => void; signal: AbortSignal }[] = [];
   private closing = false;
+  // 3.5 の確かめが済んだ。済むまでは予備を起こさない（方式が決まっていないため）
+  private checked = false;
   private totalCost = 0;
   mode: Mode = 'hook';
   readonly started: Promise<void>;
@@ -87,7 +93,8 @@ export class Threads implements ClaudePort {
     return this.totalCost;
   }
 
-  // 生きているプロセスの数（予備を含む。SQL を実行中のものも数える）
+  // 生きているプロセスの数（予備を含む。SQL を実行中のものも数える）。
+  // 止めている途中のもの（約1秒で終わる。段0の計測）は数えないので、そのあいだだけ上限を超えることがある
   procCount(): number {
     let n = this.spare ? 1 : 0;
     for (const th of this.threads.values()) if (th.proc?.alive && th.proc instanceof ResidentProc) n++;
@@ -112,6 +119,7 @@ export class Threads implements ClaudePort {
       const why = hooksDisabledReason(this.t.places ?? defaultPlaces(this.ctx.spawnCwd, this.t.env));
       if (why) this.toFallback(why);
     }
+    this.checked = true;
     this.refreshSpare();
   }
 
@@ -119,7 +127,7 @@ export class Threads implements ClaudePort {
     if (this.mode === 'fallback') return;
     this.mode = 'fallback';
     this.log(`${why}。--disallowedTools の方式に切り替えます（MCP の道具は止まりません）`);
-    void this.dropSpare();
+    this.dropSpare();
   }
 
   // ---------- ClaudePort ----------
@@ -134,6 +142,7 @@ export class Threads implements ClaudePort {
       established: false,
       instructed: false,
       proc: null,
+      retiring: null,
       pending: 0,
       chain: Promise.resolve(),
       idleTimer: null,
@@ -150,7 +159,11 @@ export class Threads implements ClaudePort {
   turn(threadId: string, prompt: Prompt, choice: ModelChoice, job: JobSink): void {
     const th = this.threads.get(threadId);
     if (!th) return job.failed('claude', 'スレッドがありません。');
-    if (!th.established) this.spareTarget = { parent: th.parent, choice };
+    if (!th.established) {
+      this.spareTarget = { parent: th.parent, choice };
+      // 分岐元が変わったら、ターンの終わりを待たずに予備を起こす。このターンが使い、次の予備もすぐ起きる
+      this.refreshSpare();
+    }
     this.enqueue(th, job, (wait) => this.doTurn(th, prompt, choice, job, wait));
   }
 
@@ -172,6 +185,7 @@ export class Threads implements ClaudePort {
       if (th.proc) all.push(th.proc.close());
     }
     for (const p of this.oneShots) all.push(p.close());
+    all.push(...this.retiring);
     await Promise.all(all);
   }
 
@@ -260,8 +274,8 @@ export class Threads implements ClaudePort {
       await this.parentIdle(th.parent, job.signal, wait);
       if (!th.parent.established) return job.failed('claude', '分岐元のスレッドにまだ答えがありません。');
     }
-    // 親にターンが足される前に起動した予備は、使わない（3.3）
-    if (this.spare?.parent === th) await this.dropSpare();
+    // 親にターンが足される前に起動した予備は、使わない（3.3）。別のセッションなので、止まるのを待たない
+    if (this.spare?.parent === th) this.dropSpare();
     await this.acquire(job.signal, wait);
     try {
       const proc = await this.procFor(th, choice);
@@ -288,12 +302,10 @@ export class Threads implements ClaudePort {
   // 3.7：聞くプロセスを止め、承認の後の設定で1ターンだけ動かす
   private async doSql(th: Thread, sql: string, choice: ModelChoice, job: JobSink, wait: () => void): Promise<void> {
     if (!th.established) return job.failed('claude', 'このスレッドにはまだ答えがありません。');
-    if (this.spare?.parent === th) await this.dropSpare();
-    if (th.proc) {
-      const p = th.proc;
-      th.proc = null;
-      await p.close();
-    }
+    if (this.spare?.parent === th) this.dropSpare();
+    // 同じセッションで実行するので、聞くプロセスは止まるまで待つ（3.2）
+    this.retireThreadProc(th);
+    await th.retiring;
     await this.acquire(job.signal, wait);
     try {
       job.started();
@@ -344,11 +356,10 @@ export class Threads implements ClaudePort {
       if (th.idleTimer) clearTimeout(th.idleTimer);
       th.idleTimer = null;
       if (th.proc?.alive && sameChoice(th.proc.launch.choice, choice)) return th.proc;
-      if (th.proc) {
-        const old = th.proc;
-        th.proc = null;
-        await old.close();
-      }
+      this.retireThreadProc(th);
+      // 同じセッションのプロセスが止まり終えてから起こし直す（3.2）
+      await th.retiring;
+      if (this.closing) return null;
       const resume = th.established ? th.sessionId : this.parentSession(th.parent);
       if (!resume) return { fail: { ok: false, reason: 'claude', message: 'メインのセッションが見つかりません。', costUsd: null } };
       const fork = !th.established;
@@ -392,12 +403,11 @@ export class Threads implements ClaudePort {
         if (!victim || p.lastUsed < victim.at) victim = { th, at: p.lastUsed };
       }
       if (!victim) return;
+      // 止まるのを待たない。そのスレッドで次に起こすときは、procFor が止まり終えるのを待つ
       if (victim.th) {
-        const p = victim.th.proc;
-        victim.th.proc = null;
         if (victim.th.idleTimer) clearTimeout(victim.th.idleTimer);
-        await p?.close();
-      } else await this.dropSpare();
+        this.retireThreadProc(victim.th);
+      } else this.dropSpare();
     }
   }
 
@@ -408,9 +418,7 @@ export class Threads implements ClaudePort {
       th.idleTimer = setTimeout(() => {
         th.idleTimer = null;
         if (th.pending > 0 || !th.proc) return;
-        const p = th.proc;
-        th.proc = null;
-        void p.close();
+        this.retireThreadProc(th);
       }, this.t.idleMs);
       th.idleTimer.unref();
     }
@@ -422,33 +430,52 @@ export class Threads implements ClaudePort {
   // 予備は、最後に新しいスレッドを頼んだときの分岐元とモデル・思考量で1本だけ持つ。
   // 見ている画面はサーバーに届かないため、この規則で代える
   private refreshSpare(): void {
-    if (this.closing || this.mode === 'fallback') return;
+    if (this.closing || !this.checked || this.mode === 'fallback') return;
     const { parent, choice } = this.spareTarget;
     const s = this.spare;
     if (s && s.parent === parent && sameChoice(s.proc.launch.choice, choice) && s.proc.alive) return;
     if (parent && (parent.pending > 0 || !parent.established)) return;
     const resume = this.parentSession(parent);
     if (!resume) return;
+    // 前の予備は別のセッションなので、止まるのを待たずに次を起こす
+    if (s) this.dropSpare();
+    if (this.procCount() >= this.t.maxProcs) return;
+    const sessionId = crypto.randomUUID();
+    this.ctx.recordSession(sessionId);
+    const proc = new ResidentProc(this.launchFor(resume, true, sessionId, choice, 'ask'), this.t);
+    const spare: Spare = { proc, parent, sessionId };
+    this.spare = spare;
     void (async () => {
-      if (s) await this.dropSpare();
-      if (this.spare || this.closing || this.mode === 'fallback') return;
-      if (this.procCount() >= this.t.maxProcs) return;
-      const sessionId = crypto.randomUUID();
-      this.ctx.recordSession(sessionId);
-      const proc = new ResidentProc(this.launchFor(resume, true, sessionId, choice, 'ask'), this.t);
-      const spare: Spare = { proc, parent, sessionId };
-      this.spare = spare;
       const r = await proc.ready();
       if (r.ok || this.spare !== spare) return;
       this.spare = null;
-      await proc.close();
+      this.retire(proc);
       if (r.reason === 'unverified') this.toFallback(r.message);
     })();
   }
 
-  private async dropSpare(): Promise<void> {
+  // 予備を外し、止まるのを待たない。予備のセッションはほかのプロセスが使わない
+  private dropSpare(): void {
     const s = this.spare;
     this.spare = null;
-    await s?.proc.close();
+    if (s) this.retire(s.proc);
+  }
+
+  // スレッドのプロセスを外し、止まるのを待たない。終わりは th.retiring で待てる
+  private retireThreadProc(th: Thread): void {
+    const p = th.proc;
+    th.proc = null;
+    if (!p) return;
+    const prev = th.retiring;
+    const done = Promise.all([prev, this.retire(p)]).then(() => {
+      if (th.retiring === done) th.retiring = null;
+    });
+    th.retiring = done;
+  }
+
+  private retire(p: ClaudeProc): Promise<void> {
+    const done: Promise<void> = p.close().finally(() => this.retiring.delete(done));
+    this.retiring.add(done);
+    return done;
   }
 }

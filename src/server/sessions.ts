@@ -98,24 +98,49 @@ export function cwdOfSession(base: string, id: string | null): string | null {
   return null;
 }
 
+// 最後に記録された permissionMode を返す。長く使ったメインの記録は大きいので、末尾から少しずつ読み、見つけたら止める
+const MODE_SCAN_CHUNK = 64 * 1024;
+
+function modeOfLine(line: string): string | null {
+  if (!line.includes('permissionMode')) return null;
+  try {
+    const j = JSON.parse(line);
+    return typeof j.permissionMode === 'string' && j.permissionMode ? j.permissionMode : null;
+  } catch {
+    // 壊れた行は飛ばす
+    return null;
+  }
+}
+
 export function permissionModeOf(base: string, id: string | null): string | null {
   const file = id ? sessionFile(base, id) : null;
   if (!file) return null;
-  let mode: string | null = null;
+  let fd: number | null = null;
   try {
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      if (!line.includes('permissionMode')) continue;
-      try {
-        const j = JSON.parse(line);
-        if (typeof j.permissionMode === 'string' && j.permissionMode) mode = j.permissionMode;
-      } catch {
-        // 壊れた行は飛ばす
+    fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(MODE_SCAN_CHUNK);
+    // carry は、まだ行の頭が読めていない（前のかたまりに続く）部分
+    let carry = Buffer.alloc(0);
+    for (let pos = fs.fstatSync(fd).size; pos > 0; ) {
+      const len = Math.min(MODE_SCAN_CHUNK, pos);
+      pos -= len;
+      const n = fs.readSync(fd, buf, 0, len, pos);
+      const data = Buffer.concat([buf.subarray(0, n), carry]);
+      // 改行は UTF-8 の文字の途中に現れないので、バイトのまま切ってよい
+      let end = data.length;
+      for (let i = data.lastIndexOf(0x0a, end - 1); i >= 0; i = end > 0 ? data.lastIndexOf(0x0a, end - 1) : -1) {
+        const mode = modeOfLine(data.subarray(i + 1, end).toString('utf8'));
+        if (mode) return mode;
+        end = i;
       }
+      carry = data.subarray(0, end);
     }
+    return modeOfLine(carry.toString('utf8'));
   } catch {
     return null;
+  } finally {
+    if (fd !== null) fs.closeSync(fd);
   }
-  return mode;
 }
 
 export interface MainSession {

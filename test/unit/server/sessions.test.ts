@@ -124,3 +124,25 @@ test('改行で終わらない1行だけの記録からも cwd を読む', (t) =
   fs.writeFileSync(path.join(s.dir, `${MAIN}.jsonl`), JSON.stringify({ cwd: realCwd }));
   assert.equal(resolveMainSession(s.base, MAIN, s.cwd).spawnCwd, realCwd);
 });
+
+test('権限モードは末尾から読み、かたまりの境目をまたぐ行と大きな行のあとでも、最後の値を返す', (t) => {
+  const s = setup(t);
+  const big = 'い'.repeat(70_000); // 1行で 64KB のかたまりを超える
+  s.write(MAIN, [
+    { cwd: s.cwd, permissionMode: 'plan' },
+    { type: 'user', content: big },
+    { permissionMode: 'default' },
+    { type: 'assistant', content: big },
+    { type: 'x', note: 'permissionMode という語だけを含む行' },
+    { type: 'user', content: 'う'.repeat(30_000) },
+  ]);
+  assert.equal(resolveMainSession(s.base, MAIN, s.cwd).mode, 'default');
+  // 改行で終わらない最後の行
+  fs.writeFileSync(path.join(s.dir, `${MAIN}.jsonl`), `${JSON.stringify({ permissionMode: 'default' })}\n${JSON.stringify({ permissionMode: 'bypassPermissions', pad: big })}`);
+  assert.equal(resolveMainSession(s.base, MAIN, s.cwd).mode, 'bypassPermissions');
+  // 壊れた行は飛ばす
+  fs.writeFileSync(path.join(s.dir, `${MAIN}.jsonl`), `${JSON.stringify({ permissionMode: 'acceptEdits' })}\n{"permissionMode": "plan"\n`);
+  assert.equal(resolveMainSession(s.base, MAIN, s.cwd).mode, 'acceptEdits');
+  fs.writeFileSync(path.join(s.dir, `${MAIN}.jsonl`), '');
+  assert.equal(resolveMainSession(s.base, MAIN, s.cwd).mode, null);
+});

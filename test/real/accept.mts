@@ -16,7 +16,8 @@ import { chromium, type Page } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const HERE = path.join(ROOT, 'test/real');
-const SERVER = path.join(ROOT, 'plugin/skills/unpack/dist/server.mjs');
+// 修正の前後を比べるときは、UNPACK_REAL_SERVER で前の版の server.mjs を指す
+const SERVER = process.env.UNPACK_REAL_SERVER || path.join(ROOT, 'plugin/skills/unpack/dist/server.mjs');
 const TAP = path.join(HERE, 'claude-tap.mjs');
 const DUMMY_MCP = path.join(HERE, 'dummy-mcp.mjs');
 const FAKE = process.argv.includes('--fake');
@@ -520,6 +521,71 @@ async function main() {
           answer: short(answer, 300),
           r1Lead,
           turn,
+        };
+      },
+    });
+
+    steps.push({
+      id: 'p',
+      title: '待ち時間（答えの画面から続けて分岐する。分岐元に作り直しを頼む）。修正の前後で比べる',
+      run: async () => {
+        // 1本目の分岐が答えている途中に、同じ答えの画面から2本目を聞く。2本目が予備を使えたかを見る
+        await backToRoot(page);
+        await page.click(topicItem('発注点の計算'));
+        await page.click('.chat-item:has-text("[R1]")');
+        await page.waitForSelector('.crumbs .here');
+        await ask(page, '[P1a] 発注点が上がると、在庫の量はどう変わりますか。3行以内で答えてください。');
+        const firstDelta = (tag: string) => {
+          const p = procWith(tag);
+          return p && turnOf(p, tag).firstDeltaMs !== null ? p : null;
+        };
+        await waitFor(() => firstDelta('[P1a]'), 120_000, '[P1a] の最初の文字');
+        const tagB = '[P1b]';
+        const tb = Date.now();
+        await ask(page, `${tagB} 余裕の倍率を 1.0 にすると何が起きますか。2行以内で答えてください。`);
+        const wb = await watchAnswer(page, tagB, tb);
+        const pb = await waitProc(tagB);
+        const turnB = turnOf(pb, tagB);
+        // そのタグを送ったあとの result（同じプロセスの前のターンの result は数えない）
+        const answered = (tag: string) => {
+          const p = procWith(tag);
+          return p && turnOf(p, tag).resultMs !== null ? p : null;
+        };
+        const pa = await waitFor(() => answered('[P1a]'), 120_000, '[P1a] の答え');
+        const turnA = turnOf(pa, '[P1a]');
+        // 分岐元（R1）の予備が起きて印を受け取るのを待ってから、R1 に作り直しを頼む（R1 の予備を捨てる場面）
+        await backToRoot(page);
+        await page.click(topicItem('発注点の計算'));
+        await page.click('.chat-item:has-text("[R1]")');
+        await page.waitForSelector('.crumbs .here');
+        await sleep(FAKE ? 1000 : 12_000);
+        const tagR = '[P2]';
+        await page.click('#regen summary');
+        await page.fill('#regen-text', `${tagR} 2行に縮めてください`);
+        await page.click('#regen button:has-text("作り直す")');
+        const tr = Date.now();
+        await page.click('#regen button:has-text("もう一度押すと作り直す")');
+        const pr = await waitFor(() => answered(tagR), 120_000, `${tagR} の答え`);
+        const turnR = turnOf(pr, tagR);
+        await backToRoot(page);
+        const firstUi = (x: Json) => x.samples.find(([, n]: [number, number]) => n > 0)?.[0] ?? null;
+        const pick = (x: Json, clickedAt: number | null) => ({
+          proc: x.proc,
+          // 送る前に起動していた（予備を使った）なら大きい
+          spawnToSendMs: x.spawnToSendMs,
+          clickToSpawnMs: clickedAt === null ? null : x.spawnedAt - clickedAt,
+          // 押してから、サーバーが claude に送るまで
+          clickToSendMs: clickedAt === null ? null : x.sentAt - clickedAt,
+          firstDeltaMs: x.firstDeltaMs,
+          resultMs: x.resultMs,
+          cache: x.requests[0] ? { read: x.requests[0].cache_read, write: x.requests[0].cache_creation } : null,
+        });
+        return {
+          ok: !wb.error && turnR.resultMs !== null,
+          server: SERVER,
+          p1a: pick(turnA, null),
+          p1b: { uiFirstCharMs: firstUi(wb), ...pick(turnB, tb), resume: argOf(pb, '--resume'), aResume: argOf(pa, '--resume') },
+          p2: { ...pick(turnR, tr), sameProcAsR1: pr.file === (await waitProc('[R1]')).file },
         };
       },
     });
