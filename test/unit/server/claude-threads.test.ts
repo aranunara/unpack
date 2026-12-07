@@ -357,3 +357,73 @@ test('止めるときは、動いているものも予備もすべて止め終�
   assert.ok(recorded.length >= 1);
   assert.equal(th.openThread(null), null);
 });
+
+// 本物は標準入力を閉じてから終わるまで約1秒かかる（段0の計測）。止める合図を強めるまでの待ちはそれより長くする
+const SLOW_EXIT = { env: { UNPACK_FAKE_EXIT_MS: '600' }, tuning: { graceMs: 3000 } };
+
+test('分岐元に足すターンは、その分岐元の予備が止まり終えるのを待たずに送る。止めるときは止めている途中のものも待つ', async (t) => {
+  const { s, th } = setup(t, SLOW_EXIT);
+  const a = await ask(th, null);
+  const aSession = turns(s)[0].sessionId;
+  await ask(th, a.id);
+  // 次の予備の分岐元は a
+  await until(() => starts(s).some((e) => argOf(e.argv, '--resume') === aSession && !turns(s).some((x) => x.pid === e.pid) && alive(e.pid)));
+  const spare = starts(s).filter((e) => argOf(e.argv, '--resume') === aSession).at(-1);
+  const t0 = Date.now();
+  const j = job(a.id);
+  th.turn(a.id, detail, LOW, j);
+  await doneOf(j);
+  const sent = turns(s).filter((e) => e.sessionId === aSession).at(-1);
+  assert.ok(sent.ts - t0 < 400, `送るまで ${sent.ts - t0}ms`);
+  assert.equal(alive(spare.pid), true, '予備はまだ止まり終えていない');
+  await th.shutdown();
+  for (const e of starts(s)) assert.equal(alive(e.pid), false, String(e.pid));
+});
+
+test('答えの画面から分岐したら、そのターンの終わりを待たずに同じ分岐元の予備を起こし、次の分岐に使う', async (t) => {
+  const { s, th } = setup(t, { env: { UNPACK_FAKE_DELAY_MS: '80' } });
+  const a = await ask(th, null);
+  const aSession = turns(s)[0].sessionId;
+  const b1 = th.openThread(a.id);
+  assert.ok(b1);
+  const j1 = job(b1);
+  th.turn(b1, gist, LOW, j1);
+  // b1 の答えが届いている途中に、a から分岐した予備がもう1本起きている
+  await until(() => turns(s).length === 2);
+  await until(() => starts(s).filter((e) => argOf(e.argv, '--resume') === aSession && !turns(s).some((x) => x.pid === e.pid)).length === 1);
+  assert.ok(!('done' in (await Promise.race([j1.settled, Promise.resolve({})]))), 'b1 はまだ終わっていない');
+  const b2 = th.openThread(a.id);
+  assert.ok(b2);
+  const t0 = Date.now();
+  const j2 = job(b2);
+  th.turn(b2, detail, LOW, j2);
+  await doneOf(j1);
+  await doneOf(j2);
+  const t2 = turns(s).find((e) => e.prompt.includes(MARKS.detail));
+  const st = starts(s).find((e) => e.pid === t2.pid);
+  assert.ok(st.ts < t0, '予備は b2 を頼む前に起きていた');
+  assert.equal(argOf(st.argv, '--resume'), aSession);
+  assert.ok(st.argv.includes('--fork-session'));
+});
+
+test('止めている途中のスレッドにまた聞いたら、同じセッションのプロセスが止まり終えてから起こし直す', async (t) => {
+  const { s, th } = setup(t, { env: SLOW_EXIT.env, tuning: { ...SLOW_EXIT.tuning, maxProcs: 2 } });
+  const a = await ask(th, null);
+  const aPid = turns(s)[0].pid;
+  const aSession = turns(s)[0].sessionId;
+  // 上限が2なので、b は最後の予備を使い、c のために一番古い a のプロセスが止められる
+  await ask(th, null);
+  await ask(th, null);
+  let diedAt = 0;
+  const watch = setInterval(() => {
+    if (!diedAt && !alive(aPid)) diedAt = Date.now();
+  }, 5);
+  t.after(() => clearInterval(watch));
+  assert.equal(alive(aPid), true, 'a のプロセスはまだ止まり終えていない');
+  const j = job(a.id);
+  th.turn(a.id, detail, LOW, j);
+  await doneOf(j);
+  const again = starts(s).filter((e) => argOf(e.argv, '--resume') === aSession && !e.argv.includes('--fork-session'));
+  assert.equal(again.length, 1);
+  assert.ok(diedAt > 0 && again[0].ts >= diedAt, `起こし直し ${again[0].ts}、止まり終え ${diedAt}`);
+});
