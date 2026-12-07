@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AskAction } from '../../shared/api.ts';
 import { app, askAction, openChat, sendQuestion, setTalk, ui } from '../app.ts';
 import { formatUsd } from '../md/text.ts';
-import { canAsk, chatLabel, chatsIn, jobsOfChat, type Chat, type State } from '../store/index.ts';
+import { canAsk, chatLabel, chatStatusLabel, chatsIn, jobsOfChat, type Chat, type State } from '../store/index.ts';
 import { Icon, VERDICTS } from './icons.tsx';
 import { StateDot } from './Rail.tsx';
 
@@ -23,7 +23,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 function ChatItem({ st, c }: { st: State; c: Chat }) {
   const { store } = app();
   const ds = c.status === 'loading' ? 'busy' : c.unread ? 'arrived' : c.status === 'done' && c.verdict ? c.verdict : c.status === 'error' ? 'error' : 'seen';
-  const status = c.unread ? '答えが届きました（開く）' : ({ loading: '答えを作成中', open: '検討中', pending: '保留', error: '失敗' } as Record<string, string>)[c.status] || '';
+  const status = `${chatStatusLabel(c)}${c.unread ? '（開く）' : ''}`;
   const job = c.status === 'loading' ? jobsOfChat(st, c.id).find((j) => j.kind === 'ask') : undefined;
   return (
     <div class="chat-row">

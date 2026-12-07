@@ -1,6 +1,6 @@
 // 状態から読むだけの関数。app.js の scr・cur・chatOf・chatsIn・topicState・canAsk・canRework（530-563行、1121行、1263行）
 import type { AskAction } from '../../shared/api.ts';
-import type { Chat, Screen, State, Topic, Verdict } from './types.ts';
+import type { Chat, ChatStatus, Screen, State, Topic, Verdict } from './types.ts';
 
 export const VERDICT_LABEL: Record<Verdict, string> = { ok: '分かった', fix: '直してほしい', ask: '問いが残る' };
 
@@ -23,6 +23,15 @@ export function chatLabel(c: Chat, n = 24): string {
   if (c.question) return short(c.question, n);
   const say = ACTION_SAY[c.action] || '質問';
   return c.quote ? `${short(c.quote, Math.max(8, n - say.length - 3))}：${say}` : say;
+}
+
+// チャットの状態の呼び方。チャットの一覧と、送る前の確認の画面の内訳が同じ言葉を使う。
+// done のチャットは結論を出すので、呼び方を持たない
+const STATUS_LABEL: Record<Exclude<ChatStatus, 'done'>, string> = { loading: '答えを作成中', error: '失敗', open: '検討中', pending: '保留' };
+
+export function chatStatusLabel(c: Pick<Chat, 'status' | 'unread'>): string {
+  if (c.unread) return '答えが届きました';
+  return c.status === 'done' ? '' : STATUS_LABEL[c.status];
 }
 
 export const currentScreen = (st: State): Screen | undefined => st.screens[st.currentId];
