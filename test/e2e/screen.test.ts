@@ -242,11 +242,17 @@ describe('画面', () => {
     await done(page);
   });
 
-  it('続けて3問聞き、届いた知らせから開き、結論を出さずに離れると保留になる', async () => {
+  it('続けて3問聞き、届いた知らせから開き、結論を出さずに離れると保留になる。送る前の確認の画面に、送らないチャットの内訳が出る', async () => {
     const page = await open(await serve({ delay: 300 }));
     for (const label of ['要するに？', '詳しく', '図で']) await page.click(`#quick .chip:has-text("${label}")`);
     assert.equal(await page.textContent('.pending'), 'Claude が考えています（3）');
     assert.equal(await page.locator('.chat-item').count(), 3);
+    // 作成中の答えは送る文に入らないので、送る前の確認の画面で知らせる
+    await page.click('#btn-submit');
+    assert.equal(await page.textContent('#sm-unsent'), '結論の無いチャット 3件は送りません（答えを作成中 3件）。');
+    // 開くとフォーカスが移る送るボタンから、知らせを読み上げられる
+    assert.equal(await page.getAttribute('#submit-modal .btn-claude', 'aria-describedby'), 'sm-unsent');
+    await page.click('#submit-modal button:has-text("戻る")');
     // チャット欄を開いている間は、右下の丸いボタンを出さない。閉じると出て、考え中の数を添える
     assert.equal(await page.locator('#btn-talk').count(), 0);
     await page.click('button[aria-label="チャットを閉じる"]');
@@ -266,6 +272,9 @@ describe('画面', () => {
     assert.equal(await page.textContent('#tc-title'), '発注点の計算');
     assert.equal(await page.textContent('.chat-item:has-text("図で") .ex-status'), '保留');
     assert.equal(await page.locator('.chat-item.unread').count(), 2);
+    await page.click('#btn-submit');
+    assert.equal(await page.textContent('#sm-unsent'), '結論の無いチャット 3件は送りません（答えが届きました 2件、保留 1件）。');
+    await page.click('#submit-modal button:has-text("戻る")');
 
     await page.click('.chat-item:has-text("図で")');
     await page.waitForSelector('.diagram-box svg');

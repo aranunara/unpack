@@ -11,7 +11,7 @@ import { rootScreen, type Verdict } from '../store/index.ts';
 import { Icon, VERDICTS } from './icons.tsx';
 import { StateDot } from './Rail.tsx';
 import { ACTION_LABEL } from './Talk.tsx';
-import { rootChats, rootConclusions } from './conclusions.ts';
+import { rootChats, rootConclusions, unsentChatCounts } from './conclusions.ts';
 
 const SEL_MAIN: AskAction[] = ['question', 'gist', 'detail', 'diagram', 'term'];
 const SEL_MORE: AskAction[] = ['data', 'review'];
@@ -176,7 +176,8 @@ export function SubmitModal() {
   const all = rootConclusions(st);
   const text = composeReturn(root.topics, rootChats(st), note);
   const none = root.topics.length - all.length;
-  const pend = Object.values(st.chats).filter((c) => c.status === 'pending').length;
+  const unsent = unsentChatCounts(st);
+  const unsentTotal = unsent.reduce((n, x) => n + x.count, 0);
   const total = st.serverTotalUsd ?? st.costTotalUsd;
   const close = () => (ui.submit.value = false);
   const done = async (t: string) => {
@@ -237,7 +238,11 @@ export function SubmitModal() {
           ) : none ? (
             <p class="sm-empty">結論の無いトピック {none}件は送りません。</p>
           ) : null}
-          {pend > 0 && <p class="sm-empty">保留のチャット {pend}件は送りません。</p>}
+          {unsentTotal > 0 && (
+            <p id="sm-unsent" class="sm-empty">
+              結論の無いチャット {unsentTotal}件は送りません（{unsent.map((x) => `${x.label} ${x.count}件`).join('、')}）。
+            </p>
+          )}
         </div>
         <label for="sm-note" class="label">
           全体へのひとこと（任意）
@@ -260,7 +265,8 @@ export function SubmitModal() {
           <button type="button" class="btn-outline" onClick={() => (armed ? done('') : setArmed(true))}>
             {armed ? 'もう一度押すと閉じます' : '何も返さず閉じる'}
           </button>
-          <button ref={send} type="button" class="btn-primary btn-claude" disabled={busy} onClick={() => done(text)}>
+          {/* 開くと送るボタンにフォーカスが移るので、読み上げでも送らないチャットの知らせが届くようにする */}
+          <button ref={send} type="button" class="btn-primary btn-claude" disabled={busy} aria-describedby={unsentTotal > 0 ? 'sm-unsent' : undefined} onClick={() => done(text)}>
             Claude に送る
           </button>
         </div>
