@@ -155,13 +155,15 @@ test('予備は分岐元にターンが足されたら捨て、ターンが終�
   const bj = job(b);
   th.turn(b, gist, LOW, bj);
   await doneOf(bj);
-  await until(() => starts(s).some((e) => argOf(e.argv, '--resume') === turns(s)[0].sessionId && !turns(s).some((x) => x.pid === e.pid) && alive(e.pid)));
-  const stale = starts(s).filter((e) => argOf(e.argv, '--resume') === turns(s)[0].sessionId).at(-1);
+  // a から分岐した予備（まだターンを受けていないもの）。b のプロセスと同時に起きるので、記録の順では選ばない
+  const isSpareOfA = (e: any) => argOf(e.argv, '--resume') === turns(s)[0].sessionId && !turns(s).some((x) => x.pid === e.pid);
+  await until(() => starts(s).some((e) => isSpareOfA(e) && alive(e.pid)));
+  const stale = starts(s).find((e) => isSpareOfA(e) && alive(e.pid));
   const j = job(a.id);
   th.turn(a.id, detail, LOW, j);
   await doneOf(j);
   await until(() => !alive(stale.pid));
-  await until(() => starts(s).some((e) => argOf(e.argv, '--resume') === turns(s)[0].sessionId && e.ts > stale.ts && e.pid !== stale.pid));
+  await until(() => starts(s).some((e) => isSpareOfA(e) && e.ts > stale.ts && e.pid !== stale.pid));
 });
 
 test('印が届かなければ --disallowedTools の方式に戻し、その答えも返す', async (t) => {
