@@ -1,0 +1,21 @@
+# .github/CODEOWNERS
+# 合否を決めるファイルと、リスクの高いパスを、レビューの担当に結び付ける。
+# Claude がテストやチェックを書き換えて通すことを、人のレビューで止めるため。
+# ブランチのルールで code owner のレビューを必須にしないと、マージは止まらない。
+
+/.github/                      @aranunara
+/.claude/                      @aranunara
+/scripts/check.sh              @aranunara
+/scripts/check.mjs             @aranunara
+/REVIEW.md                     @aranunara
+
+# 依存と、ビルドの設定
+/package.json                  @aranunara
+/package-lock.json             @aranunara
+/scripts/build.mjs             @aranunara
+
+# リスクの高いパス（承認前の実行を止める部分と、サーバーと画面の取り決め）
+/src/server/claude/            @aranunara
+/src/server/sql.ts             @aranunara
+/src/shared/api.ts             @aranunara
+/plugin/skills/unpack/SKILL.md @aranunara
